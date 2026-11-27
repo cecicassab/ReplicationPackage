@@ -1,0 +1,1349 @@
+<think>
+Okay, I need to solve the Zebra Puzzle using Clojure. The goal is to find out who drinks water and who owns the zebra. Let's break down the problem.
+
+First, I remember that the Zebra Puzzle has five houses, each with different attributes: color, nationality, pet, drink, and hobby. Each attribute has five distinct options. The challenge is to assign each attribute correctly based on the given 15 clues.
+
+Let me list out all the clues again to make sure I don't miss any:
+
+1. Five houses.
+2. Englishman in red house.
+3. Spaniard owns dog.
+4. Green house drinks coffee.
+5. Ukrainian drinks tea.
+6. Green is right of ivory.
+7. Snail owner likes dancing.
+8. Yellow house is painter.
+9. Middle house drinks milk.
+10. Norwegian in first house.
+11. Reader next to fox owner.
+12. Painter's house next to horse owner.
+13. Football player drinks OJ.
+14. Japanese plays chess.
+15. Norwegian next to blue house.
+
+Hmm, I think the best approach is to model each house as a collection of attributes and then use the clues to narrow down the possibilities.
+
+I'll need to represent each house with its position (1 to 5), color, nationality, pet, drink, and hobby. Then, I'll create a list of all possible permutations for each attribute and try to find a combination that satisfies all the clues.
+
+But considering the 24 billion possibilities, brute-forcing isn't feasible. So I need to find a way to apply the clues step by step to reduce the possibilities.
+
+Let me think about the clues that give direct assignments.
+
+Clue 10: Norwegian in first house. So position 1's nationality is Norwegian.
+
+Clue 15: Norwegian's house is next to blue. So position 2's color is blue.
+
+Clue 6: Green is immediately to the right of Ivory. So if Ivory is in position x, Green is x+1. So possible positions for Ivory and Green are (1,2), (2,3), (3,4), (4,5). But since position 1 is Norwegian, and position 2 is blue, the Ivory can't be in position 1 because position 2 is blue. So possible Ivory positions are 2,3,4.
+
+Wait, no. Because position 2 is blue, so Ivory can't be in position 2. So Ivory must be in position 3, making Green in 4. Or position 4, making Green in 5. Or position 2 is blue, so Ivory can't be in 2. So possible Ivory positions are 3 or 4.
+
+Wait, let's think again. Clue 15 says Norwegian is in first house, and next to blue. So position 2 is blue. So the color of position 2 is blue.
+
+Clue 6: Green is immediately to the right of Ivory. So the only possible way is that Ivory is in position 2 (but position 2 is blue, so that's impossible). So Ivory must be in position 3, making Green in 4. Or Ivory in position 4, Green in 5.
+
+Wait, no. Because position 2 is blue, so Ivory can't be in position 2. So the only possibilities are Ivory in 3, Green in 4; or Ivory in 4, Green in 5.
+
+But let's see: the colors are red, blue, green, ivory, yellow. Wait, no, the colors are red, blue, green, yellow, and another. Wait, no, the five colors are red, blue, green, yellow, and white? Or maybe I'm mixing up. Wait, the standard Zebra Puzzle has colors: red, blue, green, yellow, and white (ivory). So in this case, the colors are red, blue, green, yellow, and white (ivory). So the five colors are red, blue, green, yellow, and white.
+
+So, in clue 6, green is to the right of ivory. So the only possible positions are:
+
+Ivory in 1, green in 2.
+
+But position 2 is blue, so that's impossible.
+
+Ivory in 2, green in 3. But position 2 is blue, so that's not possible.
+
+Ivory in 3, green in 4.
+
+Ivory in 4, green in 5.
+
+So the only possibilities are Ivory in 3 and green in 4, or Ivory in 4 and green in 5.
+
+But let's see: position 2 is blue, so the colors are:
+
+1: ?
+
+2: blue
+
+3: ?
+
+4: ?
+
+5: ?
+
+So, the colors must be assigned such that green is to the right of ivory.
+
+So, possible color assignments:
+
+Case 1: Ivory is in 3, green in 4.
+
+Then, the colors are:
+
+1: ?
+
+2: blue
+
+3: ivory
+
+4: green
+
+5: ?
+
+But the colors must be all different. So 1 can be red or yellow, 5 can be the remaining.
+
+Case 2: Ivory in 4, green in 5.
+
+So colors are:
+
+1: ?
+
+2: blue
+
+3: ?
+
+4: ivory
+
+5: green
+
+But then, what about the other colors? 1 could be red or yellow, 3 could be the remaining.
+
+Wait, but let's think about clue 2: Englishman in red house. So the red house is somewhere. So perhaps position 1 is red? Or another position.
+
+Clue 8: Yellow house is painter. So the yellow house is one of the positions, and the nationality there is painter? Wait, no, the yellow house's nationality is painter? Or the person in the yellow house has a hobby of painting.
+
+Wait, clue 8 says: The person in the yellow house is a painter. So the hobby is painting.
+
+So, the yellow house's hobby is painting.
+
+Hmm.
+
+Clue 9: Middle house (position 3) drinks milk.
+
+Clue 4: Green house drinks coffee.
+
+Clue 5: Ukrainian drinks tea.
+
+Clue 3: Spaniard owns dog.
+
+Clue 7: Snail owner likes dancing.
+
+Clue 12: Painter's house next to horse owner. So the painter is in the yellow house (from clue 8), so the yellow house's neighbor has a horse.
+
+Clue 11: Reader next to fox owner.
+
+Clue 13: Football player drinks OJ.
+
+Clue 14: Japanese plays chess.
+
+Clue 10: Norwegian in first house.
+
+Clue 15: Norwegian next to blue. So position 2 is blue.
+
+So, let's try to model this.
+
+I think I'll represent each house as a map with keys :position, :color, :nationality, :pet, :drink, :hobby.
+
+We have 5 houses, each with unique values for each attribute.
+
+Let me think about the possible steps:
+
+1. Assign the Norwegian to position 1.
+
+2. Assign blue to position 2.
+
+3. Determine the possible positions for Ivory and Green.
+
+Let's consider case 1: Ivory in 3, Green in 4.
+
+Then, position 3 is Ivory, 4 is Green.
+
+So colors are:
+
+1: ?
+
+2: blue
+
+3: ivory
+
+4: green
+
+5: ?
+
+The remaining colors are red and yellow.
+
+So position 1 can be red or yellow, and position 5 the other.
+
+But clue 2 says Englishman is in red house. So if position 1 is red, then the nationality is English. But position 1 is Norwegian. So that's a conflict. So position 1 can't be red. So position 1 must be yellow, and position 5 is red.
+
+Wait, no. Because position 1 is Norwegian, so the nationality is Norwegian. So the red house must be another position.
+
+So in this case, position 5 is red. So the Englishman is in position 5.
+
+So:
+
+Position 1: color is yellow or red? Wait, no. Because in case 1, position 3 is Ivory, 4 is Green. So the colors are:
+
+1: ?
+
+2: blue
+
+3: ivory
+
+4: green
+
+5: ?
+
+The remaining colors are red and yellow. So position 1 can be red or yellow, and position 5 the other.
+
+But position 1 is Norwegian. So the Englishman is in red house. So red must be in position 5.
+
+So:
+
+Position 5: color red.
+
+Thus, position 1 is yellow.
+
+So the colors are:
+
+1: yellow
+
+2: blue
+
+3: ivory
+
+4: green
+
+5: red
+
+That seems possible.
+
+Now, let's see:
+
+Clue 8: Yellow house is painter. So position 1's hobby is painting.
+
+Clue 12: Painter's house (position 1) is next to horse owner. So position 2's pet is horse.
+
+So position 2's pet is horse.
+
+Clue 3: Spaniard owns dog. So someone's pet is dog, and their nationality is Spanish.
+
+Clue 7: Snail owner likes dancing. So someone's pet is snail, hobby is dancing.
+
+Clue 11: Reader next to fox owner. So the person who reads is next to the fox owner.
+
+Clue 13: Football player drinks OJ.
+
+Clue 14: Japanese plays chess.
+
+Clue 4: Green house (position 4) drinks coffee.
+
+Clue 5: Ukrainian drinks tea.
+
+Clue 9: Middle house (position 3) drinks milk.
+
+Clue 2: Englishman in red house (position 5).
+
+So let's assign drinks:
+
+Position 3: milk.
+
+Position 4: coffee.
+
+Position 5: ?
+
+Position 1: ?
+
+Position 2: ?
+
+Clue 5: Ukrainian drinks tea. So someone's drink is tea, and their nationality is Ukrainian.
+
+Clue 9: position 3 drinks milk.
+
+Clue 4: position 4 drinks coffee.
+
+Clue 5: someone drinks tea.
+
+Clue 13: Football player drinks OJ. So someone's drink is OJ, and their hobby is football.
+
+Clue 14: Japanese plays chess.
+
+So the drinks are: milk (position 3), coffee (4), tea, OJ, and water.
+
+So the remaining drinks are tea, OJ, and water for positions 1, 2, and 5.
+
+Wait, position 5's color is red, and the Englishman is there. So position 5's nationality is English.
+
+So position 5: English, red, drink is ?
+
+So, let's see:
+
+We have:
+
+Drinks:
+
+position 3: milk
+
+position 4: coffee
+
+position 5: ?
+
+position 1: ?
+
+position 2: ?
+
+We need to assign tea, OJ, and water.
+
+Clue 5: Ukrainian drinks tea. So someone's drink is tea, and their nationality is Ukrainian.
+
+Clue 13: Football player drinks OJ. So someone's drink is OJ, and their hobby is football.
+
+Clue 14: Japanese plays chess.
+
+Clue 7: Snail owner likes dancing.
+
+Clue 11: Reader next to fox owner.
+
+Clue 12: position 2's pet is horse.
+
+So, let's think about the pets.
+
+We have:
+
+pets: dog, snail, fox, horse, zebra.
+
+Clue 3: Spaniard owns dog.
+
+Clue 7: Snail owner likes dancing.
+
+Clue 11: Reader next to fox owner.
+
+Clue 12: position 2's pet is horse.
+
+So position 2's pet is horse.
+
+So the pets are:
+
+position 2: horse.
+
+So remaining pets: dog, snail, fox, zebra.
+
+So, let's assign:
+
+position 1: ?
+
+position 3: ?
+
+position 4: ?
+
+position 5: ?
+
+We need to assign dog, snail, fox, zebra.
+
+Clue 3: Spaniard owns dog. So someone's pet is dog, and their nationality is Spanish.
+
+Clue 7: Snail owner likes dancing.
+
+Clue 11: Reader next to fox owner.
+
+So, let's think about the nationalities.
+
+We have:
+
+position 1: Norwegian.
+
+position 5: English.
+
+So remaining nationalities: Spanish, Ukrainian, Japanese.
+
+So, position 2,3,4 have nationalities Spanish, Ukrainian, Japanese.
+
+Clue 3: Spaniard is in some position, owns dog.
+
+Clue 5: Ukrainian drinks tea.
+
+Clue 14: Japanese plays chess.
+
+Clue 10: Norwegian in position 1.
+
+So, let's try to assign nationalities.
+
+Let's see:
+
+position 2: ?
+
+position 3: ?
+
+position 4: ?
+
+We have nationalities: Spanish, Ukrainian, Japanese.
+
+Let me think about clue 15: Norwegian is next to blue (position 2 is blue). So that's satisfied.
+
+Now, let's think about the drinks.
+
+We have:
+
+position 1: ?
+
+position 2: ?
+
+position 5: ?
+
+Drinks left: tea, OJ, water.
+
+Clue 5: Ukrainian drinks tea.
+
+So, someone's drink is tea, and their nationality is Ukrainian.
+
+So, let's see:
+
+position 2's nationality could be Ukrainian, which would mean their drink is tea.
+
+But position 2's color is blue, and the color is blue. So let's see:
+
+If position 2's nationality is Ukrainian, then their drink is tea.
+
+Then, position 2's drink is tea.
+
+So, position 2: Ukrainian, blue, horse, tea, ?
+
+What's their hobby? Let's see.
+
+Clue 14: Japanese plays chess.
+
+Clue 13: Football player drinks OJ.
+
+Clue 7: Snail owner likes dancing.
+
+Clue 8: position 1's hobby is painting.
+
+Clue 11: Reader next to fox owner.
+
+Clue 12: position 2's pet is horse.
+
+So, position 2's hobby is ?
+
+Let me think about the hobbies.
+
+Hobbies are: dancing, reading, football, chess, painting.
+
+Clue 8: position 1's hobby is painting.
+
+Clue 7: Snail owner likes dancing.
+
+Clue 14: Japanese plays chess.
+
+Clue 13: Football player drinks OJ.
+
+Clue 11: Reader next to fox owner.
+
+So, position 2's hobby is ?
+
+Let me think about position 2's possible hobbies.
+
+If position 2's hobby is reading, then their neighbor (position 3) has a fox.
+
+But position 2's pet is horse, so position 3's pet could be fox.
+
+But let's see.
+
+Alternatively, position 2's hobby could be something else.
+
+Wait, let's think about the possible assignments.
+
+Let me try to assign the nationalities.
+
+We have:
+
+position 1: Norwegian.
+
+position 5: English.
+
+So, positions 2,3,4 have nationalities Spanish, Ukrainian, Japanese.
+
+Let's see:
+
+Clue 3: Spaniard owns dog.
+
+So, someone's pet is dog, and their nationality is Spanish.
+
+So, let's say position 4 is Spanish, so their pet is dog.
+
+But then, position 4's color is green, so their drink is coffee.
+
+So, position 4: Spanish, green, dog, coffee, ?
+
+Hobby? Let's see.
+
+Clue 14: Japanese plays chess.
+
+So, position 4's hobby can't be chess unless they're Japanese, which they're not.
+
+So, position 4's hobby is something else.
+
+Alternatively, position 3 is Spanish.
+
+So, position 3: Spanish, ivory, dog, milk, ?
+
+Hobby: ?
+
+Clue 7: Snail owner likes dancing. So, someone's pet is snail, hobby is dancing.
+
+So, if position 3 is Spanish and owns dog, then position 3's pet is dog.
+
+So, the snail must be in another position.
+
+Let me think about the pets.
+
+We have:
+
+position 2: horse.
+
+position 3: ?
+
+position 4: ?
+
+position 5: ?
+
+pets left: dog, snail, fox, zebra.
+
+So, let's say position 3's pet is snail. Then, their hobby is dancing.
+
+But position 3's nationality is Spanish, so that would satisfy clue 3? No, because clue 3 says Spaniard owns dog. So if position 3 is Spanish, their pet must be dog.
+
+So, position 3's pet is dog.
+
+Then, position 3's nationality is Spanish.
+
+So, position 3: Spanish, ivory, dog, milk, ?
+
+Hobby: ?
+
+Clue 7: Snail owner likes dancing. So, someone else's pet is snail.
+
+So, position 4 or 5's pet is snail.
+
+Wait, position 5's color is red, so their pet is ?
+
+Let me think about the remaining pets: snail, fox, zebra.
+
+So, position 4's pet could be fox, position 5's pet could be zebra, and position 4's pet could be snail.
+
+Wait, but position 4's color is green, so their drink is coffee.
+
+So, position 4's pet is ?
+
+Hmm.
+
+Alternatively, position 4's pet is fox.
+
+Then, position 5's pet is zebra.
+
+But then, the zebra is in position 5.
+
+Wait, but the question is who owns the zebra. So, that would be position 5's nationality, which is English.
+
+But let's see if that's possible.
+
+Wait, but let's think about the other clues.
+
+Clue 11: Reader next to fox owner.
+
+So, if position 4's pet is fox, then the reader is in position 3 or 5.
+
+But position 3's hobby is dancing (if their pet is snail) or something else.
+
+Wait, position 3's pet is dog, so their hobby isn't dancing. So, position 3's hobby is something else.
+
+So, position 3's hobby could be reading.
+
+Then, position 4's pet is fox, so the reader is in position 3, and fox is in position 4. So that satisfies clue 11.
+
+Alternatively, if position 4's pet is fox, then the reader is in position 5, but position 5's pet is zebra, so that's not possible.
+
+Wait, no. Because the reader is next to the fox owner. So if the fox is in position 4, the reader could be in position 3 or 5.
+
+But position 3's pet is dog, so their hobby is something else.
+
+So, perhaps position 5's hobby is reading, but then their pet is zebra, which doesn't affect clue 11.
+
+Hmm, maybe I'm getting stuck here.
+
+Let me try to outline the current assignments:
+
+Colors:
+
+1: yellow
+
+2: blue
+
+3: ivory
+
+4: green
+
+5: red
+
+Nationalities:
+
+1: Norwegian
+
+5: English
+
+So, positions 2,3,4 have Spanish, Ukrainian, Japanese.
+
+From clue 3: Spaniard owns dog. So position 3 is Spanish, pet dog.
+
+So:
+
+position 3: Spanish, ivory, dog, milk, ?
+
+Hobby: ?
+
+Drinks:
+
+position 3: milk.
+
+position 4: coffee.
+
+position 5: ?
+
+position 1: ?
+
+position 2: ?
+
+Drinks left: tea, OJ, water.
+
+Clue 5: Ukrainian drinks tea.
+
+So, someone's drink is tea, and their nationality is Ukrainian.
+
+So, let's assign position 2's nationality as Ukrainian, drink tea.
+
+So:
+
+position 2: Ukrainian, blue, horse, tea, ?
+
+Hobby: ?
+
+Now, position 4's nationality is Japanese.
+
+Because the remaining nationality is Japanese.
+
+So, position 4: Japanese, green, ?, coffee, ?
+
+Hobby: ?
+
+Clue 14: Japanese plays chess. So position 4's hobby is chess.
+
+So, position 4: Japanese, green, ?, coffee, chess.
+
+Now, what's position 4's pet?
+
+The pets are:
+
+position 2: horse.
+
+position 3: dog.
+
+So remaining pets: snail, fox, zebra.
+
+So, position 4's pet could be snail, fox, or zebra.
+
+But let's see:
+
+Clue 7: Snail owner likes dancing.
+
+So, someone's pet is snail, hobby is dancing.
+
+Clue 11: Reader next to fox owner.
+
+So, the fox owner is next to the reader.
+
+Clue 13: Football player drinks OJ.
+
+So, someone's drink is OJ, hobby is football.
+
+Let's see:
+
+position 5's color is red, nationality English.
+
+So, position 5's drink is ?
+
+Drinks left: OJ and water.
+
+Because position 1's drink is ?
+
+Wait, let's see:
+
+Drinks assigned so far:
+
+position 3: milk.
+
+position 4: coffee.
+
+position 2: tea.
+
+So, remaining drinks are OJ and water for positions 1 and 5.
+
+Clue 13: Football player drinks OJ.
+
+So, someone's drink is OJ, and their hobby is football.
+
+So, position 1 or 5 could have OJ.
+
+But position 5's drink is either OJ or water.
+
+If position 5's drink is OJ, then their hobby is football.
+
+But let's see.
+
+Let me think about the hobbies.
+
+Hobbies:
+
+position 1: painting.
+
+position 2: ?
+
+position 3: ?
+
+position 4: chess.
+
+position 5: ?
+
+So, remaining hobbies: dancing, reading, football.
+
+Clue 7: Snail owner likes dancing.
+
+Clue 11: Reader next to fox owner.
+
+Clue 13: Football player drinks OJ.
+
+So, let's assign:
+
+If position 5's drink is OJ, then their hobby is football.
+
+So:
+
+position 5: English, red, ?, OJ, football.
+
+Then, position 5's pet is ?
+
+The remaining pets are snail, fox, zebra.
+
+So, position 5's pet could be zebra.
+
+Because the question is who owns the zebra.
+
+So, position 5's pet is zebra.
+
+So, position 5: English, red, zebra, OJ, football.
+
+Then, the remaining pets are snail and fox.
+
+So, position 4's pet is either snail or fox.
+
+But position 4's nationality is Japanese, and their hobby is chess.
+
+So, position 4's pet is ?
+
+If position 4's pet is snail, then their hobby is dancing. But position 4's hobby is chess, so that's a conflict.
+
+So, position 4's pet can't be snail. So, position 4's pet must be fox.
+
+So, position 4: Japanese, green, fox, coffee, chess.
+
+Then, position 4's pet is fox.
+
+Now, the remaining pet is snail, which must be in position 1.
+
+So, position 1's pet is snail.
+
+So, position 1: Norwegian, yellow, snail, ?, painting.
+
+Clue 7: Snail owner likes dancing. So, position 1's hobby is dancing. But earlier, clue 8 says position 1's hobby is painting. That's a conflict.
+
+Wait, that's a problem.
+
+Because position 1's hobby is painting (clue 8), but the snail owner's hobby is dancing (clue 7). So, if position 1's pet is snail, their hobby must be dancing, but clue 8 says it's painting. Contradiction.
+
+So, this suggests that our initial assumption is wrong.
+
+Hmm, so perhaps position 5's drink isn't OJ.
+
+Let me backtrack.
+
+Alternative approach: position 5's drink is water.
+
+Then, position 1's drink is OJ.
+
+Because the remaining drinks are OJ and water.
+
+So, position 1: Norwegian, yellow, ?, OJ, painting.
+
+Clue 13: Football player drinks OJ. So, position 1's hobby is football.
+
+But clue 8 says position 1's hobby is painting. So, that's a conflict.
+
+So, that's not possible.
+
+Hmm, so perhaps our initial assumption about the color assignments is wrong.
+
+Maybe case 1 (Ivory in 3, green in 4) is not correct.
+
+Let's try case 2: Ivory in 4, green in 5.
+
+So, colors:
+
+1: ?
+
+2: blue
+
+3: ?
+
+4: ivory
+
+5: green.
+
+Wait, no. Because clue 6 says green is immediately to the right of ivory. So, if Ivory is in 4, green is in 5.
+
+So, colors:
+
+1: ?
+
+2: blue
+
+3: ?
+
+4: ivory
+
+5: green.
+
+The remaining colors are red and yellow.
+
+So, position 1 and 3 must be red and yellow.
+
+Clue 2: Englishman in red house.
+
+So, position 1 or 3 is red.
+
+But position 1 is Norwegian, so position 1 can't be English. So, position 3 must be red.
+
+So:
+
+position 3: red.
+
+Thus, position 1's color is yellow.
+
+So, colors:
+
+1: yellow
+
+2: blue
+
+3: red
+
+4: ivory
+
+5: green.
+
+Now, let's proceed.
+
+Clue 8: Yellow house is painter. So, position 1's hobby is painting.
+
+Clue 12: Painter's house next to horse owner. So, position 2's pet is horse.
+
+So, position 2's pet is horse.
+
+Clue 2: Englishman in red house (position 3).
+
+So, position 3's nationality is English.
+
+Clue 3: Spaniard owns dog. So, someone's pet is dog, nationality Spanish.
+
+Clue 4: Green house (position 5) drinks coffee.
+
+Clue 5: Ukrainian drinks tea.
+
+Clue 7: Snail owner likes dancing.
+
+Clue 9: Middle house (position 3) drinks milk.
+
+Clue 10: Norwegian in position 1.
+
+Clue 11: Reader next to fox owner.
+
+Clue 13: Football player drinks OJ.
+
+Clue 14: Japanese plays chess.
+
+Clue 15: Norwegian next to blue (position 2 is blue, so satisfied).
+
+So, let's assign:
+
+Drinks:
+
+position 3: milk.
+
+position 5: coffee.
+
+So, remaining drinks: tea, OJ, water for positions 1, 2, 4.
+
+Clue 5: Ukrainian drinks tea.
+
+So, someone's drink is tea, nationality Ukrainian.
+
+Clue 13: Football player drinks OJ.
+
+So, someone's drink is OJ, hobby football.
+
+Clue 7: Snail owner likes dancing.
+
+Clue 11: Reader next to fox owner.
+
+Clue 14: Japanese plays chess.
+
+So, let's assign nationalities.
+
+Positions:
+
+1: Norwegian.
+
+3: English.
+
+So, positions 2,4,5 have nationalities Spanish, Ukrainian, Japanese.
+
+Clue 3: Spaniard owns dog.
+
+So, someone's pet is dog, nationality Spanish.
+
+Clue 14: Japanese plays chess.
+
+Clue 12: position 2's pet is horse.
+
+So, position 2's pet is horse.
+
+So, the pets are:
+
+position 2: horse.
+
+position 3: ?
+
+position 4: ?
+
+position 5: ?
+
+pets left: dog, snail, fox, zebra.
+
+Clue 3: Spaniard owns dog. So, someone's pet is dog, nationality Spanish.
+
+So, position 4 or 5 could be Spanish.
+
+But position 5's color is green, so their nationality could be Spanish.
+
+Wait, let's see:
+
+If position 4 is Spanish, then their pet is dog.
+
+So:
+
+position 4: Spanish, ivory, dog, ?, ?
+
+Hobby: ?
+
+Clue 7: Snail owner likes dancing.
+
+So, someone's pet is snail, hobby dancing.
+
+Clue 11: Reader next to fox owner.
+
+Clue 13: Football player drinks OJ.
+
+Clue 14: Japanese plays chess.
+
+So, let's proceed.
+
+Drinks:
+
+position 3: milk.
+
+position 5: coffee.
+
+position 1: ?
+
+position 2: ?
+
+position 4: ?
+
+Drinks left: tea, OJ, water.
+
+Clue 5: Ukrainian drinks tea.
+
+So, someone's drink is tea, nationality Ukrainian.
+
+So, position 2 or 4 could be Ukrainian.
+
+Let's consider position 2's nationality.
+
+position 2's color is blue.
+
+So, position 2's nationality could be Ukrainian.
+
+So, position 2: Ukrainian, blue, horse, tea, ?
+
+Hobby: ?
+
+Clue 13: Football player drinks OJ.
+
+So, someone's drink is OJ, hobby football.
+
+So, position 4 or 5 could have OJ.
+
+But position 5's drink is coffee, so OJ must be in position 4.
+
+So, position 4's drink is OJ.
+
+But wait, position 4's color is ivory, so their drink is OJ.
+
+So, position 4: Spanish, ivory, dog, OJ, ?
+
+Hobby: ?
+
+Clue 13: Football player drinks OJ. So, position 4's hobby is football.
+
+So, position 4: Spanish, ivory, dog, OJ, football.
+
+Clue 7: Snail owner likes dancing.
+
+So, someone's pet is snail, hobby dancing.
+
+So, the remaining pets are snail and fox and zebra.
+
+Wait, position 5's color is green, so their pet is ?
+
+pets left: snail, fox, zebra.
+
+So, position 5's pet could be zebra.
+
+Then, the snail is in position 1 or 4.
+
+But position 4's pet is dog.
+
+So, position 1's pet is snail.
+
+So, position 1: Norwegian, yellow, snail, ?, painting.
+
+Clue 7: Snail owner likes dancing. So, position 1's hobby is dancing. But clue 8 says position 1's hobby is painting. Contradiction.
+
+So, that's a problem.
+
+Hmm, perhaps position 5's pet is snail.
+
+But then, position 5's color is green, so their pet is snail.
+
+But then, position 5's hobby is dancing.
+
+But position 5's nationality is English.
+
+So, position 5: English, green, snail, ?, dancing.
+
+But position 5's color is green, so their drink is coffee.
+
+So, position 5: English, green, snail, coffee, dancing.
+
+But then, the snail owner is in position 5, so their hobby is dancing.
+
+But position 5's color is green, which is correct.
+
+But then, position 1's pet is ?
+
+pets left: fox, zebra.
+
+So, position 1's pet is fox or zebra.
+
+But position 1's color is yellow, so their pet is ?
+
+Wait, position 1's pet is snail in this scenario, but that leads to a conflict.
+
+Hmm, perhaps I made a wrong assumption.
+
+Let me try a different approach.
+
+Let's see:
+
+In case 2, where Ivory is in 4 and green in 5.
+
+So, colors:
+
+1: yellow
+
+2: blue
+
+3: red
+
+4: ivory
+
+5: green.
+
+Nationalities:
+
+1: Norwegian.
+
+3: English.
+
+So, positions 2,4,5 have Spanish, Ukrainian, Japanese.
+
+Clue 3: Spaniard owns dog.
+
+So, position 4 or 5 is Spanish, pet dog.
+
+Clue 12: position 2's pet is horse.
+
+So, position 2: horse.
+
+So, pets:
+
+position 2: horse.
+
+position 3: ?
+
+position 4: ?
+
+position 5: ?
+
+pets left: dog, snail, fox, zebra.
+
+Clue 3: Spaniard owns dog. So, position 4 or 5 is Spanish, pet dog.
+
+Let's say position 4 is Spanish, pet dog.
+
+So, position 4: Spanish, ivory, dog, ?, ?
+
+Hobby: ?
+
+Clue 7: Snail owner likes dancing.
+
+So, someone's pet is snail, hobby dancing.
+
+Clue 11: Reader next to fox owner.
+
+Clue 13: Football player drinks OJ.
+
+Clue 14: Japanese plays chess.
+
+So, let's assign drinks.
+
+Drinks:
+
+position 3: milk.
+
+position 5: coffee.
+
+So, remaining drinks: tea, OJ, water for positions 1,2,4.
+
+Clue 5: Ukrainian drinks tea.
+
+So, someone's drink is tea, nationality Ukrainian.
+
+So, position 2 or 4 could be Ukrainian.
+
+Let's assign position 2 as Ukrainian, drink tea.
+
+So, position 2: Ukrainian, blue, horse, tea, ?
+
+Hobby: ?
+
+Clue 13: Football player drinks OJ.
+
+So, someone's drink is OJ, hobby football.
+
+So, position 4's drink is OJ.
+
+So, position 4: Spanish, ivory, dog, OJ, ?
+
+Hobby: football.
+
+Because clue 13 says football player drinks OJ.
+
+So, position 4's hobby is football.
+
+Now, position 5's drink is coffee, so their hobby is ?
+
+Clue 14: Japanese plays chess.
+
+So, position 5's nationality is Japanese, hobby chess.
+
+So, position 5: Japanese, green, ?, coffee, chess.
+
+Pet: ?
+
+pets left: snail, fox, zebra.
+
+So, position 5's pet is ?
+
+Clue 7: Snail owner likes dancing.
+
+So, someone's pet is snail, hobby dancing.
+
+So, position 1's pet is snail.
+
+So, position 1: Norwegian, yellow, snail, ?, painting.
+
+But clue 7 says snail owner likes dancing, so position 1's hobby is dancing. But clue 8 says position 1's hobby is painting. Contradiction.
+
+So, this approach is leading to a conflict.
+
+Hmm, perhaps position 4's drink isn't OJ.
+
+Alternative approach: position 4's drink is water.
+
+But then, who drinks OJ?
+
+Clue 13: Football player drinks OJ.
+
+So, someone's drink is OJ, hobby football.
+
+So, position 5's drink is coffee, so OJ must be in position 4.
+
+But that leads to the same problem.
+
+Hmm.
+
+Alternatively, perhaps position 5's drink is OJ.
+
+But position 5's color is green, so their drink is coffee. So that's not possible.
+
+Wait, no. Because in case 2, position 5's color is green, so their drink is coffee.
+
+So, OJ must be in position 4.
+
+So, position 4's drink is OJ, hobby football.
+
+But then, position 1's pet is snail, leading to a conflict.
+
+Hmm.
+
+Alternatively, perhaps position 5's pet is snail.
+
+So, position 5: Japanese, green, snail, coffee, chess.
+
+But then, position 5's hobby is chess, which is correct.
+
+Clue 7: Snail owner likes dancing. So, position 5's hobby is dancing. But position 5's hobby is chess. Contradiction.
+
+So, that's not possible.
+
+Hmm, perhaps position 4's pet is snail.
+
+So, position 4: Spanish, ivory, snail, OJ, football.
+
+Then, position 4's hobby is football, which is correct.
+
+Clue 7: Snail owner likes dancing. So, position 4's hobby should be dancing. But it's football. Contradiction.
+
+So, that's not possible.
+
+Hmm, perhaps position 5's pet is snail.
+
+But then, position 5's hobby is dancing, which conflicts with chess.
+
+So, this is getting complicated.
+
+Maybe I need to try a different approach.
+
+Let me try to outline all the assignments step by step.
+
+Case 2: Ivory in 4, green in 5.
+
+Colors:
+
+1: yellow
+
+2: blue
+
+3: red
+
+4: ivory
+
+5: green.
+
+Nationalities:
+
+1: Norwegian.
+
+3: English.
+
+So, positions 2,4,5 have Spanish, Ukrainian, Japanese.
+
+Clue 3: Spaniard owns dog.
+
+So, position 4 or 5 is Spanish, pet dog.
+
+Clue 12: position 2's pet is horse.
+
+So, position 2: horse.
+
+Drinks:
+
+position 3: milk.
+
+position 5: coffee.
+
+So, remaining drinks: tea, OJ, water for positions 1,2,4.
+
+Clue 5: Ukrainian drinks tea.
+
+So, position 2 or 4 is Ukrainian, drink tea.
+
+Clue 13: Football player drinks OJ.
+
+So, someone's drink is OJ, hobby football.
+
+Clue 14: Japanese plays chess.
+
+So, position 5's hobby is chess.
+
+So, position 5: Japanese, green, ?, coffee, chess.
+
+So, position 5's nationality is Japanese.
+
+Thus, position 4's nationality is Spanish or Ukrainian.
+
+But position 4's color is ivory.
+
+Clue 3: Spaniard owns dog. So, position 4 is Spanish, pet dog.
+
+So, position 4: Spanish, ivory, dog, ?, ?
+
+Hobby: ?
+
+Drinks left: tea, OJ, water.
+
+position 2: Ukrainian, blue, horse, tea, ?
+
+Hobby: ?
+
+position 4: Spanish, ivory, dog, OJ, football.
+
+Because clue 13 says football player drinks OJ.
+
+So, position 4's drink is OJ, hobby football.
+
+Now, position 1's drink is water.
+
+So, position 1: Norwegian, yellow, ?, water, painting.
+
+Pet: ?
+
+pets left: snail, fox, zebra.
+
+Clue 7: Snail owner likes dancing.
+
+So, someone's pet is snail, hobby dancing.
+
+Clue 11: Reader next to fox owner.
+
+So, the fox owner is next to the reader.
+
+Clue 1
+</think>

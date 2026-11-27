@@ -1,0 +1,826 @@
+<think>
+Okay, I need to solve this problem where I have to convert a given number into its English word representation. The number can be as large as 999,999,999,999, which is up to the trillions. Hmm, let's think about how to approach this.
+
+First, I remember that numbers can be broken down into chunks. Like, every three digits form a group, such as hundreds, thousands, millions, etc. So maybe I can split the number into these groups and handle each part separately.
+
+Let me outline the steps:
+
+1. Break the number into groups of three digits, starting from the right. For example, 123456789 would be split into 123, 456, 789.
+2. Each group will be converted into words, and then we'll add the appropriate scale word like thousand, million, etc., depending on the group's position.
+3. Each three-digit group can be handled by a helper function that converts it into words, considering hundreds, tens, and units.
+
+Wait, but how do I handle the scales? Let's see. The groups from right to left are units (no scale), thousands, millions, billions, trillions. So for each group, after converting the three digits, I append the corresponding scale word if the number isn't zero.
+
+So, I'll need a list of scale words. Let's see: the first group is units, then thousand, million, billion, trillion. So the scales array would be ["", "thousand", "million", "billion", "trillion"]. But wait, for numbers up to 999,999,999,999, the maximum is 999 billion, right? Because 999,999,999,999 is 999 billion 999 million 999 thousand 999.
+
+Wait, no. Wait, 1,000,000,000 is one billion. So 999,999,999,999 is 999,999 million 999 thousand 999. Wait, no, that's not right. Wait, 1,000,000 is a million, 1,000,000,000 is a billion, 1,000,000,000,000 is a trillion. So 999,999,999,999 is 999 billion 999 million 999 thousand 999.
+
+So the scales would be in the order of ["", "thousand", "million", "billion", "trillion"]. So each group of three digits, starting from the right, is multiplied by the scale.
+
+So, the plan is:
+
+- Split the number into groups of three digits, starting from the right. For example, 123456789 becomes [123, 456, 789], but wait, no. Wait, 123456789 is 123,456,789. So when split into groups of three from the right, it's 123, 456, 789? Or wait, maybe I should split it as 123,456,789 as 123, 456, 789? Or perhaps I should split it into 123, 456, 789, but that's 123 million, 456 thousand, 789. Hmm, no, wait, 123456789 is 123,456,789 which is 123 million 456 thousand 789.
+
+Wait, no. Let me think: 123456789 is 123,456,789. So when split into groups of three from the right, it's 789, 456, 123. So each group is processed, and the scale is applied based on their position. So 789 is the first group (units), 456 is thousand, 123 is million.
+
+So, the groups are [789, 456, 123], and their scales are ["", "thousand", "million"].
+
+So, for each group, I process it into words, then add the scale if the group is not zero.
+
+So, the first step is to split the number into these groups.
+
+How to split the number into groups of three digits? Well, in Elixir, I can use div and rem functions. For example, to get the last three digits, I can do number rem 1000, then divide the number by 1000, and repeat until the number is zero.
+
+So, I can create a list of groups by repeatedly taking mod 1000 and then dividing by 1000.
+
+Once I have the groups, I process each group into words, then append the scale word if necessary.
+
+Now, the helper function for each three-digit group: let's call it convert_three_digits(n). It should return the English words for that group.
+
+How to handle three digits? Let's think:
+
+- If the number is zero, return an empty string.
+- Otherwise, process hundreds, tens, and units.
+
+For example:
+
+- 123 → one hundred twenty-three
+- 45 → forty-five
+- 7 → seven
+- 100 → one hundred
+- 105 → one hundred five
+- 200 → two hundred
+- 210 → two hundred ten
+- 30 → thirty
+- 5 → five
+
+So, the helper function needs to handle hundreds, then the last two digits.
+
+So, the steps for the helper function:
+
+1. If n is zero, return empty string.
+2. Split into hundreds digit and the last two digits.
+3. If hundreds digit is non-zero, add the corresponding word and "hundred".
+4. Then process the last two digits.
+
+Now, processing the last two digits:
+
+- If the last two digits are zero, nothing is added.
+- Else, process as a two-digit number.
+
+For two-digit numbers:
+
+- If less than 20, use the direct mapping (like one, two, ..., nineteen).
+- Else, split into tens and units. For example, 21 → twenty-one.
+
+So, I need a mapping for numbers 0-19, and then tens like twenty, thirty, etc.
+
+So, I'll create two lists:
+
+- ones = ["", "one", "two", ..., "nineteen"]
+- tens = ["", "ten", "twenty", "thirty", ..., "ninety"]
+
+Wait, but for numbers 10-19, the tens part is handled differently. So, for numbers 10-19, we have unique names.
+
+So, the helper function for two digits:
+
+def convert_two_digits(n)
+  if n == 0
+    ""
+  else
+    if n < 20
+      ones[n]
+    else
+      ten_part = tens[n / 10]
+      one_part = ones[n % 10]
+      if one_part == ""
+        ten_part
+      else
+        "#{ten_part}-#{one_part}"
+      end
+    end
+  end
+end
+
+Wait, but in the case of 30, it's "thirty", not "thirty-zero". So, the helper function for two digits returns the correct string.
+
+So, putting it all together:
+
+The helper function for three digits:
+
+def convert_three_digits(n)
+  hundreds = n / 100
+  remainder = n % 100
+  result = []
+  if hundreds > 0
+    result << "#{ones[hundreds]} hundred"
+  end
+  two_digit_str = convert_two_digits(remainder)
+  if two_digit_str != ""
+    result << two_digit_str
+  end
+  result.join(" ")
+end
+
+But wait, what if the remainder is zero? Then, the two_digit_str is empty, so nothing is added.
+
+So, for 100, it's "one hundred", for 105, it's "one hundred five", for 200, "two hundred", for 210, "two hundred ten".
+
+Wait, but 210 is two hundred ten. So the helper function for two digits would return "ten" for 10.
+
+Yes.
+
+Now, putting it all together.
+
+So, in the main function, I split the number into groups, process each group, and then append the scale word.
+
+But wait, the scales are in order of the groups, starting from the least significant. So, the first group is units (scale is ""), the next is thousand, then million, etc.
+
+So, for example, 1,234,567 would be split into [567, 234, 1]. Then, each group is processed as:
+
+567 → "five hundred sixty-seven" → scale is ""
+234 → "two hundred thirty-four" → scale is "thousand"
+1 → "one" → scale is "million"
+
+So, the final string is "one million two hundred thirty-four thousand five hundred sixty-seven".
+
+Wait, but in the example given, 1,234 is "one thousand two hundred thirty-four". So, the function should handle that.
+
+So, the main function steps:
+
+1. Split the number into groups of three digits, starting from the right. So, for 123456789, the groups are [789, 456, 123].
+
+2. For each group, process it into words using the helper function.
+
+3. For each group, if the processed string is not empty, append the scale word (like thousand, million, etc.) based on the group's position.
+
+4. Combine all these parts into the final string.
+
+But wait, the scales are in the order of the groups. For example, the first group is units (scale is ""), the second is thousand, third is million, fourth is billion, fifth is trillion.
+
+So, the scales array is ["", "thousand", "million", "billion", "trillion"].
+
+So, for each group, starting from the first (units), the scale is scales[i], where i is the index in the groups array.
+
+Wait, no. Because the groups are [789, 456, 123], which correspond to units, thousand, million. So, the scales for each group are scales[0] = "", scales[1] = "thousand", scales[2] = "million".
+
+So, for each group in groups, we process it, then add the scale if the processed string is not empty.
+
+So, the main function can be structured as:
+
+def in_english(number)
+  if number == 0
+    return "zero"
+  end
+
+  scales = ["", "thousand", "million", "billion", "trillion"]
+  groups = split_into_groups(number)
+  parts = []
+  groups.each_with_index do |group, index|
+    group_str = convert_three_digits(group)
+    if group_str != ""
+      parts << "#{group_str} #{scales[index]}"
+    end
+  end
+  parts.reverse.join(" ").strip
+end
+
+Wait, but in Elixir, I can't use each_with_index like that. Oh right, in Elixir, I can use Enum.with_index.
+
+Wait, but in the starter code, the function is in Elixir. So, I need to implement this in Elixir.
+
+So, let's think about how to split the number into groups.
+
+In Elixir:
+
+def in_english(number) do
+  if number == 0
+    return "zero"
+  end
+
+  scales = ["", "thousand", "million", "billion", "trillion"]
+  groups = []
+  n = number
+  while n > 0 do
+    groups = [rem(n, 1000)] ++ groups
+    n = div(n, 1000)
+  end
+
+  # Now process each group
+  parts = []
+  groups
+  |> Enum.each_with_index(fn group, index ->
+    group_str = convert_three_digits(group)
+    if group_str != "" do
+      scale = scales[index]
+      parts = [group_str <> " " <> scale] ++ parts
+    end
+  end)
+
+  # Join all parts, but need to handle empty strings
+  # Also, the parts are in reverse order, so we need to reverse them?
+  # Wait, no. Because groups are [group1, group2, group3], which are units, thousand, million.
+  # So, when processing, group1 is first, then group2, etc. So, the parts are added in the order of group1, group2, group3, but each part is group_str + scale.
+
+  # Wait, no. Because in the groups, the first element is the least significant group (units), then thousand, then million.
+
+  # So, when processing, the first group is units, then thousand, then million.
+
+  # So, the parts are built as [group1_str + scale1, group2_str + scale2, ...], but when we join, we need to reverse the order.
+
+  # Wait, no. Because for example, groups = [789, 456, 123], scales are ["", "thousand", "million"].
+
+  # So, group 789 is units, scale is "".
+
+  # group 456 is thousand, scale is "thousand".
+
+  # group 123 is million, scale is "million".
+
+  # So, the parts would be ["seven hundred eighty-nine", "four hundred fifty-six thousand", "one hundred twenty-three million"].
+
+  # Then, when joined, it's "seven hundred eighty-nine four hundred fifty-six thousand one hundred twenty-three million", which is incorrect.
+
+  # Wait, no. Because the parts are built in the order of the groups, which are [789, 456, 123]. So, the first part is 789 → "seven hundred eighty-nine" + "", then 456 → "four hundred fifty-six" + "thousand", then 123 → "one hundred twenty-three" + "million".
+
+  # So, the parts list is ["seven hundred eighty-nine", "four hundred fifty-six thousand", "one hundred twenty-three million"].
+
+  # When joined with spaces, it becomes "seven hundred eighty-nine four hundred fifty-six thousand one hundred twenty-three million", which is incorrect because the order is reversed.
+
+  # So, I think I need to process the groups in reverse order.
+
+  # Wait, perhaps I should process the groups in reverse order, starting from the highest scale.
+
+  # So, for groups [789, 456, 123], the scales are ["", "thousand", "million"].
+
+  # So, the first group is 789, scale is "", the second is 456, scale is thousand, third is 123, scale is million.
+
+  # So, the correct order is million, thousand, units.
+
+  # So, the parts should be built in the order of the groups, but starting from the highest scale.
+
+  # So, perhaps I should reverse the groups before processing.
+
+  # Let me think: groups = [789, 456, 123], scales = ["", "thousand", "million"].
+
+  # So, the scales for each group are scales[0] = "", scales[1] = thousand, scales[2] = million.
+
+  # So, the first group (789) is units, scale is "".
+
+  # The second group (456) is thousand, scale is thousand.
+
+  # The third group (123) is million, scale is million.
+
+  # So, when building the parts, the order should be million, thousand, units.
+
+  # So, perhaps I should process the groups in reverse order.
+
+  # So, in the code, after splitting into groups, I can reverse the groups, and then process each group with the corresponding scale.
+
+  # For example:
+
+  groups = [789, 456, 123]
+
+  reversed_groups = Enum.reverse(groups) → [123, 456, 789]
+
+  scales = ["", "thousand", "million", "billion", "trillion"]
+
+  Then, for each group in reversed_groups, the scale index is the position in the reversed_groups.
+
+  Wait, no. Because the first group in reversed_groups is 123, which is the million group. So, the scale index is 2.
+
+  So, scales[2] is "million".
+
+  So, the code can be:
+
+  groups = split_into_groups(number)
+  reversed_groups = Enum.reverse(groups)
+  parts = []
+  reversed_groups
+  |> Enum.each_with_index(fn group, index ->
+    group_str = convert_three_digits(group)
+    if group_str != "" do
+      scale = scales[index]
+      parts = [group_str <> " " <> scale] ++ parts
+    end
+  end)
+
+  Wait, but then the parts are built in the order of million, thousand, units. So, when joined, it's "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+  Which is correct.
+
+  So, the code should process the groups in reverse order, and for each group, the scale is scales[index], where index is the position in the reversed_groups.
+
+  So, the steps are:
+
+  1. Split the number into groups of three digits, starting from the right. So, for 123456789, groups are [789, 456, 123].
+
+  2. Reverse the groups to get [123, 456, 789].
+
+  3. For each group in reversed_groups, process it into words, then append the scale word based on the index.
+
+  4. Collect all non-empty parts and join them with spaces.
+
+  So, in code:
+
+  groups = split_into_groups(number)
+  reversed_groups = Enum.reverse(groups)
+  parts = []
+  reversed_groups
+  |> Enum.each_with_index(fn group, index ->
+    group_str = convert_three_digits(group)
+    if group_str != "" do
+      scale = scales[index]
+      part = if scale != "", do: "#{group_str} #{scale}", else: group_str
+      parts = [part] ++ parts
+    end
+  end)
+
+  Then, the parts are in the order of million, thousand, units.
+
+  Wait, but in the example, 1,234 is "one thousand two hundred thirty-four".
+
+  Let's see:
+
+  number = 1234 → split into [234, 1].
+
+  reversed_groups = [1, 234].
+
+  scales = ["", "thousand", ...]
+
+  For index 0: group is 1 → convert_three_digits(1) is "one", scale is scales[0] = "" → part is "one".
+
+  For index 1: group is 234 → convert_three_digits(234) is "two hundred thirty-four", scale is scales[1] = "thousand" → part is "two hundred thirty-four thousand".
+
+  So, parts are ["one", "two hundred thirty-four thousand"].
+
+  Then, when joined, it's "two hundred thirty-four thousand one", which is incorrect. Because 1234 is one thousand two hundred thirty-four.
+
+  Wait, that's a problem. So, the approach is flawed.
+
+  Wait, what's the issue here. Let's see:
+
+  For 1234, the groups are [234, 1]. Reversed groups are [1, 234].
+
+  So, for index 0: group is 1 → scale is scales[0] = "" → part is "one".
+
+  For index 1: group is 234 → scale is scales[1] = "thousand" → part is "two hundred thirty-four thousand".
+
+  So, the parts are ["one", "two hundred thirty-four thousand"].
+
+  When joined, it's "two hundred thirty-four thousand one", which is incorrect.
+
+  Oh right, because the reversed_groups are [1, 234], which are the million and thousand groups. But in this case, 1 is the thousand group, and 234 is the units.
+
+  Wait, no. Wait, 1234 is 1,234 → split into [234, 1]. So, 234 is the units, 1 is the thousand group.
+
+  So, when reversed, the groups are [1, 234], which are the thousand and units groups.
+
+  So, when processing, the first group is 1, which is the thousand group, so scale is "thousand".
+
+  The second group is 234, which is units, scale is "".
+
+  So, the parts are:
+
+  group 1 → "one" + "thousand" → "one thousand"
+
+  group 234 → "two hundred thirty-four" + "" → "two hundred thirty-four"
+
+  So, the parts are ["one thousand", "two hundred thirty-four"].
+
+  When joined, it's "one thousand two hundred thirty-four", which is correct.
+
+  Wait, but in the code above, the parts are built as [part1, part2], and then joined as part1 part2.
+
+  So, in the code, the parts are built as [part1, part2], and then joined as part1 part2.
+
+  So, in the example, part1 is "one thousand", part2 is "two hundred thirty-four".
+
+  So, joined as "one thousand two hundred thirty-four", which is correct.
+
+  So, the code should collect the parts in the order of the reversed groups, and then join them in that order.
+
+  So, in the code, the parts are built as [part1, part2], and then joined as part1 part2.
+
+  So, the code should collect the parts in the order of the reversed groups, and then join them with spaces.
+
+  So, the code in Elixir would be:
+
+  groups = split_into_groups(number)
+  reversed_groups = Enum.reverse(groups)
+  parts = []
+  reversed_groups
+  |> Enum.each_with_index(fn group, index ->
+    group_str = convert_three_digits(group)
+    if group_str != "" do
+      scale = scales[index]
+      part = if scale != "", do: "#{group_str} #{scale}", else: group_str
+      parts = [part] ++ parts
+    end
+  end)
+  parts = Enum.join(parts, " ")
+
+  Wait, but in the example above, the parts are ["one thousand", "two hundred thirty-four"], which when joined is "one thousand two hundred thirty-four".
+
+  So, that's correct.
+
+  So, the code seems to handle that.
+
+  Now, what about the case where a group is zero? For example, 1,000,000 → groups are [0, 0, 1]. Reversed groups are [1, 0, 0].
+
+  Processing:
+
+  index 0: group 1 → "one" + scales[0] = "" → part is "one".
+
+  index 1: group 0 → group_str is "" → no part added.
+
+  index 2: group 0 → group_str is "" → no part added.
+
+  So, parts is ["one"], joined as "one".
+
+  But 1,000,000 is one million. So, the code is incorrect.
+
+  Oh, right. Because the group 1 is in the million position, but the code is using scales[index], which for index 0 is "".
+
+  Wait, no. Because in the reversed_groups, the groups are [1, 0, 0], and scales are ["", "thousand", "million", ...].
+
+  So, for index 0: group is 1, scale is scales[0] = "" → part is "one".
+
+  index 1: group is 0 → no part.
+
+  index 2: group is 0 → no part.
+
+  So, the parts are ["one"], which is incorrect because 1,000,000 is one million.
+
+  So, the problem is that the scales are not being correctly applied.
+
+  Wait, what's the issue here. Let's think about the groups and their scales.
+
+  For 1,000,000, the groups are [0, 0, 1]. Reversed groups are [1, 0, 0].
+
+  So, the first group is 1, which is the million group. So, the scale should be "million".
+
+  But in the code, the scales are ["", "thousand", "million", ...].
+
+  So, for index 0, scale is "", which is incorrect.
+
+  So, the problem is that the scales are not correctly aligned with the reversed groups.
+
+  Because the reversed groups are [1, 0, 0], which correspond to million, thousand, units.
+
+  So, the scales for each group in reversed_groups are:
+
+  group 1 → million (scale index 2)
+
+  group 0 → thousand (scale index 1)
+
+  group 0 → units (scale index 0)
+
+  So, the scales are applied based on the position in the reversed_groups.
+
+  So, for the first group in reversed_groups (1), the scale is scales[2] = "million".
+
+  For the second group (0), scale is scales[1] = "thousand".
+
+  For the third group (0), scale is scales[0] = "".
+
+  So, in the code, the index is 0 for the first group, which is million, but scales[0] is "", which is wrong.
+
+  So, the scales are not correctly indexed.
+
+  So, the problem is that the scales array is ["", "thousand", "million", ...], but the reversed_groups are processed starting from the highest scale.
+
+  So, the scales should be applied as follows:
+
+  For reversed_groups, the first group is the highest scale, which is scales[length of reversed_groups - 1 - index].
+
+  Wait, perhaps the scales should be determined based on the position in the reversed_groups.
+
+  For example, for reversed_groups of length 3, the first group is million (scales[2]), the second is thousand (scales[1]), the third is units (scales[0]).
+
+  So, the scale index is (length of reversed_groups - 1 - index).
+
+  Wait, let's see:
+
+  reversed_groups = [1, 0, 0] → length is 3.
+
+  For index 0: scale index is 3-1-0 = 2 → scales[2] = "million".
+
+  For index 1: scale index is 3-1-1 = 1 → scales[1] = "thousand".
+
+  For index 2: scale index is 3-1-2 = 0 → scales[0] = "".
+
+  So, in the code, for each group in reversed_groups, the scale is scales[ (length of reversed_groups - 1 - index) ].
+
+  So, how to implement this.
+
+  So, in Elixir, the code would be:
+
+  groups = split_into_groups(number)
+  reversed_groups = Enum.reverse(groups)
+  len = length(reversed_groups)
+  parts = []
+  reversed_groups
+  |> Enum.each_with_index(fn group, index ->
+    group_str = convert_three_digits(group)
+    if group_str != "" do
+      scale_index = len - 1 - index
+      scale = scales[scale_index]
+      part = if scale != "", do: "#{group_str} #{scale}", else: group_str
+      parts = [part] ++ parts
+    end
+  end)
+
+  So, for the example 1,000,000:
+
+  reversed_groups = [1, 0, 0], len = 3.
+
+  For index 0:
+
+  scale_index = 3-1-0 = 2 → scales[2] = "million".
+
+  group_str is "one".
+
+  part is "one million".
+
+  For index 1:
+
+  group is 0 → group_str is "" → no part.
+
+  For index 2:
+
+  group is 0 → group_str is "" → no part.
+
+  So, parts is ["one million"], which is correct.
+
+  Another example: 1,234 → groups [234, 1], reversed_groups [1, 234], len=2.
+
+  For index 0:
+
+  scale_index = 2-1-0 = 1 → scales[1] = "thousand".
+
+  group_str is "one" → part is "one thousand".
+
+  For index 1:
+
+  scale_index = 2-1-1 = 0 → scales[0] = "".
+
+  group_str is "two hundred thirty-four" → part is "two hundred thirty-four".
+
+  So, parts are ["one thousand", "two hundred thirty-four"].
+
+  Joined as "one thousand two hundred thirty-four".
+
+  Which is correct.
+
+  So, this approach seems to handle the scales correctly.
+
+  So, now, the code needs to:
+
+  1. Split the number into groups of three digits, starting from the right.
+
+  2. Reverse the groups to process from highest to lowest.
+
+  3. For each group in reversed_groups, determine the scale based on the position.
+
+  4. Process the group into words, append the scale if necessary.
+
+  5. Collect all non-empty parts and join them.
+
+  Now, let's think about the helper functions.
+
+  First, the split_into_groups function.
+
+  In Elixir, I can implement this as:
+
+  def split_into_groups(number) do
+    groups = []
+    n = number
+    while n > 0 do
+      groups = [rem(n, 1000)] ++ groups
+      n = div(n, 1000)
+    end
+    groups
+  end
+
+  Wait, no. Because for number = 0, it would return an empty list. But in the main function, we have a condition for number == 0, returning "zero".
+
+  So, in the main function, if the number is 0, return "zero".
+
+  Else, proceed.
+
+  So, the split_into_groups function is correct.
+
+  Now, the convert_three_digits function.
+
+  Let's implement it.
+
+  We need to handle numbers from 0 to 999.
+
+  So, in Elixir:
+
+  def convert_three_digits(n) do
+    hundreds = div(n, 100)
+    remainder = rem(n, 100)
+    parts = []
+    if hundreds > 0 do
+      parts = [convert_one(hundreds) <> " hundred"] ++ parts
+    end
+    two_digit_str = convert_two_digits(remainder)
+    if two_digit_str != "" do
+      parts = [two_digit_str] ++ parts
+    end
+    parts |> Enum.join(" ")
+  end
+
+  But wait, in Elixir, the order is important. Because when we process hundreds first, then the two-digit part, the parts are added in the order hundreds, then two-digit. So, when joined, it's "hundred two-digit".
+
+  Wait, no. Because in the code above, parts are built as [hundred_str] ++ [two_digit_str], which would be ["hundred_str", "two_digit_str"], which when joined is "hundred_str two_digit_str".
+
+  For example, 123 → "one hundred" + "twenty-three" → "one hundred twenty-three".
+
+  Which is correct.
+
+  Now, the convert_two_digits function.
+
+  def convert_two_digits(n) do
+    if n == 0 do
+      ""
+    else
+      if n < 20 do
+        convert_one(n)
+      else
+        tens_digit = div(n, 10)
+        ones_digit = rem(n, 10)
+        tens_str = convert_ten(tens_digit)
+        ones_str = convert_one(ones_digit)
+        if ones_str == "" do
+          tens_str
+        else
+          "#{tens_str}-#{ones_str}"
+        end
+      end
+    end
+  end
+
+  And the helper functions:
+
+  def convert_one(n) do
+    case n do
+      0 -> ""
+      1 -> "one"
+      2 -> "two"
+      3 -> "three"
+      4 -> "four"
+      5 -> "five"
+      6 -> "six"
+      7 -> "seven"
+      8 -> "eight"
+      9 -> "nine"
+      10 -> "ten"
+      11 -> "eleven"
+      12 -> "twelve"
+      13 -> "thirteen"
+      14 -> "fourteen"
+      15 -> "fifteen"
+      16 -> "sixteen"
+      17 -> "seventeen"
+      18 -> "eighteen"
+      19 -> "nineteen"
+    end
+  end
+
+  def convert_ten(n) do
+    case n do
+      2 -> "twenty"
+      3 -> "thirty"
+      4 -> "forty"
+      5 -> "fifty"
+      6 -> "sixty"
+      7 -> "seventy"
+      8 -> "eighty"
+      9 -> "ninety"
+    end
+  end
+
+  So, putting it all together.
+
+  Now, let's test some cases.
+
+  Test case 1: 0 → "zero".
+
+  Test case 2: 1 → "one".
+
+  Test case 3: 12 → "twelve".
+
+  Test case 4: 123 → "one hundred twenty-three".
+
+  Test case 5: 1234 → "one thousand two hundred thirty-four".
+
+  Test case 6: 1000000 → "one million".
+
+  Test case 7: 1000001 → "one million one".
+
+  Test case 8: 123456789 → "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+  Now, let's think about the code structure.
+
+  The main function in_english will call split_into_groups, then process each group.
+
+  So, in the code, the helper functions are inside the Say module.
+
+  So, in Elixir, the functions are private functions inside the module.
+
+  So, the code structure is:
+
+  defmodule Say do
+    @doc """
+    Translate a positive integer into English.
+    """
+    @spec in_english(integer) :: {atom, String.t()}
+    def in_english(number) do
+      if number == 0
+        return {:ok, "zero"}
+      end
+
+      scales = ["", "thousand", "million", "billion", "trillion"]
+      groups = split_into_groups(number)
+      reversed_groups = Enum.reverse(groups)
+      len = length(reversed_groups)
+      parts = []
+      reversed_groups
+      |> Enum.each_with_index(fn group, index ->
+        group_str = convert_three_digits(group)
+        if group_str != "" do
+          scale_index = len - 1 - index
+          scale = scales[scale_index]
+          part = if scale != "", do: "#{group_str} #{scale}", else: group_str
+          parts = [part] ++ parts
+        end
+      end)
+      result = Enum.join(parts, " ")
+      {:ok, result}
+    end
+
+    defp split_into_groups(number) do
+      groups = []
+      n = number
+      while n > 0 do
+        groups = [rem(n, 1000)] ++ groups
+        n = div(n, 1000)
+      end
+      groups
+    end
+
+    defp convert_three_digits(n) do
+      hundreds = div(n, 100)
+      remainder = rem(n, 100)
+      parts = []
+      if hundreds > 0 do
+        parts = [convert_one(hundreds) <> " hundred"] ++ parts
+      end
+      two_digit_str = convert_two_digits(remainder)
+      if two_digit_str != "" do
+        parts = [two_digit_str] ++ parts
+      end
+      parts |> Enum.join(" ")
+    end
+
+    defp convert_two_digits(n) do
+      if n == 0 do
+        ""
+      else
+        if n < 20 do
+          convert_one(n)
+        else
+          tens_digit = div(n, 10)
+          ones_digit = rem(n, 10)
+          tens_str = convert_ten(tens_digit)
+          ones_str = convert_one(ones_digit)
+          if ones_str == "" do
+            tens_str
+          else
+            "#{tens_str}-#{ones_str}"
+          end
+        end
+      end
+    end
+
+    defp convert_one(n) do
+      case n do
+        0 -> ""
+        1 -> "one"
+        2 -> "two"
+        3 -> "three"
+        4 -> "four"
+        5 -> "five"
+        6 -> "six"
+        7 -> "seven"
+        8 -> "eight"
+        9 -> "nine"
+        10 -> "ten"
+        11 -> "eleven"
+        12 -> "twelve"
+        13 -> "thirteen"
+        14 -> "fourteen"
+        15 -> "fif
+</think>

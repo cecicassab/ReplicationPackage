@@ -1,0 +1,641 @@
+<think>
+Okay, I need to solve this problem where I have to find all valid combinations for a Killer Sudoku cage. The function is called Combinations and it takes a sum, size, and an exclude array. The output should be a list of int arrays, each representing a valid combination. And these combinations must be sorted.
+
+Hmm, let's think about the requirements. The cage has a certain number of cells (size), and the sum of the digits in those cells must equal the given sum. Also, each digit in the cage must be unique, and they can't be in the exclude array because of Sudoku rules.
+
+So, the first thing I need to do is generate all possible combinations of 'size' distinct digits that add up to 'sum'. Then, I have to filter out any combinations that include any of the excluded digits.
+
+Wait, but what are the constraints on the digits? In Sudoku, each digit is from 1 to 9, right? So each number in the combination must be between 1 and 9, inclusive. Also, all numbers in the combination must be unique.
+
+So, the steps I need to take are:
+
+1. Generate all possible combinations of 'size' distinct digits from 1 to 9.
+2. For each combination, check if the sum equals the given sum.
+3. Also, check that none of the digits in the combination are present in the exclude array.
+4. Once all valid combinations are found, sort each combination in ascending order, and then sort the list of combinations lexicographically.
+
+Wait, but in the examples, like the 3-digit cage with sum 7, the combination is 1,2,4. So the order is sorted. So each combination should be a sorted array.
+
+So, the plan is:
+
+- Generate all possible combinations of 'size' distinct digits (1-9) that sum to 'sum'.
+- Exclude any combinations that have any digits in the exclude array.
+- Then, sort each combination in ascending order, and then sort the list of these combinations.
+
+But how do I generate these combinations efficiently?
+
+I think a recursive approach would work here. For each position in the combination, choose a digit that's larger than the previous to avoid duplicates and ensure the combination is in order. That way, each combination is generated in a sorted manner, which simplifies things.
+
+Alternatively, I can use backtracking to build combinations step by step, ensuring that each new digit is larger than the last to prevent duplicates and maintain order.
+
+Let me outline the steps in code:
+
+- Start with an empty list to collect the valid combinations.
+- Use a helper function that builds combinations step by step.
+- At each step, choose the next digit to be larger than the last digit in the current combination to avoid duplicates and ensure the combination is sorted.
+- For each digit, check if it's not in the exclude array and that adding it doesn't make the sum exceed the target.
+
+Wait, but the exclude array is a list of digits that are already present in the same row, column, or box as the cage. So any digit in the combination can't be in the exclude array.
+
+So, in the helper function, when adding a new digit, I must ensure it's not in the exclude array.
+
+Let me think about the base case: when the combination has 'size' elements. Then, check if their sum is equal to 'sum'. If yes, add it to the result.
+
+But wait, the sum is given, so perhaps during the combination building, I can keep track of the current sum and avoid going over. That would optimize the process.
+
+So, the helper function could take parameters like current combination, current sum, last digit used, and the exclude array.
+
+Wait, but the exclude array is fixed for all combinations, so it's passed along.
+
+So, the helper function could be something like:
+
+void Helper(int[] current, int currentSum, int start, int size, int sum, int[] exclude, List<int[]> result)
+
+Where 'current' is the current combination being built, 'currentSum' is the sum so far, 'start' is the next digit to consider (to ensure digits are in increasing order), 'size' is the target size, 'sum' is the target sum, 'exclude' is the array of excluded digits, and 'result' is the list to collect valid combinations.
+
+In each step, for the next digit, we loop from 'start' to 9, but also check if the digit is not in exclude.
+
+Wait, but the exclude array can have any digits, so for each candidate digit, we need to check if it's present in exclude.
+
+So, for each candidate digit 'd' starting from 'start' to 9:
+
+- If d is in exclude, skip it.
+- Else, if adding d to currentSum plus the remaining digits (size - current.Length) * d (but wait, no, because each digit must be unique and larger than the previous. Hmm, perhaps a better way is to calculate the minimum possible sum and maximum possible sum for the remaining digits.
+
+Wait, perhaps it's better to proceed step by step.
+
+Let me outline the steps:
+
+1. The helper function is called with current combination, current sum, next possible digit (start), etc.
+
+2. For each possible next digit 'd' starting from 'start' to 9:
+
+   a. If 'd' is in exclude, skip.
+
+   b. Check if adding 'd' to currentSum plus the minimum possible sum of the remaining digits is <= sum.
+
+   c. Also, check if adding 'd' plus the maximum possible sum of the remaining digits is >= sum.
+
+   d. If these conditions are met, proceed to add 'd' to the current combination and call the helper recursively.
+
+Wait, but how to calculate the minimum and maximum possible sum for the remaining digits.
+
+For example, if the current combination has 'k' digits, and we need 'size' digits in total, then the remaining digits needed is 'size - k - 1' (since we're adding one more digit now).
+
+Wait, no. Let's see: current has 'k' digits, and we're adding one more, so the remaining is 'size - (k+1)' digits.
+
+Each of these remaining digits must be larger than 'd' (since we're building in increasing order), so the minimum possible sum for the remaining is (d+1) + (d+2) + ... + (d + (remaining)).
+
+Wait, no. Because each digit must be unique and larger than the previous. So, for the remaining 'n' digits, the smallest possible sum is (d+1) + (d+2) + ... + (d + n). Similarly, the largest possible sum is (9 - n + 1) + ... +9.
+
+Wait, perhaps it's better to compute the minimum and maximum possible sum for the remaining digits.
+
+So, for the remaining 'n' digits, the minimum sum is the sum of the next 'n' smallest digits after 'd'. The maximum sum is the sum of the next 'n' largest digits possible (which is 9, 8, ..., 9 - n +1).
+
+Wait, but the digits must be unique and in increasing order. So, for the remaining 'n' digits, the next digit after 'd' must be at least 'd+1', and each subsequent digit must be larger than the previous.
+
+So, the minimum sum for the remaining 'n' digits is the sum of d+1, d+2, ..., d+n.
+
+The maximum sum is the sum of 9 - n +1, 9 -n +2, ...,9.
+
+Wait, no. Because for maximum sum, the digits would be the largest possible, which is 9, 8, etc., but in increasing order. Wait, no, because in the helper function, digits are added in increasing order. So for maximum sum, the next digits would be as large as possible.
+
+Wait, perhaps I'm overcomplicating. Let's think of it this way: when adding a new digit 'd', the next digits must be larger than 'd'. So for the remaining 'n' digits, the smallest possible sum is the sum of the next 'n' smallest digits after 'd', which is (d+1) + (d+2) + ... + (d +n). The largest possible sum is the sum of the next 'n' largest digits, which is (9 - n +1) + ... +9.
+
+Wait, no. Because the next digits must be larger than 'd', but they can't exceed 9. So the maximum sum is the sum of the 'n' largest possible digits, which is 9, 8, 7, etc., but in increasing order. Wait, but that's not possible because 9 is larger than 8, so in the combination, 8 would come before 9. So for the maximum sum, the digits would be 9, 8, 7, etc., but that's not in increasing order. So that approach is incorrect.
+
+Wait, no. Because in the helper function, each new digit is larger than the previous. So, the digits are added in increasing order. So, the maximum sum for the remaining 'n' digits is the sum of the 'n' largest possible digits that are larger than 'd' and not in exclude.
+
+Wait, but that's not necessarily the case because exclude can have some of those digits.
+
+Hmm, perhaps the initial approach is better: for each candidate digit 'd', check if adding it is possible given the remaining digits.
+
+But perhaps for the sake of efficiency, it's better to calculate the possible range of sums that can be achieved with the remaining digits.
+
+So, when considering adding 'd' to the current combination:
+
+- The current sum plus 'd' plus the minimum possible sum of the remaining digits must be <= target sum.
+
+- The current sum plus 'd' plus the maximum possible sum of the remaining digits must be >= target sum.
+
+If both conditions are met, then it's possible to reach the target sum with the remaining digits, so we can proceed.
+
+Otherwise, we can skip this 'd' as it's not possible to reach the target sum.
+
+So, how to compute the minimum and maximum possible sum for the remaining digits.
+
+Let me think: the remaining digits must be larger than 'd', and each must be unique.
+
+The minimum sum is the sum of the next 'n' smallest digits after 'd'. So, for example, if d is 2 and n is 2, the minimum sum is 3+4=7.
+
+The maximum sum is the sum of the next 'n' largest digits possible. So, for d=2 and n=2, the maximum sum is 8+9=17.
+
+Wait, but what if d is 7 and n is 2? Then the next two digits can be 8 and 9, sum is 17.
+
+So, the formula for the minimum sum is sum from (d+1) to (d + n).
+
+The maximum sum is sum from (9 - n + 1) to 9.
+
+Wait, let's see: for n=2, the maximum sum is 8+9=17. 9-2+1=8, so 8+9=17.
+
+Yes, that works.
+
+So, the minimum sum is (d+1) + (d+2) + ... + (d +n) = n*(2d + 1 +n)/2.
+
+Wait, no. The sum of consecutive integers from a to b is (b - a +1)*(a + b)/2.
+
+So, for a = d+1, b = d +n, the sum is n*(d+1 + d +n)/2 = n*(2d +n +1)/2.
+
+Similarly, for the maximum sum, a = (9 -n +1), b=9. So the sum is n*( (9 -n +1) +9 ) /2 = n*(10 -n +9)/2? Wait, no: 9 -n +1 is 10 -n. So a=10-n, b=9. The sum is n*(10 -n +9)/2 = n*(19 -n)/2.
+
+Wait, let's test with n=2: 10-2=8, so a=8, b=9. Sum is 8+9=17. Using the formula: 2*(19-2)/2 = 2*17/2=17. Correct.
+
+So, the minimum sum is (d+1 + d +n) * n / 2 = (2d +n +1)*n/2.
+
+The maximum sum is (10 -n +9) *n /2 = (19 -n)*n/2.
+
+Wait, no: 10 -n is a, 9 is b. So a + b is 10 -n +9 = 19 -n. The number of terms is n. So sum is n*(19 -n)/2.
+
+Yes.
+
+So, for each candidate 'd', the remaining digits must sum to (sum - currentSum -d). Let's call this requiredSum.
+
+So, the requiredSum must be >= minSum and <= maxSum.
+
+So, in code:
+
+int n = size - current.Length -1; // because we're adding 'd' now, so remaining is size - (current.Length +1) = size - current.Length -1.
+
+Wait, no. current has k elements. After adding 'd', it will have k+1 elements. The remaining is size - (k+1) = size -k -1.
+
+So, n = size - current.Length -1.
+
+If n is 0, then we just check if currentSum +d == sum.
+
+Else, compute minSum and maxSum for n digits.
+
+If (currentSum +d + minSum) > sum → can't reach, skip.
+
+If (currentSum +d + maxSum) < sum → can't reach, skip.
+
+Else, proceed to add 'd' and continue.
+
+This will help in pruning the search space.
+
+So, putting it all together:
+
+The helper function will:
+
+- For each possible 'd' starting from 'start' to 9:
+
+   a. If 'd' is in exclude → skip.
+
+   b. Compute n = size - current.Length -1.
+
+   c. If n ==0:
+
+      i. Check if currentSum +d == sum. If yes, add the combination.
+
+   d. Else:
+
+      i. Compute minSum = (d+1 + d +n) *n /2 → (2d +n +1)*n/2.
+
+      ii. Compute maxSum = (19 -n)*n/2.
+
+      iii. requiredSum = sum - currentSum -d.
+
+      iv. If requiredSum < minSum → can't reach, skip.
+
+      v. If requiredSum > maxSum → can't reach, skip.
+
+      vi. Else, proceed to add 'd' and call helper with current +d, currentSum +d, start = d+1.
+
+So, in code, the helper function would look something like this.
+
+Now, the initial call would be with current as empty, currentSum as 0, start as 1.
+
+Wait, no. Because the digits can start from 1, but for the first digit, 'd' can be 1 to 9, but in the helper function, the next digits must be larger than 'd'.
+
+Wait, no. The helper function is designed to build combinations in increasing order. So the first digit can be 1, and the next digits must be larger than 1, etc.
+
+So, the initial call is:
+
+current is empty, currentSum is 0, start is 1.
+
+Wait, no. Because for the first digit, 'd' can be from 1 to 9, but in the helper function, the next digits must be larger than 'd'. So the initial 'start' is 1.
+
+Wait, no. Because for the first digit, 'd' can be any digit from 1 to 9, but in the helper function, the next digits must be larger than 'd'. So, the initial 'start' is 1, but for each 'd' in 1 to 9, we can choose it as the first digit, and then the next digits must be larger than 'd'.
+
+Wait, but that's not correct. Because the helper function is designed to build combinations in increasing order. So, the first digit can be any digit from 1 to 9, but the next digits must be larger than the first.
+
+So, the initial 'start' is 1, but for each 'd' in 1 to 9, we can choose it as the first digit, and then the next digits must be larger than 'd'.
+
+Wait, but that's not efficient because for the first digit, 'd' can be 1, and the next digits can be 2,3,...9. But if 'd' is 5, the next digits can be 6,7,8,9.
+
+So, the initial call should have start as 1, and for each 'd' in 1 to 9, we can choose it as the first digit, provided it's not in exclude.
+
+Wait, but in the helper function, the 'start' is the next possible digit. So, for the first call, 'start' is 1. Then, for each 'd' >= start, and not in exclude, we proceed.
+
+So, the initial call is:
+
+current = new int[0], currentSum = 0, start = 1.
+
+Now, let's think about the code structure.
+
+In C#, the function is a static method in the KillerSudokuHelper class. It returns an IEnumerable<int[]>.
+
+So, the method will generate all valid combinations, sort them, and return them.
+
+So, the steps in code:
+
+1. Check if the sum is possible for the given size.
+
+   For example, the minimum possible sum for size 'k' is 1+2+...+k = k(k+1)/2.
+
+   The maximum possible sum is (9 -k +1) + ... +9 = (k*(9 + (9 -k +1)))/2 = k*(19 -k)/2.
+
+   So, if the given sum is less than the minimum or greater than the maximum, return empty.
+
+   This is an optimization step to avoid unnecessary processing.
+
+2. Generate all combinations as described.
+
+3. For each combination, ensure that none of the digits are in the exclude array.
+
+Wait, but in the helper function, we already check if 'd' is in exclude before adding it. So, the combinations generated will automatically exclude any digits in the exclude array.
+
+Wait, no. Because the exclude array is passed to the helper function, and for each 'd', we check if it's in exclude. So, any combination generated will not contain any digits from exclude.
+
+So, the helper function ensures that.
+
+So, the code outline is:
+
+public static class KillerSudokuHelper
+{
+    public static IEnumerable<int[]> Combinations(int sum, int size, int[] exclude)
+    {
+        // Check if sum is possible
+        int minSum = size * (size + 1) / 2;
+        int maxSum = (size * (19 - size)) / 2;
+        if (sum < minSum || sum > maxSum)
+        {
+            return new List<int[]>();
+        }
+
+        List<int[]> result = new List<int[]>();
+        Helper(new int[0], 0, 1, size, sum, exclude, result);
+        return result.OrderBy(c => string.Join(",", c)).Select(c => c.ToArray());
+    }
+
+    private static void Helper(int[] current, int currentSum, int start, int size, int sum, int[] exclude, List<int[]> result)
+    {
+        int k = current.Length;
+        if (k == size)
+        {
+            if (currentSum == sum)
+            {
+                result.Add((int[])current.Clone());
+            }
+            return;
+        }
+
+        for (int d = start; d <= 9; d++)
+        {
+            if (exclude.Contains(d))
+            {
+                continue;
+            }
+
+            int n = size - k - 1;
+            if (n == 0)
+            {
+                if (currentSum + d == sum)
+                {
+                    int[] newCombination = current.Concat(new[] { d }).ToArray();
+                    result.Add(newCombination);
+                }
+            }
+            else
+            {
+                int minSum = (2 * d + n + 1) * n / 2;
+                int maxSum = (19 - n) * n / 2;
+                int requiredSum = sum - currentSum - d;
+
+                if (requiredSum < minSum || requiredSum > maxSum)
+                {
+                    continue;
+                }
+
+                int[] newCurrent = current.Concat(new[] { d }).ToArray();
+                Helper(newCurrent, currentSum + d, d + 1, size, sum, exclude, result);
+            }
+        }
+    }
+}
+
+Wait, but in the helper function, when n is not zero, after adding 'd', the next digits must be larger than 'd'. So, the 'start' for the next call is d+1.
+
+Yes.
+
+Now, let's test this code with the examples.
+
+Example 1: sum=7, size=3, exclude is empty.
+
+The minimum sum is 6 (1+2+3), maximum is 24 (7+8+9). 7 is between 6 and 24.
+
+The helper function will generate combinations of 3 digits in increasing order, sum 7.
+
+Possible combinations:
+
+1,2,4 → sum 7.
+
+Is that the only one?
+
+Yes.
+
+So, the code should return [[1,2,4]].
+
+Another example: sum=10, size=2, exclude is empty.
+
+Possible combinations are 19, 28, 37, 46.
+
+Wait, but in the helper function, the combinations are generated in increasing order, so the combinations would be [1,9], [2,8], [3,7], [4,6].
+
+Which is correct.
+
+Another example: sum=10, size=2, exclude has 1 and 4.
+
+So, exclude = [1,4].
+
+So, the possible combinations are 28, 37.
+
+Because 19 is excluded (contains 1), 46 is excluded (contains 4).
+
+So, the code should return [[2,8], [3,7]].
+
+Wait, but in the helper function, when d=1 is considered, it's in exclude, so skipped.
+
+Similarly, when d=4 is considered, it's in exclude, so skipped.
+
+So, the code should correctly generate only the valid combinations.
+
+Now, what about the case where the sum is not possible?
+
+Like sum=30, size=3.
+
+The maximum sum for 3 digits is 9+8+7=24. So, sum=30 is invalid. The code returns empty.
+
+Another test case: sum=6, size=3.
+
+The only combination is 1,2,3.
+
+So, the code should return [[1,2,3]].
+
+What about when exclude contains 3?
+
+Then, the combination would be invalid, so the code returns empty.
+
+So, the code seems to handle these cases.
+
+But wait, in the helper function, when n is not zero, the code adds 'd' to the current combination and calls helper with start = d+1.
+
+Yes.
+
+Now, the code returns the combinations in the order they are generated, but the problem requires that the output is sorted.
+
+In the starter code, the method returns an IEnumerable<int[]>, and the combinations must be sorted.
+
+In the code above, after collecting all combinations, the code sorts them by converting each combination to a string and ordering by that. Then, it selects the array.
+
+Wait, but in C#, the OrderBy is stable, so the combinations are sorted lexicographically.
+
+For example, [1,2,4], [2,3,5] would be ordered as [1,2,4], [2,3,5].
+
+Yes.
+
+But wait, in the code, the helper function builds the combinations in increasing order, so each combination is already sorted. So, the list of combinations is already in order, but perhaps not in the correct overall order.
+
+Wait, no. Because the helper function builds combinations in the order of the digits, so for example, for size=2 and sum=10, the combinations are generated as [1,9], [2,8], [3,7], [4,6]. So, the list is in order, and when we order by the string representation, it remains the same.
+
+But in the code, after collecting all combinations, it's ordered again. So, perhaps it's redundant, but it's safe.
+
+Wait, but in the code, the helper function adds the combinations in the order of the digits, so the list is already in the correct order. So, the OrderBy is redundant.
+
+But to be safe, perhaps it's better to include it.
+
+Alternatively, perhaps the helper function can generate the combinations in the correct order, so the final list is already sorted.
+
+But in any case, the code as written should work.
+
+Now, let's think about the exclude array.
+
+In the helper function, for each 'd', it checks if exclude.Contains(d). But in C#, the Contains method for arrays is O(n), which can be slow if the exclude array is large.
+
+But in the problem statement, the exclude array is the digits already present in the same row, column, or box as the cage. So, it's likely to be a small array.
+
+But for efficiency, perhaps it's better to convert the exclude array into a HashSet<int> for O(1) lookups.
+
+So, in the Combinations method, create a HashSet<int> excludeSet = new HashSet<int>(exclude);
+
+Then, in the helper function, check if excludeSet.Contains(d).
+
+Yes, that would be more efficient.
+
+So, modifying the code:
+
+public static class KillerSudokuHelper
+{
+    public static IEnumerable<int[]> Combinations(int sum, int size, int[] exclude)
+    {
+        // Check if sum is possible
+        int minSum = size * (size + 1) / 2;
+        int maxSum = (size * (19 - size)) / 2;
+        if (sum < minSum || sum > maxSum)
+        {
+            return new List<int[]>();
+        }
+
+        HashSet<int> excludeSet = new HashSet<int>(exclude);
+        List<int[]> result = new List<int[]>();
+        Helper(new int[0], 0, 1, size, sum, excludeSet, result);
+        return result.OrderBy(c => string.Join(",", c)).Select(c => c.ToArray());
+    }
+
+    private static void Helper(int[] current, int currentSum, int start, int size, int sum, HashSet<int> excludeSet, List<int[]> result)
+    {
+        int k = current.Length;
+        if (k == size)
+        {
+            if (currentSum == sum)
+            {
+                result.Add((int[])current.Clone());
+            }
+            return;
+        }
+
+        for (int d = start; d <= 9; d++)
+        {
+            if (excludeSet.Contains(d))
+            {
+                continue;
+            }
+
+            int n = size - k - 1;
+            if (n == 0)
+            {
+                if (currentSum + d == sum)
+                {
+                    int[] newCombination = current.Concat(new[] { d }).ToArray();
+                    result.Add(newCombination);
+                }
+            }
+            else
+            {
+                int minSum = (2 * d + n + 1) * n / 2;
+                int maxSum = (19 - n) * n / 2;
+                int requiredSum = sum - currentSum - d;
+
+                if (requiredSum < minSum || requiredSum > maxSum)
+                {
+                    continue;
+                }
+
+                int[] newCurrent = current.Concat(new[] { d }).ToArray();
+                Helper(newCurrent, currentSum + d, d + 1, size, sum, excludeSet, result);
+            }
+        }
+    }
+}
+
+Yes, that's better.
+
+Another thing to consider: the helper function uses Concat, which creates a new array each time. For small sizes, this is acceptable, but for larger sizes, it could be inefficient. However, given the constraints of Killer Sudoku, the sizes are small (like up to 9), so it's manageable.
+
+Testing the code:
+
+Let's test the first example:
+
+sum=7, size=3, exclude is empty.
+
+The code should return [[1,2,4]].
+
+Another test: sum=10, size=2, exclude is empty.
+
+The code should return [[1,9], [2,8], [3,7], [4,6]].
+
+Another test: sum=10, size=2, exclude = [1,4].
+
+The code should return [[2,8], [3,7]].
+
+Another test: sum=6, size=3, exclude is empty.
+
+The code should return [[1,2,3]].
+
+Another test: sum=6, size=3, exclude = [3].
+
+The code should return empty.
+
+Yes, that's correct.
+
+So, the code should handle all these cases correctly.
+
+</think>
+To solve this problem, we need to generate all valid combinations of digits for a given Killer Sudoku cage. Each combination must sum to a specified value, contain unique digits, and exclude certain digits based on Sudoku rules.
+
+### Approach
+1. **Problem Analysis**: The problem requires generating combinations of digits that meet specific criteria. Each combination must sum to a given value, contain unique digits, and exclude certain digits. The solution must efficiently generate and validate these combinations.
+
+2. **Constraints**: 
+   - Each digit must be between 1 and 9.
+   - Digits in a combination must be unique.
+   - The sum of the digits must match the given sum.
+   - Digits in the combination must not be in the exclude list.
+
+3. **Algorithm Selection**: A backtracking approach is suitable for generating combinations. This approach allows us to build combinations step-by-step, ensuring each new digit is larger than the previous to maintain order and avoid duplicates. We also use pruning techniques to skip invalid paths early.
+
+4. **Optimization**: 
+   - Convert the exclude list to a HashSet for O(1) lookups.
+   - Calculate the minimum and maximum possible sums for the remaining digits to prune invalid paths early.
+
+### Solution Code
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public static class KillerSudokuHelper
+{
+    public static IEnumerable<int[]> Combinations(int sum, int size, int[] exclude)
+    {
+        int minSum = size * (size + 1) / 2;
+        int maxSum = (size * (19 - size)) / 2;
+        if (sum < minSum || sum > maxSum)
+        {
+            return new List<int[]>();
+        }
+
+        HashSet<int> excludeSet = new HashSet<int>(exclude);
+        List<int[]> result = new List<int[]>();
+        Helper(new int[0], 0, 1, size, sum, excludeSet, result);
+        return result.OrderBy(c => string.Join(",", c)).Select(c => c.ToArray());
+    }
+
+    private static void Helper(int[] current, int currentSum, int start, int size, int sum, HashSet<int> excludeSet, List<int[]> result)
+    {
+        int k = current.Length;
+        if (k == size)
+        {
+            if (currentSum == sum)
+            {
+                result.Add((int[])current.Clone());
+            }
+            return;
+        }
+
+        for (int d = start; d <= 9; d++)
+        {
+            if (excludeSet.Contains(d))
+            {
+                continue;
+            }
+
+            int n = size - k - 1;
+            if (n == 0)
+            {
+                if (currentSum + d == sum)
+                {
+                    int[] newCombination = current.Concat(new[] { d }).ToArray();
+                    result.Add(newCombination);
+                }
+            }
+            else
+            {
+                int minSum = (2 * d + n + 1) * n / 2;
+                int maxSum = (19 - n) * n / 2;
+                int requiredSum = sum - currentSum - d;
+
+                if (requiredSum < minSum || requiredSum > maxSum)
+                {
+                    continue;
+                }
+
+                int[] newCurrent = current.Concat(new[] { d }).ToArray();
+                Helper(newCurrent, currentSum + d, d + 1, size, sum, excludeSet, result);
+            }
+        }
+    }
+}
+```
+
+### Explanation
+1. **Initial Check**: The method first checks if the given sum is possible for the given size. If not, it returns an empty list.
+
+2. **Backtracking Function**: The `Helper` function recursively builds combinations. It starts with an empty combination and iteratively adds digits, ensuring each new digit is larger than the previous to maintain order.
+
+3. **Pruning**: For each digit, the function calculates the minimum and maximum possible sums for the remaining digits. If the required sum falls outside this range, the path is pruned.
+
+4. **Exclusion Check**: Each digit is checked against the exclude set to ensure it is not included in the combination.
+
+5. **Result Collection**: Valid combinations are collected and sorted lexicographically before being returned.
+
+This approach efficiently generates and validates combinations, ensuring the solution meets all constraints and is optimized for performance.

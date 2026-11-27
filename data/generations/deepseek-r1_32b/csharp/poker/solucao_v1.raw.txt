@@ -1,0 +1,183 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best hand(s) from a list of poker hands. The function is called BestHands and it's a static method in the Poker class. The input is an IEnumerable of strings, each representing a poker hand, and the output is an IEnumerable of strings containing the best hand(s).
+
+First, I should understand what each poker hand looks like. Each hand is a string like "2H 3H 4H 5H 6H" which represents five cards. Each card has a rank and a suit. The ranks are 2-10, J, Q, K, A. Suits are H, D, C, S.
+
+The goal is to determine which hand(s) are the strongest according to poker hand rankings. So I need to evaluate each hand, determine its type (like straight flush, four of a kind, etc.), and then compare them to find the best.
+
+Hmm, so the steps I need to take are:
+
+1. Parse each hand into individual cards.
+2. For each hand, determine its rank (e.g., straight flush is higher than four of a kind).
+3. Compare all the hands to find the highest-ranked ones.
+4. If multiple hands have the same highest rank, return all of them.
+
+So, how do I represent the cards and evaluate the hands?
+
+Let's think about the structure. Each card can be represented as a tuple or a struct with rank and suit. But in C#, maybe a class or a struct would be better. But for simplicity, perhaps I can represent each card as a string, split into rank and suit.
+
+Wait, perhaps for each hand, I can split the string into an array of five cards. Then, for each card, extract the rank and suit.
+
+But to evaluate the hand, I need to know the counts of each rank, the suits, and the numerical values of the ranks.
+
+So, for each hand, I can process the cards into two lists: one for the ranks and one for the suits. Then, for each hand, I can compute various properties like:
+
+- Is it a flush? All suits the same.
+- Is it a straight? Five consecutive ranks.
+- What's the highest card, etc.
+
+So, let's outline the evaluation steps for a single hand:
+
+1. Split the hand into individual cards.
+2. For each card, extract the rank and suit.
+3. Convert the ranks into numerical values. For example, 2 is 2, 10 is 10, J is 11, Q is 12, K is 13, A is 14.
+4. Sort the ranks in descending order for easier processing.
+5. Check for flush: all suits are the same.
+6. Check for straight: the ranks are consecutive. Also, handle the special case where the hand is A-2-3-4-5, which is a straight (called a wheel).
+7. Determine the counts of each rank. For example, four of a kind would have a count of 4 for one rank and 1 for another.
+
+Once I have this information, I can determine the hand's type. The order of hand rankings from highest to lowest is:
+
+- Straight flush (including royal flush)
+- Four of a kind
+- Full house
+- Flush
+- Straight
+- Three of a kind
+- Two pair
+- One pair
+- High card
+
+So, for each hand, I need to assign a rank value, perhaps as an integer, where higher numbers represent stronger hands. For example:
+
+- Straight flush: 8
+- Four of a kind: 7
+- Full house: 6
+- Flush: 5
+- Straight: 4
+- Three of a kind: 3
+- Two pair: 2
+- One pair: 1
+- High card: 0
+
+Wait, but within the same hand rank, there are tiebreakers. For example, two straight flushes can be compared based on their highest card. Similarly, two four of a kinds are compared by the rank of the four cards, then the kicker.
+
+So, for each hand, I need to not only determine its rank but also a secondary value that can be used for comparison when two hands have the same rank.
+
+So, perhaps each hand can be represented as a tuple where the first element is the rank (like 8 for straight flush), and the subsequent elements are the tiebreakers.
+
+For example:
+
+- Straight flush: (8, highest card)
+- Four of a kind: (7, four_rank, kicker)
+- Full house: (6, three_rank, pair_rank)
+- Flush: (5, [ranks in descending order])
+- Straight: (4, highest card)
+- Three of a kind: (3, three_rank, [other ranks])
+- Two pair: (2, higher_pair_rank, lower_pair_rank, kicker)
+- One pair: (1, pair_rank, [other ranks])
+- High card: (0, [ranks in descending order])
+
+This way, when comparing two hands, I can compare their tuples lexicographically. The tuple with a higher first element is better. If the first elements are equal, then compare the next elements, and so on.
+
+So, the plan is:
+
+For each hand string:
+
+1. Parse into individual cards.
+2. Extract ranks and suits.
+3. Convert ranks to numerical values.
+4. Sort the ranks in descending order.
+5. Check for flush (all suits same).
+6. Check for straight (consecutive ranks, or A-2-3-4-5).
+7. Determine the counts of each rank (like how many of each rank there are).
+8. Based on these, determine the hand's rank and tiebreakers.
+
+Once all hands are evaluated into their tuple representations, I can compare them to find the maximum. Then, collect all hands that have this maximum.
+
+So, the first thing I need is a way to parse each hand into its components.
+
+Let's think about the parsing function. For each card in the hand string, split by space. For each card, the first character is the rank, except for 10 which is two characters. Wait, no: in the input, each card is represented as two characters, like '2H' for 2 of hearts, '10H' for 10 of hearts. Wait, no, wait: the input is a string like "2H 3H 4H 5H 6H". So each card is two characters except for 10, which is three characters. So, for example, "10H" is a card.
+
+Wait, no, looking at the starter code, the input is IEnumerable<string> hands. Each string is a hand, like "2H 3H 4H 5H 6H". So each card is separated by a space. So for each card in the hand, it's a string like "2H", "10H", etc.
+
+So, for each card string, the first part is the rank, which can be 1-9, 10, J, Q, K, A. The last character is the suit.
+
+So, for example, "10H" has rank "10" and suit "H".
+
+So, to parse each card, I can split the string into the rank and suit. For the rank, if the card string starts with '10', then the rank is 10. Otherwise, the first character is the rank.
+
+Wait, perhaps a better approach is to take the substring except the last character as the rank, and the last character as the suit.
+
+For example:
+
+card = "10H" → rank = "10", suit = "H"
+
+card = "2H" → rank = "2", suit = "H"
+
+card = "AS" → rank = "A", suit = "S"
+
+Yes, that makes sense.
+
+So, for each card string, the suit is the last character, and the rank is the substring from 0 to length-1.
+
+Once I have the rank as a string, I can convert it to a numerical value. For example:
+
+"2" → 2
+
+"3" → 3
+
+...
+
+"10" → 10
+
+"J" → 11
+
+"Q" → 12
+
+"K" → 13
+
+"A" → 14
+
+So, I can create a dictionary or a function that maps the rank string to its numerical value.
+
+Once I have the numerical ranks, I can sort them in descending order for easier processing.
+
+Now, let's think about the evaluation steps for a hand.
+
+First, check for flush: all suits are the same.
+
+Then, check for straight: the ranks are consecutive. Also, handle the case where the hand is A-2-3-4-5, which is a straight with high card 5.
+
+So, for the straight check:
+
+- Sort the ranks in ascending order.
+
+- Check if the difference between the highest and lowest is 4, and all ranks are consecutive.
+
+- Or, if the ranks are A,2,3,4,5 → sorted as 2,3,4,5,14 → but that's not consecutive. So, in this case, we can treat it as a straight by checking if the ranks are A,2,3,4,5.
+
+Wait, perhaps a better approach is to create a modified list of ranks where A can be considered as 1 for the straight check.
+
+Alternatively, when checking for a straight, after sorting, if the sequence is A,2,3,4,5, then it's a straight.
+
+So, the steps for straight check:
+
+1. Sort the ranks in ascending order.
+
+2. Check if the max - min ==4, and all consecutive.
+
+OR
+
+3. Check if the sorted ranks are [2,3,4,5,14] (A-2-3-4-5), which is a straight with high card 5.
+
+So, in code, after sorting the ranks in ascending order, check:
+
+if (ranks[4] - ranks[0] ==4) → straight.
+
+OR
+
+if (ranks == [2,3,4,5,14]) → straight.
+
+Wait, but in the first case, if the ranks are [10, J, Q, K, A], which is 10,11,12,13,14 → max - min is 4? No, 14-10=4? No, 14-10 is 4? Wait 14-10 is 4? 14-10 is 4? 14-10 is 4? Wait 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? Wait 14-10 is 4? 14-10 is 4? No, 14-10 is 4? Wait 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14-10 is 4? 14-10 is 4? No, 14
+</think>

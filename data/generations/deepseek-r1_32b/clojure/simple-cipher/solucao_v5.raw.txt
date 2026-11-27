@@ -1,0 +1,244 @@
+<think>
+Okay, I need to implement the Vigenère cipher in Clojure. Let's see. The problem requires me to write three functions: rand-key, encode, and decode. 
+
+Starting with rand-key. The function should return a random key consisting of at least 100 lowercase letters. Hmm, how do I generate random letters in Clojure? I remember that the char function can be used to create characters from their ASCII values. So, lowercase letters are from 'a' to 'z', which are ASCII 97 to 122. So I can generate a random number between 97 and 122, convert it to a character, and repeat this 100 times. 
+
+Wait, but the function needs to return a string, right? So I can create a list of 100 random characters and then join them into a string. So, in Clojure, I can use (apply str ...) to convert a list of characters into a string. So, for each of the 100 positions, I'll generate a random number, add 97, then convert to a char. 
+
+But wait, how to generate a random number. Clojure has (rand-int n) which returns a number from 0 to n-1. So for 26 letters, I can do (rand-int 26) and then add 97. So each character is (char (+ 97 (rand-int 26))). 
+
+So the rand-key function can be implemented as:
+
+(defn rand-key []
+  (apply str (repeatedly 100 (fn [] (char (+ 97 (rand-int 26)))))))
+
+Wait, but repeated 100 times, each time generating a new char. That should give a 100-character string. That makes sense.
+
+Next, the encode function. It takes a key and plaintext and returns the ciphertext. The Vigenère cipher works by shifting each character in the plaintext by the corresponding key character's shift. 
+
+So, for each character in the plaintext, I need to find the corresponding key character. The key is repeated as necessary. So if the plaintext is longer than the key, the key repeats. 
+
+So first, I need to process the plaintext and key in a way that for each plaintext character, I have a corresponding key character. One way is to cycle the key. So for example, if the key is "abcd" and the plaintext is "hello", the key used is "abcd a" (since 5 letters, so the key is a, b, c, d, a). 
+
+In Clojure, I can create an infinite sequence of the key by using cycle. So (cycle key) gives a sequence that repeats the key over and over. Then, I can take as many as needed for the plaintext. 
+
+So, for each i from 0 to (length of plaintext -1), I get the ith character of the plaintext and the ith character of the cycled key. 
+
+Then, for each pair, I compute the shift. The shift is the position of the key character in the alphabet. 'a' is 0, 'b' is 1, etc. 
+
+So, for a plaintext character p and key character k, the ciphertext character is (p + k) mod 26. But wait, since p is a character, I need to convert it to its position. So, for example, 'a' is 0, 'b' is 1, etc. 
+
+So, for each p_char in plaintext, and k_char in key, I do:
+
+p = (int p_char) - 97
+k = (int k_char) - 97
+c = (p + k) mod 26
+c_char = (char (+ c 97))
+
+Wait, but what about case? The problem says the key is a series of lowercase letters, and the plaintext is given as a string. But the starter code's encode function takes plaintext as a parameter. So I assume that the plaintext is all lowercase letters? Or do I need to handle uppercase? The problem statement says the key is lowercase, but the plaintext could be any case? Or is the plaintext assumed to be lowercase? 
+
+Looking back at the problem statement: the key is a series of lowercase letters. The plaintext is the string to be encoded. So, perhaps the plaintext can have any characters, but the Vigenère cipher typically works on letters, and non-letters are left as is. But the problem's examples only use lowercase letters. So perhaps the plaintext is all lowercase letters, and the function doesn't handle uppercase or other characters. 
+
+But the problem statement doesn't specify, so perhaps the function should only process lowercase letters, and leave other characters as is. Or perhaps the function should handle uppercase letters by converting them to lowercase, but the problem's examples don't show that. 
+
+Wait, the problem says: "each letter of the plaintext is shifted or rotated by a distance based on a corresponding letter in the key." So perhaps the function only processes letters, and leaves non-letters as is. But in the starter code, the functions take a plaintext and ciphertext as strings, but the problem examples show that the plaintext is all lowercase letters. So perhaps the function can assume that the plaintext is all lowercase letters. 
+
+So, for the encode function, I can process each character as follows: if it's a lowercase letter, shift it; otherwise, leave it as is. But the problem's examples don't include such cases, so perhaps the function can assume that the plaintext is all lowercase letters. 
+
+So, for each character in the plaintext, I'll process it as follows:
+
+- Convert to its position (0-25)
+- Get the corresponding key character (cycle the key)
+- Convert the key character to its shift value (0-25)
+- Add the two, mod 26, to get the new position
+- Convert back to a character
+
+So, in Clojure, I can map over each character in the plaintext, along with the corresponding key character from the cycled key.
+
+So, the steps for encode:
+
+1. Convert the key into a sequence that cycles infinitely. So, (cycle key) gives a sequence that repeats the key over and over.
+
+2. For each character in the plaintext, and the corresponding key character (from the cycled key), compute the shift.
+
+3. For each pair, compute the new character.
+
+So, in code:
+
+(defn encode [key plaintext]
+  (let [key-seq (cycle key)
+        key-chars (map char key-seq)
+        plaintext-chars (seq plaintext)]
+    (apply str (map (fn [p k]
+                      (let [p-code (- (int p) 97)
+                            k-code (- (int k) 97)
+                            c-code (mod (+ p-code k-code) 26)]
+                        (char (+ c-code 97))))
+                    plaintext-chars
+                    (take (count plaintext) key-chars))))))
+
+Wait, but the key is a string, so when we cycle it, each element is a character. So, the key-seq is a sequence of characters. Then, for each plaintext character, we take the next character from key-seq.
+
+Wait, but in the code above, I'm using (cycle key), which is a sequence of the key's characters. Then, for each plaintext character, I take the next key character. So, for the first plaintext character, it's the first key character, then the second, etc., wrapping around as needed.
+
+So, in the encode function, for each p in plaintext, and k in (cycle key), take the first (count plaintext) elements of the cycled key.
+
+Wait, but in the code above, I have (map (fn [p k] ...) plaintext-chars (take ...)). So, the take is taking (count plaintext) elements from the cycled key. So that's correct.
+
+Wait, but the key is a string, so (cycle key) is a sequence of characters. So, for example, if key is "abcd", then (cycle key) is a sequence of 'a', 'b', 'c', 'd', 'a', 'b', etc.
+
+So, in the code, for each p in plaintext, and k in the cycled key, we process them.
+
+So, the encode function should work as intended.
+
+Now, the decode function. It's similar, but instead of adding the shift, we subtract it.
+
+So, for each ciphertext character c and key character k, the plaintext character p is (c - k) mod 26.
+
+So, in code:
+
+p-code = (c-code - k-code) mod 26
+
+But since mod can give negative numbers, we need to adjust. For example, (c-code - k-code) could be negative, so mod 26 would give a negative number. So, to handle that, we can add 26 and then mod 26 again.
+
+Alternatively, in Clojure, the mod function returns a result with the same sign as the divisor. So, 26 is positive, so the result is non-negative.
+
+Wait, let me test: (-1) mod 26 is 25 in Clojure? Let me see: (mod -1 26) is 25. Yes, because 26 * (-1) is -26, and -1 - (-26) is 25. So, mod in Clojure returns a non-negative result when the divisor is positive.
+
+So, (c-code - k-code) mod 26 will give the correct value.
+
+So, the decode function is similar to encode, but subtracts the key code.
+
+So, the code for decode would be:
+
+(defn decode [key ciphertext]
+  (let [key-seq (cycle key)
+        key-chars (map char key-seq)
+        ciphertext-chars (seq ciphertext)]
+    (apply str (map (fn [c k]
+                      (let [c-code (- (int c) 97)
+                            k-code (- (int k) 97)
+                            p-code (mod (- c-code k-code) 26)]
+                        (char (+ p-code 97))))
+                    ciphertext-chars
+                    (take (count ciphertext) key-chars))))))
+
+Wait, but what about when the ciphertext is longer than the key? The take (count ciphertext) ensures that we get the correct number of key characters, cycling as needed.
+
+Testing the encode and decode functions with the examples:
+
+Example 1: key is "abcd", plaintext is "hello".
+
+The key is "abcd", which is 4 letters. Plaintext is 5 letters, so the key used is a, b, c, d, a.
+
+Each plaintext letter is shifted by 0, 1, 2, 3, 0.
+
+So:
+
+h (7) + 0 = 7 → h
+e (4) +1 =5 → f
+l (11)+2=13 → n
+l (11)+3=14 → o
+o (14)+0=14 → o
+
+So the ciphertext is "hfnoo", which matches the example.
+
+Another example: key is "a", plaintext is "iamapandabear". The shift is 0 for all letters, so ciphertext is same as plaintext.
+
+Another example: key is "dddddd", which is shift 3 each time. So "iamapandabear" becomes "ldpdsdqgdehdu".
+
+So, the functions should handle these cases.
+
+Wait, but in the encode function, what if the plaintext is empty? Then, the functions should return an empty string, which they do.
+
+What about non-letter characters? For example, if the plaintext has a space or a number. The current code would try to process them, but their int values would be outside 97-122, leading to incorrect shifts. So, perhaps the functions should only process lowercase letters and leave others as is.
+
+But the problem statement doesn't specify this. The examples only use lowercase letters. So, perhaps the functions can assume that the plaintext and ciphertext consist solely of lowercase letters. 
+
+So, the code as written should work.
+
+Now, let's think about the functions.
+
+In the encode function, the key is a string. So, for each character in the plaintext, we take the corresponding key character, cycling as needed.
+
+Wait, but in the code, the key is cycled, and for each plaintext character, we take the next key character. So, for the first plaintext character, it's the first key character, then the second, etc.
+
+Yes.
+
+So, the code for encode and decode seems correct.
+
+Now, the rand-key function. It needs to return a string of at least 100 random lowercase letters. So, the code I wrote earlier should do that.
+
+Wait, but in Clojure, the (repeatedly n f) function returns a list of n elements, each generated by f. So, in the rand-key function, I have (repeatedly 100 (fn [] ...)), which creates a list of 100 elements. Then, (apply str ...) converts them into a string.
+
+Yes, that should work.
+
+Testing the rand-key function: each time it's called, it should return a 100-character string of lowercase letters.
+
+So, putting it all together, the code should be:
+
+Implement rand-key, encode, and decode as described.
+
+Wait, but in the encode function, the key is a string, and the code uses (cycle key), which cycles through each character of the key. So, for example, if the key is "abcd", the cycle is 'a', 'b', 'c', 'd', 'a', 'b', etc.
+
+Yes.
+
+So, the code should handle all cases correctly.
+
+Another test case: key is "abc", plaintext is "xyz".
+
+The key for the three letters is 'a', 'b', 'c'.
+
+So, x (23) + 0 = 23 → x
+y (24) +1 =25 → z
+z (25) +2 =27 mod26=1 → b
+
+So ciphertext is "xzb".
+
+Testing encode with key "abc" and plaintext "xyz" should return "xzb".
+
+Similarly, decoding "xzb" with key "abc" should return "xyz".
+
+Yes.
+
+So, the code should handle these cases.
+
+I think that's all. Now, I'll write the code as per the starter code.
+
+</think>
+```clojure
+(ns simple-cipher)
+
+(defn rand-key
+  "Returns a random key."
+  []
+  (apply str (repeatedly 100 (fn [] (char (+ 97 (rand-int 26)))))))
+
+(defn encode
+  "Encodes text using the specified key."
+  [key plaintext]
+  (let [key-seq (cycle key)
+        key-chars (map char key-seq)
+        plaintext-chars (seq plaintext)]
+    (apply str (map (fn [p k]
+                      (let [p-code (- (int p) 97)
+                            k-code (- (int k) 97)
+                            c-code (mod (+ p-code k-code) 26)]
+                        (char (+ c-code 97))))
+                    plaintext-chars
+                    (take (count plaintext) key-chars))))))
+
+(defn decode
+  "Decodes text using the specified key."
+  [key ciphertext]
+  (let [key-seq (cycle key)
+        key-chars (map char key-seq)
+        ciphertext-chars (seq ciphertext)]
+    (apply str (map (fn [c k]
+                      (let [c-code (- (int c) 97)
+                            k-code (- (int k) 97)
+                            p-code (mod (- c-code k-code) 26)]
+                        (char (+ p-code 97))))
+                    ciphertext-chars
+                    (take (count ciphertext) key-chars))))))
+```

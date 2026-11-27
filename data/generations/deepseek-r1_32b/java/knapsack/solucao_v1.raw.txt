@@ -1,0 +1,497 @@
+<think>
+Okay, I need to solve this knapsack problem. Let's see. The problem is about selecting items such that the total value is maximized without exceeding the knapsack's weight limit. Each item can be taken only once.
+
+Hmm, the starter code is a Java class called Knapsack with a method maximumValue that takes an integer maximumWeight and a list of Items. Each Item has a weight and value. So I need to implement this method.
+
+I remember that the knapsack problem is a classic dynamic programming problem. There are different variations, but this seems like the 0/1 knapsack problem since each item can be taken or left out, not fractions.
+
+So the approach is to use dynamic programming. The idea is to build a table where each entry dp[i][w] represents the maximum value achievable with the first i items and a weight limit of w.
+
+Wait, but what's the size of the table? The maximum weight is given, say W. The number of items is n. So the table would be (n+1) x (W+1).
+
+Let me think about the steps:
+
+1. Initialize a 2D array dp where dp[i][w] is the max value for the first i items and weight w.
+2. For each item, iterate through the possible weights.
+3. For each weight, decide whether to include the current item or not.
+   - If the item's weight is more than the current weight w, can't include it. So dp[i][w] = dp[i-1][w].
+   - Else, choose the maximum between including the item (value + dp[i-1][w - weight]) or not including it (dp[i-1][w]).
+
+But wait, considering the constraints. What's the maximum possible weight? It's given as maximumWeight, which could be up to, say, 10^3 or 10^4. But for Java, even 10^4 is manageable.
+
+Wait, but in the starter code, the items are a List, so the number of items can vary. So the DP approach should handle that.
+
+Let me outline the steps:
+
+- Get the number of items, n = items.size().
+- Create a 2D array dp of size (n+1) x (maxWeight + 1).
+- Initialize dp[0][w] = 0 for all w, since with 0 items, value is 0.
+- For each item i from 1 to n:
+   - For each weight w from 0 to maxWeight:
+      - If the current item's weight is greater than w, then dp[i][w] = dp[i-1][w].
+      - Else, dp[i][w] = max(dp[i-1][w], dp[i-1][w - item.weight] + item.value)
+- The answer will be dp[n][maxWeight].
+
+But wait, what about space optimization? Because for each i, we only need the previous row. So maybe we can use a 1D array and update it in reverse order to save space.
+
+Yes, that's a good idea. So let's think about the 1D approach.
+
+Initialize a 1D array dp of size (maxWeight + 1), initialized to 0.
+
+For each item in items:
+   For w from maxWeight down to item.weight:
+       dp[w] = max(dp[w], dp[w - item.weight] + item.value)
+
+This way, we avoid overwriting the values we still need for the current item.
+
+So the steps are:
+
+- Initialize dp as an array of size maxWeight + 1, all zeros.
+- For each item in items:
+   - For w from maxWeight down to item.weight:
+       - dp[w] = max(dp[w], dp[w - item.weight] + item.value)
+- The maximum value is dp[maxWeight].
+
+Yes, that should work.
+
+Now, let's think about the code structure.
+
+The method signature is:
+
+int maximumValue(int maximumWeight, List<Item> items)
+
+So, in Java, I'll need to loop through each item, and for each, loop through the weights in reverse.
+
+Wait, but what if maximumWeight is zero? Well, according to the problem statement, all values are strictly positive, but the maximumWeight could be zero, but in that case, no items can be taken.
+
+But in the problem statement, the example has maximumWeight 10, which is positive. So perhaps the function should handle maximumWeight >=0.
+
+So, in code:
+
+First, check if maximumWeight is zero. Then return 0.
+
+Else, create a dp array of size maximumWeight + 1.
+
+Initialize all to 0.
+
+Then, for each Item in items:
+
+   int weight = item.getWeight();
+   int value = item.getValue();
+
+   for (int w = maximumWeight; w >= weight; w--) {
+       if (dp[w - weight] + value > dp[w]) {
+           dp[w] = dp[w - weight] + value;
+       }
+   }
+
+Wait, but what if the item's weight is larger than maximumWeight? Then it's skipped, which is correct.
+
+So, after processing all items, dp[maximumWeight] will have the maximum value.
+
+Wait, but what if the maximumWeight is larger than the sum of all items' weights? Then the dp array will have the sum of all values, but the code will handle it.
+
+Yes.
+
+Now, let's test this logic with the example given.
+
+Example:
+
+Items:
+Item1: weight 5, value 10
+Item2: weight4, value40
+Item3: weight6, value30
+Item4: weight4, value50
+
+MaximumWeight:10.
+
+So, the optimal is to take item2 and item4: total weight 8, value 90.
+
+Let's see how the code would process this.
+
+Initialize dp[0..10] = 0.
+
+Process item1 (5,10):
+
+Loop w from 10 down to 5.
+
+For w=5: dp[5] = max(0, dp[0] +10) =10.
+
+w=6: dp[6] = max(0, dp[1] +10) =10.
+
+Wait, no. Wait, for each w >=5, we check if adding the item is better.
+
+Wait, for w=5: dp[5] becomes 10.
+
+w=6: dp[6] is max(0, dp[1] +10). dp[1] is 0, so 10. So dp[6] becomes 10.
+
+Wait, but that's not correct. Because for w=5, it's 10, but for w=6, it's 10 as well. But that's because the item's weight is 5, so for w=6, the previous w -5 is 1, which is 0. So 0+10=10.
+
+But that's correct because the item can be taken once.
+
+Then process item2 (4,40):
+
+Loop w from 10 down to4.
+
+For w=10: can we take item2?
+
+Check dp[10-4=6] +40. dp[6] is 10, so 50. Current dp[10] is 0. So 50 is better. So dp[10] becomes 50.
+
+w=9: dp[5] is 10. 10+40=50. So dp[9] becomes 50.
+
+w=8: dp[4] is 0. 0+40=40. So dp[8] becomes40.
+
+w=7: dp[3] is 0. 0+40=40. So dp[7] becomes40.
+
+w=6: dp[2] is 0. 0+40=40. So dp[6] becomes40.
+
+w=5: dp[1] is 0. 0+40=40. So dp[5] becomes40.
+
+w=4: dp[0] is0. 0+40=40. So dp[4] becomes40.
+
+So after processing item2, the dp array is:
+
+index: 0 1 2 3 4 5 6 7 8 9 10
+
+values:0 0 0 0 40 40 40 40 40 50 50
+
+Wait, no. Let me re-calculate:
+
+After item1:
+
+dp[5] =10, dp[6]=10, dp[7]=10, dp[8]=10, dp[9]=10, dp[10]=10.
+
+Wait, no. Wait, when processing item1, for each w from 10 down to5:
+
+At w=5: dp[5] = max(0, dp[0]+10)=10.
+
+w=6: dp[6] = max(0, dp[1]+10)=10.
+
+w=7: dp[7] = max(0, dp[2]+10)=10.
+
+Wait, no. Because for each w, the previous dp is from before the item was processed.
+
+Wait, no. Because in the 1D approach, we process each item and for each w from high to low, so that each item is considered only once.
+
+So, after item1, the dp array is:
+
+dp[0] =0
+
+dp[1] =0
+
+dp[2] =0
+
+dp[3] =0
+
+dp[4] =0
+
+dp[5] =10
+
+dp[6] =10
+
+dp[7] =10
+
+dp[8] =10
+
+dp[9] =10
+
+dp[10] =10.
+
+Then, processing item2 (4,40):
+
+For w from 10 down to4.
+
+w=10:
+
+dp[10-4=6] is 10. 10+40=50. Current dp[10] is10. So 50 is better. So dp[10] becomes50.
+
+w=9:
+
+dp[5] is10. 10+40=50. Current dp[9] is10. So 50 is better. So dp[9] becomes50.
+
+w=8:
+
+dp[4] is0. 0+40=40. Current dp[8] is10. So 40 is better. So dp[8] becomes40.
+
+w=7:
+
+dp[3] is0. 0+40=40. Current dp[7] is10. So 40 is better. So dp[7] becomes40.
+
+w=6:
+
+dp[2] is0. 0+40=40. Current dp[6] is10. So 40 is better. So dp[6] becomes40.
+
+w=5:
+
+dp[1] is0. 0+40=40. Current dp[5] is10. So 40 is better. So dp[5] becomes40.
+
+w=4:
+
+dp[0] is0. 0+40=40. Current dp[4] is0. So 40 is better. So dp[4] becomes40.
+
+So after item2, the dp array is:
+
+0:0
+
+1:0
+
+2:0
+
+3:0
+
+4:40
+
+5:40
+
+6:40
+
+7:40
+
+8:40
+
+9:50
+
+10:50.
+
+Next, process item3: weight6, value30.
+
+Loop w from10 down to6.
+
+w=10:
+
+dp[10-6=4] is40. 40+30=70. Current dp[10] is50. So 70 is better. So dp[10] becomes70.
+
+w=9:
+
+dp[3] is0. 0+30=30. Current dp[9] is50. So no change.
+
+w=8:
+
+dp[2] is0. 0+30=30. Current dp[8] is40. No change.
+
+w=7:
+
+dp[1] is0. 0+30=30. Current dp[7] is40. No change.
+
+w=6:
+
+dp[0] is0. 0+30=30. Current dp[6] is40. No change.
+
+So after item3, dp[10] is70, others remain same.
+
+Now, process item4: weight4, value50.
+
+Loop w from10 down to4.
+
+w=10:
+
+dp[10-4=6] is40. 40+50=90. Current dp[10] is70. So 90 is better. So dp[10] becomes90.
+
+w=9:
+
+dp[5] is40. 40+50=90. Current dp[9] is50. So 90 is better. So dp[9] becomes90.
+
+w=8:
+
+dp[4] is40. 40+50=90. Current dp[8] is40. So 90 is better. So dp[8] becomes90.
+
+w=7:
+
+dp[3] is0. 0+50=50. Current dp[7] is40. So 50 is better. So dp[7] becomes50.
+
+w=6:
+
+dp[2] is0. 0+50=50. Current dp[6] is40. So 50 is better. So dp[6] becomes50.
+
+w=5:
+
+dp[1] is0. 0+50=50. Current dp[5] is40. So 50 is better. So dp[5] becomes50.
+
+w=4:
+
+dp[0] is0. 0+50=50. Current dp[4] is40. So 50 is better. So dp[4] becomes50.
+
+So after processing all items, the dp array is:
+
+0:0
+
+1:0
+
+2:0
+
+3:0
+
+4:50
+
+5:50
+
+6:50
+
+7:50
+
+8:90
+
+9:90
+
+10:90.
+
+So dp[10] is90, which is correct.
+
+So the code should return 90.
+
+So the approach works.
+
+Now, in code.
+
+In Java, the code will be:
+
+Create a dp array of size maximumWeight +1.
+
+Initialize all to 0.
+
+Loop through each item in items:
+
+   int weight = item.getWeight();
+
+   int value = item.getValue();
+
+   for (int w = maximumWeight; w >= weight; w--) {
+
+       if (dp[w - weight] + value > dp[w]) {
+
+           dp[w] = dp[w - weight] + value;
+
+       }
+
+   }
+
+Wait, but in Java, the items are in a List, so we can loop through each.
+
+But what if maximumWeight is zero? Then the loop won't run, and dp[0] is zero.
+
+So, the code should handle that.
+
+Now, implement this.
+
+But wait, what about the case where maximumWeight is zero? Then, the for loop for w won't run, so dp remains zero.
+
+Yes.
+
+Now, code:
+
+public class Knapsack {
+
+    int maximumValue(int maximumWeight, List<Item> items) {
+
+        int[] dp = new int[maximumWeight + 1];
+
+        for (Item item : items) {
+
+            int weight = item.getWeight();
+
+            int value = item.getValue();
+
+            for (int w = maximumWeight; w >= weight; w--) {
+
+                if (dp[w - weight] + value > dp[w]) {
+
+                    dp[w] = dp[w - weight] + value;
+
+                }
+
+            }
+
+        }
+
+        return dp[maximumWeight];
+
+    }
+
+}
+
+Wait, but wait: in the example, the maximumWeight is 10, and the code correctly returns 90.
+
+But what if the maximumWeight is less than the sum of all items' weights? The code should still work.
+
+But what about when the maximumWeight is zero? Then, the function returns 0, which is correct.
+
+Another test case: items with weight 3 and value 5, maximumWeight 3.
+
+The code should return 5.
+
+Another test case: two items, both weight 3, value 5 each. MaximumWeight 3.
+
+The code would process the first item: dp[3] becomes5.
+
+Then the second item: for w=3, dp[3-3=0] +5=5. Current dp[3] is5, so no change.
+
+So the maximum is5.
+
+Which is correct because you can't take both.
+
+Yes.
+
+Another test case: maximumWeight is 1, items have weight 2. Then, the code returns 0.
+
+Yes.
+
+So the code seems correct.
+
+But wait, in the code, what if maximumWeight is zero? Then, the for loop for w runs from 0 down to weight, but if weight is positive, the loop doesn't run. So dp remains zero.
+
+Yes.
+
+So the code should handle all cases.
+
+Now, the code is written as per the starter code.
+
+But wait, the starter code has the method as:
+
+int maximumValue(int maximumWeight, List<Item> items)
+
+So, the code is correct.
+
+But I need to make sure that the Item class has getWeight() and getValue() methods.
+
+Assuming that the Item class is defined with these methods.
+
+So, the code should be correct.
+
+</think>
+To solve this problem, we need to determine the maximum value of items that can be carried in a knapsack without exceeding its weight limit. This is a classic 0/1 knapsack problem where each item can either be included or excluded from the knapsack.
+
+### Approach
+The approach to solve this problem efficiently is using dynamic programming. The idea is to build a table where each entry represents the maximum value achievable with a given weight limit and a subset of items. We use a 1D array to optimize space complexity, updating it in reverse order to ensure each item is only considered once per weight limit.
+
+1. **Dynamic Programming Table Initialization**: We initialize a 1D array `dp` where `dp[w]` represents the maximum value achievable with a weight limit `w`.
+2. **Iterate Over Items**: For each item, update the `dp` array from the maximum weight down to the item's weight. This ensures that each item is only considered once per weight limit.
+3. **Update Rule**: For each weight `w` from the maximum weight down to the item's weight, update `dp[w]` to be the maximum of its current value or the value of including the current item.
+
+### Solution Code
+```java
+import java.util.List;
+
+class Knapsack {
+
+    int maximumValue(int maximumWeight, List<Item> items) {
+        int[] dp = new int[maximumWeight + 1];
+        for (Item item : items) {
+            int weight = item.getWeight();
+            int value = item.getValue();
+            for (int w = maximumWeight; w >= weight; w--) {
+                if (dp[w - weight] + value > dp[w]) {
+                    dp[w] = dp[w - weight] + value;
+                }
+            }
+        }
+        return dp[maximumWeight];
+    }
+}
+```
+
+### Explanation
+- **Dynamic Programming Array Initialization**: The array `dp` is initialized to store the maximum value for each possible weight from 0 to the maximum weight capacity of the knapsack.
+- **Processing Each Item**: For each item, we iterate from the maximum weight down to the item's weight. This reverse iteration ensures that each item is only considered once per weight limit, preventing multiple inclusions of the same item.
+- **Updating Values**: For each weight `w`, we check if including the current item (by adding its value to the maximum value achievable with the remaining weight) results in a higher value than excluding it. If so, we update the value at `dp[w]`.
+
+This approach efficiently computes the maximum value achievable within the given weight limit using dynamic programming, ensuring optimal performance and space usage.

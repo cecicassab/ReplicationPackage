@@ -1,0 +1,462 @@
+<think>
+Okay, I need to implement a module in Elixir called ComplexNumbers that handles various operations on complex numbers. The complex numbers are represented as tuples with two elements: the real part and the imaginary part. So, for example, {4, 3} represents 4 + 3i.
+
+Let me look at the functions I need to implement:
+
+1. real(a) - returns the real part of the complex number. That's straightforward, just return the first element of the tuple.
+2. imaginary(a) - returns the imaginary part, which is the second element of the tuple.
+3. mul(a, b) - multiply two complex numbers or a real and a complex. Hmm, I need to handle cases where either a or b is a real number. So, if a is a number, treat it as a complex number with imaginary part 0. Same for b.
+4. add(a, b) - similar to mul, add the real parts and the imaginary parts. Again, handle cases where one is a real number.
+5. sub(a, b) - subtract the real and imaginary parts. Same handling for real numbers.
+6. div(a, b) - division of two complex numbers. The formula is a * conjugate(b) divided by the square of the absolute value of b. Or, using the formula given, which involves (a*c + b*d)/(c² + d²) for the real part and (b*c - a*d)/(c² + d²) for the imaginary part. Wait, no, the division formula is z1/z2 = (a + bi)/(c + di) = (a c + b d)/(c² + d²) + (b c - a d)/(c² + d²)i. So I need to compute that.
+7. abs(a) - the absolute value is the square root of (a² + b²). So compute the square of the real and imaginary parts, sum them, take the square root.
+8. conjugate(a) - returns a new complex number with the imaginary part negated. So {a, b} becomes {a, -b}.
+9. exp(a) - exponential of a complex number. Using Euler's formula: e^(a + bi) = e^a * (cos b + i sin b). So the real part is e^a * cos(b), and the imaginary part is e^a * sin(b).
+
+Let me think about each function step by step.
+
+Starting with real(a). Since a is a complex number, which is a tuple {real, imaginary}, real(a) is just the first element. So in Elixir, it's a = {real, imaginary}, so real(a) is a's first element.
+
+Same for imaginary(a), it's the second element.
+
+Now, for mul(a, b). The function needs to handle cases where a or b is a real number. So, first, I need to check if a is a number or a tuple. If it's a number, treat it as {a, 0}. Same for b.
+
+Wait, but in Elixir, how do I check if something is a number? Because in Elixir, numbers can be integers, floats, etc. So perhaps I can check if a is a number by seeing if it's an integer or a float. Alternatively, I can check if it's not a tuple, then treat it as a real number.
+
+So, in the mul function:
+
+def mul(a, b) do
+  a = if is_tuple(a), do: a, else: {a, 0}
+  b = if is_tuple(b), do: b, else: {b, 0}
+  # Now a and b are tuples
+  # Compute the product using the formula (a*c - b*d) + (b*c + a*d)i
+  a_real = real(a)
+  a_imag = imaginary(a)
+  b_real = real(b)
+  b_imag = imaginary(b)
+  real_part = a_real * b_real - a_imag * b_imag
+  imag_part = a_imag * b_real + a_real * b_imag
+  {real_part, imag_part}
+end
+
+Wait, but wait: the multiplication formula is (a + bi)(c + di) = (ac - bd) + (ad + bc)i. So yes, that's correct.
+
+But wait, in the function, a and b can be either a complex number (tuple) or a real number (number). So the first step is to convert them into tuples if they are not already.
+
+So in the function, I can write:
+
+a = if is_tuple(a), do: a, else: {a, 0}
+b = if is_tuple(b), do: b, else: {b, 0}
+
+Then extract real and imaginary parts.
+
+Similarly for add and sub.
+
+For add(a, b), the real parts are added, and the imaginary parts are added.
+
+So:
+
+def add(a, b) do
+  a = if is_tuple(a), do: a, else: {a, 0}
+  b = if is_tuple(b), do: b, else: {b, 0}
+  real_part = real(a) + real(b)
+  imag_part = imaginary(a) + imaginary(b)
+  {real_part, imag_part}
+end
+
+Subtraction is similar, but subtracting the real and imaginary parts.
+
+def sub(a, b) do
+  a = if is_tuple(a), do: a, else: {a, 0}
+  b = if is_tuple(b), do: b, else: {b, 0}
+  real_part = real(a) - real(b)
+  imag_part = imaginary(a) - imaginary(b)
+  {real_part, imag_part}
+end
+
+Division is a bit more involved. The formula is:
+
+z1 / z2 = (a + bi)/(c + di) = [(a c + b d) / (c² + d²)] + [(b c - a d)/(c² + d²)]i
+
+So, first, I need to compute the denominator, which is c² + d². Then compute the real and imaginary parts as per the formula.
+
+But wait, what if z2 is a real number? Then d is zero. So the denominator is c², and the division is (a/c) + (b/c)i.
+
+So in the function:
+
+def div(a, b) do
+  a = if is_tuple(a), do: a, else: {a, 0}
+  b = if is_tuple(b), do: b, else: {b, 0}
+  c = real(b)
+  d = imaginary(b)
+  denominator = c * c + d * d
+  if denominator == 0 do
+    # Division by zero, but what to do? Maybe raise an error?
+    # But the problem statement says to implement division, but doesn't specify handling division by zero.
+    # So perhaps we can assume that b is not zero.
+    # For now, let's proceed, but in practice, we might need to handle this.
+    # But since the problem doesn't specify, perhaps we can proceed.
+  end
+  a_real = real(a)
+  a_imag = imaginary(a)
+  real_part = (a_real * c + a_imag * d) / denominator
+  imag_part = (a_imag * c - a_real * d) / denominator
+  {real_part, imag_part}
+end
+
+Wait, no. The formula for division is (a + bi)/(c + di) = [ (a c + b d) + (b c - a d)i ] / (c² + d²). So the real part is (a c + b d) / (c² + d²), and the imaginary part is (b c - a d) / (c² + d²).
+
+Wait, no: the formula is:
+
+z1/z2 = (a + bi)/(c + di) = (a c + b d)/(c² + d²) + (b c - a d)/(c² + d²)i.
+
+Yes, that's correct.
+
+So in the code, real_part is (a_real * c + a_imag * d) / denominator.
+
+Imag_part is (a_imag * c - a_real * d) / denominator.
+
+Wait, no: a is the numerator, which is a_real + a_imag i. So in the formula, a is a_real, b is a_imag. So the real part is (a c + b d) / denominator, and the imaginary part is (b c - a d) / denominator.
+
+Yes.
+
+So in code:
+
+a_real = real(a)
+a_imag = imaginary(a)
+c = real(b)
+d = imaginary(b)
+denominator = c * c + d * d
+real_part = (a_real * c + a_imag * d) / denominator
+imag_part = (a_imag * c - a_real * d) / denominator
+{real_part, imag_part}
+
+Yes.
+
+Now, the abs function: it's the square root of (a² + b²). So:
+
+def abs(a) do
+  a_real = real(a)
+  a_imag = imaginary(a)
+  :math.sqrt(a_real * a_real + a_imag * a_imag)
+end
+
+But wait, what if a is a real number? No, in the function, a is a complex number, as per the function signature. So a is a tuple.
+
+Wait, looking back at the starter code, the function is defined as @spec abs(a :: complex) :: number. So a is a complex number, which is a tuple.
+
+So in the function, a is a tuple, so real(a) and imaginary(a) can be called.
+
+So the code is correct.
+
+Conjugate function: returns a new complex number with the imaginary part negated.
+
+def conjugate(a) do
+  {real(a), -imaginary(a)}
+end
+
+That's simple.
+
+Exp function: e^(a + bi) = e^a (cos b + i sin b). So the real part is e^a * cos(b), and the imaginary part is e^a * sin(b).
+
+So in code:
+
+def exp(a) do
+  a_real = real(a)
+  a_imag = imaginary(a)
+  e_a = :math.exp(a_real)
+  cos_b = :math.cos(a_imag)
+  sin_b = :math.sin(a_imag)
+  real_part = e_a * cos_b
+  imag_part = e_a * sin_b
+  {real_part, imag_part}
+end
+
+Yes.
+
+Now, let me think about the functions that can take either a complex or a real number as arguments, like mul, add, sub, div.
+
+In these functions, I need to handle cases where a or b is a real number (i.e., a number, not a tuple). So, for example, in mul(a, b), if a is 2, then it's treated as {2, 0}.
+
+So in each of these functions, the first step is to convert a and b into tuples if they are not already.
+
+So for add:
+
+def add(a, b) do
+  a = if is_tuple(a), do: a, else: {a, 0}
+  b = if is_tuple(b), do: b, else: {b, 0}
+  # then add real and imaginary parts
+end
+
+Same for sub, mul, div.
+
+Wait, but what about when a is a complex number and b is a real number? The code handles that correctly.
+
+Testing some examples:
+
+For example, add({1, 2}, 3) should return {4, 2}.
+
+Yes, because 3 is treated as {3, 0}, so real parts 1+3=4, imaginary 2+0=2.
+
+Similarly, mul(2, {3,4}) should be {6, 8}, since 2*(3+4i) = 6 +8i.
+
+Wait, no: 2*(3+4i) is 6 +8i. So yes.
+
+Wait, but according to the multiplication formula, when a is 2 (treated as {2,0}), and b is {3,4}, then:
+
+real_part = 2*3 - 0*4 =6
+imag_part = 0*3 + 2*4=8
+So {6,8}.
+
+Yes.
+
+Another example: mul({1,1}, {1,1}) should be (1*1 -1*1) + (1*1 +1*1)i = 0 + 2i, so {0,2}.
+
+Yes.
+
+Now, for division, let's test dividing {1,1} by {1,1}.
+
+Denominator is 1^2 +1^2=2.
+
+Real part: (1*1 +1*1)/2 = 2/2=1.
+
+Imag part: (1*1 -1*1)/2=0/2=0.
+
+So result is {1,0}.
+
+Which is correct because (1+i)/(1+i) =1.
+
+Another test: div({2,0}, {1,1}).
+
+Denominator is 1+1=2.
+
+Real part: (2*1 +0*1)/2=2/2=1.
+
+Imag part: (0*1 -2*1)/2= (-2)/2= -1.
+
+So result is {1, -1}.
+
+Which is correct because 2/(1+i) = (2)(1-i)/(1+1) = (2-2i)/2=1 -i.
+
+Yes.
+
+Now, for the functions real and imaginary, they just return the first and second elements of the tuple.
+
+So:
+
+def real(a) do
+  elem(a, 0)
+end
+
+def imaginary(a) do
+  elem(a, 1)
+end
+
+Yes.
+
+Wait, but in Elixir, the function elem/2 returns the element at the given index. So for a tuple {a, b}, elem(a, 0) is a, elem(a,1) is b.
+
+Yes.
+
+So putting it all together.
+
+Now, I need to write all these functions in the ComplexNumbers module.
+
+Wait, but in the starter code, the functions are defined with certain specifications. For example, mul can take a complex or a number as a and b.
+
+So in the code, for each function, I need to handle the cases where a or b is a number or a tuple.
+
+So, for example, in the mul function:
+
+def mul(a, b) do
+  a = if is_tuple(a), do: a, else: {a, 0}
+  b = if is_tuple(b), do: b, else: {b, 0}
+  a_real = real(a)
+  a_imag = imaginary(a)
+  b_real = real(b)
+  b_imag = imaginary(b)
+  real_part = a_real * b_real - a_imag * b_imag
+  imag_part = a_imag * b_real + a_real * b_imag
+  {real_part, imag_part}
+end
+
+Yes.
+
+Similarly for add, sub, div.
+
+Now, what about when a is a complex number and b is a real number? The code handles that.
+
+Testing the functions:
+
+Let's test the add function.
+
+add({1,2}, 3) should be {4,2}.
+
+Yes.
+
+add(3, {1,2}) should also be {4,2}.
+
+Yes.
+
+What about add(2,3)? It's treated as {2,0} + {3,0} = {5,0}.
+
+Yes.
+
+Similarly for subtraction.
+
+Now, for the division function, what if b is a real number?
+
+For example, div({2,0}, 2) should be {1,0}.
+
+Yes.
+
+Because 2/2=1.
+
+Another example: div({0,2}, 2) is {0,1}.
+
+Yes.
+
+Now, for the exp function.
+
+exp({0, :math.pi}) should be e^0 * (cos(pi) + i sin(pi)) = 1*( -1 + 0i )= {-1, 0}.
+
+Yes.
+
+Another example: exp({1, 0}) is e^1 * (cos 0 + i sin 0) = e*(1 +0i) = {e, 0}.
+
+Yes.
+
+Now, what about when a is a real number in exp? Wait, no, the function exp takes a complex number, which is a tuple. So the function is only called with a tuple.
+
+So the function is correct.
+
+Now, what about the functions that take a and b as either complex or real numbers.
+
+Wait, in the starter code, the functions add, mul, sub, div have the spec a :: complex | number, b :: complex | number.
+
+So the functions need to handle cases where a or b is a number.
+
+So the code in each function correctly converts a and b into tuples if they are not already.
+
+Now, I think all the functions are covered.
+
+So, putting it all together, the code for the module is as follows.
+
+</think>
+```elixir
+defmodule ComplexNumbers do
+  @typedoc """
+  In this module, complex numbers are represented as a tuple-pair containing the real and
+  imaginary parts.
+  For example, the real number `1` is `{1, 0}`, the imaginary number `i` is `{0, 1}` and
+  the complex number `4+3i` is `{4, 3}'.
+  """
+  @type complex :: {number, number}
+
+  @doc """
+  Return the real part of a complex number
+  """
+  @spec real(a :: complex) :: number
+  def real(a) do
+    elem(a, 0)
+  end
+
+  @doc """
+  Return the imaginary part of a complex number
+  """
+  @spec imaginary(a :: complex) :: number
+  def imaginary(a) do
+    elem(a, 1)
+  end
+
+  @doc """
+  Multiply two complex numbers, or a real and a complex number
+  """
+  @spec mul(a :: complex | number, b :: complex | number) :: complex
+  def mul(a, b) do
+    a = if is_tuple(a), do: a, else: {a, 0}
+    b = if is_tuple(b), do: b, else: {b, 0}
+    a_real = real(a)
+    a_imag = imaginary(a)
+    b_real = real(b)
+    b_imag = imaginary(b)
+    real_part = a_real * b_real - a_imag * b_imag
+    imag_part = a_imag * b_real + a_real * b_imag
+    {real_part, imag_part}
+  end
+
+  @doc """
+  Add two complex numbers, or a real and a complex number
+  """
+  @spec add(a :: complex | number, b :: complex | number) :: complex
+  def add(a, b) do
+    a = if is_tuple(a), do: a, else: {a, 0}
+    b = if is_tuple(b), do: b, else: {b, 0}
+    real_part = real(a) + real(b)
+    imag_part = imaginary(a) + imaginary(b)
+    {real_part, imag_part}
+  end
+
+  @doc """
+  Subtract two complex numbers, or a real and a complex number
+  """
+  @spec sub(a :: complex | number, b :: complex | number) :: complex
+  def sub(a, b) do
+    a = if is_tuple(a), do: a, else: {a, 0}
+    b = if is_tuple(b), do: b, else: {b, 0}
+    real_part = real(a) - real(b)
+    imag_part = imaginary(a) - imaginary(b)
+    {real_part, imag_part}
+  end
+
+  @doc """
+  Divide two complex numbers, or a real and a complex number
+  """
+  @spec div(a :: complex | number, b :: complex | number) :: complex
+  def div(a, b) do
+    a = if is_tuple(a), do: a, else: {a, 0}
+    b = if is_tuple(b), do: b, else: {b, 0}
+    c = real(b)
+    d = imaginary(b)
+    denominator = c * c + d * d
+    a_real = real(a)
+    a_imag = imaginary(a)
+    real_part = (a_real * c + a_imag * d) / denominator
+    imag_part = (a_imag * c - a_real * d) / denominator
+    {real_part, imag_part}
+  end
+
+  @doc """
+  Absolute value of a complex number
+  """
+  @spec abs(a :: complex) :: number
+  def abs(a) do
+    a_real = real(a)
+    a_imag = imaginary(a)
+    :math.sqrt(a_real * a_real + a_imag * a_imag)
+  end
+
+  @doc """
+  Conjugate of a complex number
+  """
+  @spec conjugate(a :: complex) :: complex
+  def conjugate(a) do
+    {real(a), -imaginary(a)}
+  end
+
+  @doc """
+  Exponential of a complex number
+  """
+  @spec exp(a :: complex) :: complex
+  def exp(a) do
+    a_real = real(a)
+    a_imag = imaginary(a)
+    e_a = :math.exp(a_real)
+    cos_b = :math.cos(a_imag)
+    sin_b = :math.sin(a_imag)
+    real_part = e_a * cos_b
+    imag_part = e_a * sin_b
+    {real_part, imag_part}
+  end
+end
+```

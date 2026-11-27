@@ -1,0 +1,876 @@
+<think>
+Okay, I need to solve this diamond problem in Elixir. Let's see what the problem says. The task is to generate a diamond shape based on a given letter. The diamond starts with 'A' at the top and the given letter at the widest point. 
+
+Let me look at the examples to understand better. For 'C', the diamond looks like this:
+
+··A··
+·B·B·
+C···C
+·B·B·
+··A··
+
+Hmm, so each row has a certain number of leading spaces, then some letters, and then trailing spaces. The width of the diamond is equal to the height, which is the number of rows. For 'C', the height is 5 rows, and each row has 5 characters? Wait, no, looking at the example, each row seems to have 5 characters? Wait, no, wait. Let me count the characters in the 'C' example. The first row is "··A··" which is 5 characters. So the width is 5, and the height is 5 as well. So for a given letter, say 'E', the diamond has a width and height of 9 (since 'E' is the 5th letter, but the pattern seems to have 2n-1 rows, where n is the position of the letter in the alphabet. Wait, 'A' is 1, 'C' is 3, 'E' is 5. So for 'C', the diamond has 5 rows, which is 2*3-1=5. So the number of rows is 2n-1, where n is the position of the letter in the alphabet.
+
+So first, I need to find out the size of the diamond. For a given letter, say 'C' which is the 3rd letter, the size is 5. So the diamond has 5 rows and 5 columns.
+
+Each row has a certain structure. Let's think about the structure of each row.
+
+The diamond is symmetric both horizontally and vertically. So each row is a palindrome. Also, the diamond is square, so the number of rows equals the number of columns.
+
+The diamond is built in two parts: the top half (including the middle row) and the bottom half. The top half has letters in ascending order, and the bottom half in descending order.
+
+Wait, looking at the 'C' example:
+
+Row 0: ··A·· → A is in the middle.
+Row 1: ·B·B· → B on both ends.
+Row 2: C···C → C on both ends.
+Row 3: ·B·B· → same as row 1.
+Row 4: ··A·· → same as row 0.
+
+So the middle row is the row with the given letter. For 'C', it's row 2.
+
+So for a given letter, the diamond has a middle row where the letter is at the center, and the rows above and below mirror each other.
+
+So the approach is to generate each row, starting from the top, and then mirror it for the bottom.
+
+Let me think about how to construct each row.
+
+Each row has leading spaces, then a letter, then some spaces, then another letter (except for the first and last rows), and then trailing spaces. Wait, no. Looking at the 'C' example:
+
+Row 0: ··A·· → leading spaces: 2, then A, then 2 trailing spaces.
+
+Wait, but the row is 5 characters. So 2 leading, 1 A, 2 trailing? No, because 2+1+2=5. So yes.
+
+Row 1: ·B·B· → leading space is 1, then B, then ·, then B, then ·. So leading spaces are 1, then B, then 3 characters in the middle? Wait, no. Let me count: ·B·B· is 5 characters. So leading is 1, then B, then ·, then B, then ·. So the structure is: leading spaces, then a letter, then some middle spaces, then another letter, then trailing spaces. Or perhaps, each row has two letters except the first and last, which have one.
+
+Wait, the first row has one 'A', the middle row has two 'C's, and the other rows have two letters.
+
+Wait, in the 'C' example, the first row is ··A·· → one A. The middle row is C···C → two C's. The other rows have two letters.
+
+So for each row, except the first and last, there are two letters. The first and last rows have one letter.
+
+Wait, no. Wait, in the 'C' example, the first row is ··A·· → one A. The last row is ··A·· → same as the first. The middle row is C···C → two C's. The rows in between have two letters.
+
+So the general structure is:
+
+- For each row i (0-based), the row has a certain number of leading spaces, then a letter, then some middle spaces, then another letter (if not the first or last row), then trailing spaces.
+
+Wait, but the first and last rows have only one letter. So perhaps, for each row, except the middle row, the letters are in pairs, except for the first and last rows.
+
+Wait, no. Let me think again.
+
+In the 'C' example:
+
+Row 0: ··A·· → one A.
+
+Row 1: ·B·B· → two B's.
+
+Row 2: C···C → two C's.
+
+Row 3: ·B·B· → two B's.
+
+Row 4: ··A·· → one A.
+
+So the first and last rows have one letter, the middle row has two letters, and the other rows have two letters as well.
+
+Wait, no. The middle row is row 2, which is the third row. It has two C's.
+
+So perhaps, the first and last rows have one letter, and all other rows have two letters.
+
+So the approach is:
+
+For each row i in 0..size-1:
+
+- Determine the current level. The level is the distance from the top. For example, in the 'C' case, size is 5, so the middle is at row 2.
+
+- For each row, the letters are determined based on the level.
+
+Wait, perhaps it's better to model the diamond as having a certain number of levels. The top level is 0, then increases until the middle level, then decreases.
+
+Alternatively, for each row, the letters are determined by the distance from the top or bottom.
+
+Wait, perhaps the diamond can be considered as having a certain number of rows, and each row has a certain number of letters.
+
+Let me think about the letters in each row.
+
+The top row is 'A', the next row is 'B's, then 'C's, etc., up to the given letter. Then it decreases again.
+
+Wait, no. For 'C', the rows are A, B, C, B, A. So the letters go up to the given letter and then back down.
+
+So for each row, the letter is determined by how far it is from the top or the bottom.
+
+Wait, perhaps for row i in 0..size-1, the current letter is determined by the minimum of i and size-1 -i.
+
+Wait, for 'C' (size 5):
+
+i=0: min(0,4) = 0 → 'A' (since 'A' is 0, 'B' is 1, 'C' is 2).
+
+Wait, no. 'A' is the first letter, which is 0, 'B' is 1, 'C' is 2.
+
+Wait, perhaps the current letter is determined by the distance from the top. For row i, the current level is the minimum of i and (size-1 -i). So for 'C' (size 5):
+
+i=0: min(0,4) = 0 → level 0 → 'A' (since 'A' is 0).
+
+i=1: min(1,3) = 1 → level 1 → 'B'.
+
+i=2: min(2,2) = 2 → level 2 → 'C'.
+
+i=3: min(3,1) = 1 → level 1 → 'B'.
+
+i=4: min(4,0) =0 → level 0 → 'A'.
+
+Yes, that makes sense.
+
+So for each row i, the level is min(i, size-1 -i). Then, the letter is 'A' + level.
+
+So the letter for row i is 'A' + level.
+
+Wait, but in the 'C' example, the middle row is 'C', which is the given letter. So the level for the middle row is 2, which is the position of 'C' in the alphabet minus 1 (since 'A' is 0).
+
+So the given letter is the maximum level plus 1.
+
+Wait, perhaps the given letter determines the maximum level. For example, 'C' is the third letter, so the maximum level is 2. So the size of the diamond is 2*max_level +1. For 'C', 2*2+1=5, which matches.
+
+So the first step is to calculate the maximum level based on the given letter.
+
+So, given a letter, say 'E', which is the 5th letter, the maximum level is 4 (since 'A' is 0, 'B' is 1, ..., 'E' is 4). Wait, no. Wait, 'A' is 1 in the alphabet, but in code, we can represent it as 0-based. So 'A' is 0, 'B' is 1, 'C' is 2, 'D' is 3, 'E' is 4.
+
+So for 'E', the maximum level is 4, and the size is 2*4 +1 =9.
+
+So the size is 2*max_level +1.
+
+So the steps are:
+
+1. Convert the given letter to its position in the alphabet, 0-based. For example, 'A' is 0, 'B' is 1, etc.
+
+2. The maximum level is this position.
+
+3. The size of the diamond is 2*max_level +1.
+
+So for 'C', max_level is 2, size is 5.
+
+Now, for each row i (0-based from 0 to size-1), the level is min(i, size-1 -i). So the letter for that row is 'A' + level.
+
+But wait, in the 'C' example, the middle row is 'C', which is the given letter. So the level for the middle row is 2, which is correct.
+
+So for each row, the letter is 'A' + level.
+
+Now, each row has a certain number of leading spaces, then the letter, then some middle spaces, then another letter (if not the first or last row), then trailing spaces.
+
+Wait, but the first and last rows have only one letter. So perhaps, for each row, if it's the top or bottom, it has one letter, else two.
+
+Wait, no. Looking at the 'C' example, the first row has one 'A', the middle row has two 'C's, and the other rows have two letters.
+
+Wait, no. The first row is ··A·· → one 'A'. The middle row is C···C → two 'C's. The rows in between have two letters.
+
+So for each row, except the first and last, the row has two letters. The first and last rows have one letter.
+
+Wait, but in the 'C' example, the first and last rows are the same. So perhaps, the first row is row 0, the last is row size-1.
+
+So, for each row i:
+
+- If i is 0 or size-1: the row has one letter.
+
+- Else: the row has two letters.
+
+Wait, but in the 'C' example, row 0 is ··A·· → one letter. Row 4 is ··A·· → same as row 0. So yes, the first and last rows have one letter.
+
+So, for each row i:
+
+- Determine the level: level = min(i, size-1 -i).
+
+- The letter is 'A' + level.
+
+- Then, the number of leading spaces is (max_level - level) * 2 - 1? Or perhaps, the leading spaces are (max_level - level) * 2 - 1? Wait, let's think about the 'C' example.
+
+In 'C', max_level is 2.
+
+Row 0: level 0.
+
+Leading spaces: 2 - 0 = 2. So 2 leading spaces.
+
+Wait, in the 'C' example, row 0 has two leading spaces, then 'A', then two trailing spaces.
+
+Wait, the row is ··A·· → 5 characters. So leading spaces: 2, then 'A', then 2 trailing spaces.
+
+Wait, but the total length is 5. So 2 + 1 + 2 =5.
+
+So for row i, the leading spaces are (max_level - level) * 1? Because for row 0, max_level is 2, level is 0: 2-0=2 → leading spaces 2.
+
+Yes.
+
+So leading_spaces = max_level - level.
+
+Similarly, the trailing spaces would be the same as leading spaces.
+
+Wait, but in the 'C' example, row 0 has leading spaces 2, then 'A', then trailing spaces 2.
+
+So the structure is:
+
+leading_spaces * ' ' + letter + trailing_spaces * ' '.
+
+But wait, for row 0, it's ··A·· → leading 2, then A, then trailing 2.
+
+But for row 1 in 'C' example: ·B·B· → leading 1, then B, then ·, then B, then ·.
+
+Wait, that's 5 characters. So leading 1, then B, then 1 space, then B, then 1 space? Or perhaps, the middle part is (size - 2* (level +1)) * ' ' ?
+
+Wait, perhaps the row is constructed as follows:
+
+Each row has a certain number of leading spaces, then the letter, then some middle spaces, then another letter (if not the first or last row), then trailing spaces.
+
+Wait, but for the first and last rows, there's only one letter.
+
+So for row i:
+
+if i is 0 or size-1:
+
+   leading_spaces = max_level - level
+
+   the row is leading_spaces * ' ' + letter + leading_spaces * ' '
+
+else:
+
+   leading_spaces = max_level - level
+
+   middle_spaces = (size - 2*(level +1)) - 2 → because each letter takes 1 space, and the total row length is size.
+
+Wait, perhaps it's better to think in terms of the total length of the row.
+
+Each row has a length equal to size.
+
+For row i:
+
+if i is 0 or size-1:
+
+   the row is made of leading_spaces, then the letter, then trailing_spaces.
+
+   leading_spaces = max_level - level
+
+   trailing_spaces = leading_spaces
+
+   So the row is ' ' * leading_spaces + letter + ' ' * trailing_spaces.
+
+else:
+
+   the row has two letters, each at the ends, with some spaces in between.
+
+   leading_spaces = max_level - level
+
+   the row starts with leading_spaces spaces, then the letter, then some middle spaces, then the same letter again, then trailing_spaces spaces.
+
+Wait, but in the 'C' example, row 1 is ·B·B· → leading 1, then B, then ·, then B, then ·.
+
+So leading_spaces is 1, then B, then 1 space, then B, then 1 space.
+
+Wait, but the total length is 5. So 1 + 1 + 1 + 1 + 1 =5? No, 1 (leading) + 1 (B) + 1 (space) + 1 (B) + 1 (space) → 5? No, that's 5, but the row is ·B·B· which is 5 characters.
+
+Wait, perhaps the structure is:
+
+leading_spaces + letter + middle_spaces + letter + trailing_spaces.
+
+But for row i not 0 or size-1:
+
+leading_spaces = max_level - level
+
+middle_spaces = size - 2*(level +1) - 2*leading_spaces ?
+
+Wait, perhaps it's better to calculate the total length.
+
+Each row has length = size.
+
+For row i not 0 or size-1:
+
+the row has two letters, each at positions leading_spaces and (size - leading_spaces -1).
+
+Wait, perhaps the row is constructed as:
+
+row = String.duplicate(' ', leading_spaces) 
+       <> letter 
+       <> String.duplicate(' ', middle_spaces) 
+       <> letter 
+       <> String.duplicate(' ', leading_spaces)
+
+But then the total length should be size.
+
+So let's compute:
+
+leading_spaces + 1 (letter) + middle_spaces + 1 (letter) + leading_spaces = size.
+
+So 2*leading_spaces + 2 + middle_spaces = size.
+
+But middle_spaces = size - 2*(leading_spaces +1) - 2*leading_spaces ?
+
+Wait, perhaps I'm complicating this.
+
+Alternative approach: For each row, the letters are placed at positions leading_spaces and (size - leading_spaces -1). The rest are spaces.
+
+So for row i:
+
+if i is 0 or size-1:
+
+   the row is ' ' * leading_spaces + letter + ' ' * leading_spaces.
+
+else:
+
+   the row is ' ' * leading_spaces + letter + ' ' * (size - 2*leading_spaces - 2) + letter + ' ' * leading_spaces.
+
+Wait, let's test this for the 'C' example.
+
+For row 1 in 'C' example:
+
+leading_spaces = 2 - 1 =1.
+
+size is 5.
+
+So the row would be ' ' *1 + 'B' + ' ' * (5 - 2*1 -2) + 'B' + ' ' *1.
+
+Wait, 5 - 2*1 -2 =5-2-2=1. So the middle spaces are 1.
+
+So the row is ' ' + 'B' + ' ' *1 + 'B' + ' ' → which is ' B B ', but in the example it's ·B·B· → which is '·B·B·' → which is 5 characters.
+
+Wait, but in the example, it's ·B·B· which is 5 characters. So the middle space is 1.
+
+So the formula seems to work.
+
+Another test: row 2 in 'C' example.
+
+leading_spaces = 2 -2 =0.
+
+size is5.
+
+So the row is ' ' *0 + 'C' + ' ' * (5 - 0*2 -2) + 'C' + ' ' *0.
+
+Wait, 5 -0 -2=3. So the middle spaces are 3.
+
+So the row is 'C' + '   ' + 'C' → 'C   C' → which is 5 characters.
+
+Which matches the example.
+
+So the formula seems correct.
+
+So the steps are:
+
+For each row i in 0..size-1:
+
+1. Calculate level = min(i, size-1 -i).
+
+2. Calculate leading_spaces = max_level - level.
+
+3. Determine if the row is the first or last (i ==0 or i == size-1).
+
+4. If it is, then the row is ' ' * leading_spaces + letter + ' ' * leading_spaces.
+
+5. Else, the row is ' ' * leading_spaces + letter + ' ' * (size - 2*leading_spaces -2) + letter + ' ' * leading_spaces.
+
+Wait, but in the 'C' example, row 1 is ·B·B·, which is ' B B ' with leading and trailing spaces. So the middle spaces are 1.
+
+So the formula for the middle spaces is (size - 2*leading_spaces - 2).
+
+Yes.
+
+So now, the plan is:
+
+- Convert the given letter to its 0-based position (e.g., 'A' is 0, 'B' is 1, etc.).
+
+- max_level = position.
+
+- size = 2*max_level +1.
+
+- For each row i from 0 to size-1:
+
+   a. level = min(i, size-1 -i).
+
+   b. current_letter = 'A' + level.
+
+   c. leading_spaces = max_level - level.
+
+   d. if i is 0 or size-1:
+
+      row = ' ' * leading_spaces + current_letter + ' ' * leading_spaces.
+
+   e. else:
+
+      middle_spaces = size - 2*leading_spaces - 2.
+
+      row = ' ' * leading_spaces + current_letter + ' ' * middle_spaces + current_letter + ' ' * leading_spaces.
+
+   f. add this row to the result.
+
+- Join all rows with newlines.
+
+But wait, in the 'C' example, the middle row is 'C···C' which is 5 characters. So the middle_spaces is 3.
+
+Which is correct.
+
+Now, let's think about how to implement this in Elixir.
+
+First, given a character, we need to find its position. For example, 'C' is 67 in ASCII, 'A' is 65. So position is char - 'A'.
+
+But in Elixir, we can get the ASCII value using the function :erlang.char_to_list/1, but perhaps it's easier to use the String module.
+
+Wait, in Elixir, to get the integer value of a character, we can use the function String.to_charlist/1, which returns a list of integers. So for example, 'C' is [67].
+
+So, given a letter, say 'C', we can do:
+
+letter = 'C'
+
+code = String.to_charlist(letter) |> List.first()
+
+position = code - String.to_charlist('A') |> List.first()
+
+So position is 2.
+
+Then, max_level = position.
+
+size = 2*max_level +1.
+
+Then, for each row i in 0..size-1:
+
+level = min(i, size-1 -i).
+
+current_letter = 'A' + level.
+
+leading_spaces = max_level - level.
+
+if i is 0 or i == size-1:
+
+   row = ' ' * leading_spaces + current_letter + ' ' * leading_spaces.
+
+else:
+
+   middle_spaces = size - 2*leading_spaces - 2.
+
+   row = ' ' * leading_spaces + current_letter + ' ' * middle_spaces + current_letter + ' ' * leading_spaces.
+
+But wait, in Elixir, strings are handled as binaries, and concatenation is done with <>.
+
+But building each row as a string can be done with string operations.
+
+So, let's outline the code.
+
+First, the function build_shape/1.
+
+def build_shape(letter) do
+  # code here
+end
+
+Inside:
+
+letter is a single character string, e.g., "C".
+
+We can extract its code point:
+
+a_code = String.to_charlist("A") |> List.first()
+letter_code = String.to_charlist(letter) |> List.first()
+position = letter_code - a_code
+max_level = position
+size = 2 * max_level + 1
+
+Then, for each row i in 0..size-1:
+
+rows = Enum.map(0..size-1, fn i ->
+  level = min(i, size - 1 - i)
+  current_letter = a_code + level
+  current_letter_char = <<current_letter>>
+  leading_spaces = max_level - level
+  if i == 0 or i == size - 1 do
+    # first or last row
+    spaces = String.duplicate(" ", leading_spaces)
+    spaces <> current_letter_char <> spaces
+  else
+    middle_spaces = size - 2 * leading_spaces - 2
+    spaces = String.duplicate(" ", leading_spaces)
+    middle = String.duplicate(" ", middle_spaces)
+    spaces <> current_letter_char <> middle <> current_letter_char <> spaces
+  end
+end)
+
+Wait, but in the 'C' example, the middle row is 'C···C', which is 'C' followed by three spaces, then 'C'.
+
+Wait, no. Wait, the middle_spaces is size - 2*leading_spaces -2.
+
+In the middle row, leading_spaces is 0.
+
+So middle_spaces = 5 - 0 -2 =3.
+
+So the row is 'C' + '   ' + 'C' → 'C   C', which is 5 characters.
+
+Yes.
+
+But in the 'C' example, the middle row is 'C···C', which is 5 characters.
+
+Wait, but in the example, it's written as C···C, which is 5 characters.
+
+So the code seems correct.
+
+But wait, in the 'C' example, the row is 'C···C', which is 5 characters. So the code is correct.
+
+Now, the code for each row is built as per the above.
+
+Once all rows are generated, we need to join them with newlines.
+
+So, the final string is Enum.join(rows, "\n").
+
+But wait, in the 'C' example, the output is:
+
+··A··
+·B·B·
+C···C
+·B·B·
+··A··
+
+Which is 5 lines, each ending with a newline except the last.
+
+Wait, but in the example, each line is followed by a newline, including the last line? Or is the last line not followed by a newline?
+
+Looking at the examples, the sample for 'C' shows each line as separate, but in the output, perhaps each line is separated by a newline, including the last line.
+
+Wait, the problem says to return a string. So perhaps each line is separated by a newline, including the last line.
+
+Wait, looking at the sample for 'C', the output is:
+
+··A··
+·B·B·
+C···C
+·B·B·
+··A··
+
+Which is 5 lines. So the string should have 5 lines, each followed by a newline, except the last.
+
+Wait, no, in the sample, it's shown as each line on its own, but in the output, perhaps each line is separated by a newline, including the last line.
+
+Wait, but in the sample, the output is given as:
+
+··A··
+·B·B·
+C···C
+·B·B·
+··A··
+
+Which is 5 lines, each ending with a newline except the last.
+
+Wait, but in the sample, the output is written as a multi-line string, which in Elixir would have newlines between the lines.
+
+So, the function should return a string where each row is separated by a newline, including the last row.
+
+Wait, no. Because in the sample, the output for 'C' is 5 lines, each line is a separate line in the output.
+
+So, the function should return a string where each row is followed by a newline, except the last row.
+
+Wait, no. Because in the sample, the output is shown as each line on a separate line, which implies that each line is followed by a newline. Or perhaps, the last line is not followed by a newline.
+
+Wait, perhaps the function should return a string where each line is separated by a newline, including the last line.
+
+Wait, but in the sample, the output for 'C' is:
+
+··A··
+·B·B·
+C···C
+·B·B·
+··A··
+
+Which is 5 lines, each line is a separate line in the output. So the string should have 5 lines, each followed by a newline except the last.
+
+Wait, but in Elixir, when you join with "\n", it adds a newline between each element. So for 5 elements, it will have 4 newlines, resulting in 5 lines, each line separated by a newline, but the last line does not have a trailing newline.
+
+But looking at the sample, the output for 'C' is 5 lines, each line is a separate line. So perhaps the function should return a string where each line is separated by a newline, including the last line.
+
+Wait, but in the sample, the output is written as:
+
+··A··
+·B·B·
+C···C
+·B·B·
+··A··
+
+Which is 5 lines, each line is a separate line. So the function should return a string with 5 lines, each followed by a newline, including the last line.
+
+Wait, but that would result in a trailing newline. But in the sample, the output does not have a trailing newline.
+
+Hmm, perhaps the function should return a string where each line is separated by a newline, but the last line does not have a trailing newline.
+
+So, in the code, after generating the rows, we can join them with "\n", which will create a string with lines separated by newlines, but no trailing newline.
+
+Yes, that's correct.
+
+So, the code would be:
+
+rows = Enum.map(0..size-1, fn i -> ... end)
+result = Enum.join(rows, "\n")
+
+So, putting it all together.
+
+Now, let's test this logic with the 'E' example.
+
+For 'E', the position is 4, max_level is 4, size is 9.
+
+Row 0: level 0 → 'A', leading_spaces 4.
+
+So row is ' ' *4 + 'A' + ' ' *4 → '    A    '.
+
+Row 1: level 1 → 'B', leading_spaces 3.
+
+Middle_spaces = 9 - 2*3 -2 =9-6-2=1.
+
+So row is '   B B   '.
+
+Wait, no. Let's compute:
+
+leading_spaces = 3.
+
+middle_spaces = 9 - 2*3 -2 =9-6-2=1.
+
+So the row is '   ' + 'B' + ' ' *1 + 'B' + '   ' → '   B B   '.
+
+Which is 9 characters.
+
+Yes.
+
+Row 2: level 2 → 'C', leading_spaces 2.
+
+middle_spaces =9 - 2*2 -2=9-4-2=3.
+
+So row is '  ' + 'C' + '   ' + 'C' + '  ' → '  C   C  '.
+
+Which is 9 characters.
+
+Yes.
+
+Row 3: level 3 → 'D', leading_spaces 1.
+
+middle_spaces =9 -2*1 -2=9-2-2=5.
+
+So row is ' ' + 'D' + '     ' + 'D' + ' ' → ' D     D '.
+
+Which is 9 characters.
+
+Yes.
+
+Row 4: level4 → 'E', leading_spaces 0.
+
+middle_spaces =9 -0 -2=7.
+
+So row is 'E' + '       ' + 'E' → 'E       E'.
+
+Which is 9 characters.
+
+Yes.
+
+Then, the rows after that mirror the earlier ones.
+
+So the code seems to handle this correctly.
+
+Now, let's think about the 'A' case.
+
+For 'A', position is 0, max_level is 0, size is 1.
+
+Only one row, which is 'A'.
+
+Which is correct.
+
+Another test case: 'B'.
+
+Position is 1, max_level 1, size 3.
+
+Rows:
+
+i=0: level 0 → 'A', leading_spaces 1.
+
+row is ' A '.
+
+i=1: level 1 → 'B', leading_spaces 0.
+
+middle_spaces =3 -0 -2=1.
+
+row is 'B B'.
+
+Wait, no. Wait, for i=1, which is not 0 or size-1 (size is 3, i=1 is the middle row).
+
+So leading_spaces is 0.
+
+middle_spaces =3 - 0*2 -2=3-0-2=1.
+
+So row is 'B' + ' ' *1 + 'B' → 'B B'.
+
+i=2: same as i=0 → ' A '.
+
+So the diamond is:
+
+ A 
+B B
+ A 
+
+Wait, but according to the problem statement, the diamond for 'B' should have:
+
+·A·
+B·B
+·A·
+
+Wait, no, because 'B' is the second letter, so the diamond should have 3 rows.
+
+Wait, according to the problem statement, the diamond for 'C' has 5 rows, which is 2*3-1=5.
+
+Wait, 'B' is the second letter, so 2*2-1=3 rows.
+
+So the diamond for 'B' should be:
+
+·A·
+B·B
+·A·
+
+Which is 3 rows.
+
+But according to the code, for i=0:
+
+leading_spaces =1-0=1.
+
+row is ' ' *1 + 'A' + ' ' *1 → ' A '.
+
+Which is 3 characters.
+
+i=1:
+
+level is 1.
+
+leading_spaces =1-1=0.
+
+middle_spaces =3 - 0*2 -2=1.
+
+row is 'B' + ' ' *1 + 'B' → 'B B'.
+
+i=2:
+
+same as i=0 → ' A '.
+
+So the diamond is:
+
+ A 
+B B
+ A 
+
+Which is 3 rows, each 3 characters.
+
+But according to the problem statement, the diamond for 'B' should be:
+
+·A·
+B·B
+·A·
+
+Which is 3 rows, each 3 characters.
+
+Wait, but ' A ' is ' A ', which is '·A·' in the example.
+
+So the code is correct.
+
+So the code seems to handle all cases.
+
+Now, let's implement this in Elixir.
+
+But wait, in Elixir, when building the row, the letters are being generated as single-character strings. So for current_letter_char, we can use <<current_letter>>.
+
+But in Elixir, <<current_letter>> is a binary of length 1.
+
+So, in code:
+
+a_code = String.to_charlist("A") |> List.first()
+letter_code = String.to_charlist(letter) |> List.first()
+position = letter_code - a_code
+max_level = position
+size = 2 * max_level + 1
+
+rows = Enum.map(0..size-1, fn i ->
+  level = min(i, size - 1 - i)
+  current_letter = a_code + level
+  current_letter_char = <<current_letter>>
+  leading_spaces = max_level - level
+  if i == 0 or i == size - 1 do
+    spaces = String.duplicate(" ", leading_spaces)
+    spaces <> current_letter_char <> spaces
+  else
+    middle_spaces = size - 2 * leading_spaces - 2
+    spaces = String.duplicate(" ", leading_spaces)
+    middle = String.duplicate(" ", middle_spaces)
+    spaces <> current_letter_char <> middle <> current_letter_char <> spaces
+  end
+end)
+
+result = Enum.join(rows, "\n")
+
+So, putting it all together.
+
+Wait, but in the 'C' example, the middle row is 'C···C', which is 5 characters. So the code is correct.
+
+Now, let's test for 'E' as per the example.
+
+The code should generate the correct rows.
+
+Another thing to consider: the letters are in the correct order.
+
+Yes, because for each row, the level increases up to the middle row, then decreases.
+
+So the code should handle that.
+
+Now, let's write the code.
+
+But wait, in Elixir, the String.duplicate function is used to create multiple spaces.
+
+So, the code should be:
+
+def build_shape(letter) do
+  a_code = String.to_charlist("A") |> List.first()
+  letter_code = String.to_charlist(letter) |> List.first()
+  position = letter_code - a_code
+  max_level = position
+  size = 2 * max_level + 1
+
+  rows = Enum.map(0..size-1, fn i ->
+    level = min(i, size - 1 - i)
+    current_letter = a_code + level
+    current_letter_char = <<current_letter>>
+    leading_spaces = max_level - level
+
+    if i == 0 or i == size - 1 do
+      spaces = String.duplicate(" ", leading_spaces)
+      spaces <> current_letter_char <> spaces
+    else
+      middle_spaces = size - 2 * leading_spaces - 2
+      spaces = String.duplicate(" ", leading_spaces)
+      middle = String.duplicate(" ", middle_spaces)
+      spaces <> current_letter_char <> middle <> current_letter_char <> spaces
+    end
+  end)
+
+  Enum.join(rows, "\n")
+end
+
+Testing this function with 'C' should produce the correct output.
+
+Another test: 'A' should return "A".
+
+Testing 'B' should return:
+
+ A 
+B B
+ A 
+
+Which is correct.
+
+Now, let's see about the 'E' example.
+
+The function should generate 9 rows, each with the correct letters and spacing.
+
+Yes.
+
+So, the code should be correct.
+
+</think>
+To solve this problem, we need to generate a diamond-shaped pattern of letters, where the diamond's size is determined by the given letter. The diamond should be centered and each letter should be placed symmetrically around the center.
+
+### Approach
+1. **Determine the Position of the Letter**: Convert the given letter to its corresponding position in the alphabet (e.g., 'A' is 0, 'B' is 1, etc.).
+2. **Calculate the Size of the Diamond**: The size of the diamond is determined by the formula `2 * position + 1`, where `position` is the 0-based index of the given letter.
+3. **Generate Each Row**: For each row from 0 to the size of the diamond minus one:
+   - Calculate the level of the row, which determines the letter to be placed.
+   - Determine the number of leading spaces for the row.
+  

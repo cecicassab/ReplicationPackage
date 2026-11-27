@@ -1,0 +1,755 @@
+<think>
+Okay, I need to solve this problem where I have to determine the best poker hand from a list of hands. The function is called best_hand and it takes a list of hands, each hand being a list of strings representing cards. I have to return the highest scoring hand(s), and if there's a tie, return all tied hands in the order they were received.
+
+First, I should think about how to evaluate each poker hand. Each hand has five cards, and each card has a rank and a suit. The ranks go from 2 to A, with A being the highest. But in a straight like A-2-3-4-5, the Ace is considered low.
+
+So, the plan is to:
+
+1. For each hand, determine its type (like straight flush, four of a kind, etc.) and assign a rank to it. The higher the rank, the better the hand.
+2. Compare all hands based on their ranks. The hand(s) with the highest rank are the best.
+3. If multiple hands have the same highest rank, we need to compare them further to see which one is better. If they are tied, return all of them.
+
+So, the first step is to create a function that takes a hand and returns its rank and a tiebreaker value. The tiebreaker will help in comparing hands of the same rank.
+
+Let me outline the steps for evaluating a hand:
+
+- Parse each card into its rank and suit.
+- Count the occurrences of each rank to determine pairs, three of a kind, etc.
+- Check for flush: all cards have the same suit.
+- Check for straight: five consecutive ranks. Remember that Ace can be low for A-2-3-4-5.
+- Based on these checks, determine the hand's type.
+
+The order of hand rankings from highest to lowest is:
+1. Straight flush (including royal flush)
+2. Four of a kind
+3. Full house
+4. Flush
+5. Straight
+6. Three of a kind
+7. Two pair
+8. One pair
+9. High card
+
+So, each hand will be assigned a numerical rank, say 9 for high card, 8 for one pair, etc., up to 0 for straight flush. Wait, no, higher ranks should correspond to better hands. So maybe assign 8 to high card, 7 to one pair, etc., but wait, no, the higher the number, the better. So perhaps assign 9 to straight flush, 8 to four of a kind, and so on down to 0 for high card. Or maybe the other way around. Wait, no, higher numbers are better. So straight flush is the highest, so it should have the highest numerical value.
+
+Wait, let me think: the order is from highest to lowest as I listed before. So the highest is straight flush (rank 8?), then four of a kind (7), etc. Wait, perhaps assign each hand a numerical value where higher is better. So straight flush is 8, four of a kind is 7, full house 6, flush 5, straight 4, three of a kind 3, two pair 2, one pair 1, high card 0. Or maybe the other way around. Wait, no, higher is better. So the higher the number, the better the hand. So straight flush is 8, four of a kind 7, etc.
+
+Wait, perhaps the numerical values can be as follows:
+
+- Straight flush: 8
+- Four of a kind: 7
+- Full house: 6
+- Flush: 5
+- Straight: 4
+- Three of a kind: 3
+- Two pair: 2
+- One pair: 1
+- High card: 0
+
+Yes, that makes sense. So when comparing two hands, the one with the higher numerical value wins. If they are equal, then we need to compare the tiebreakers.
+
+So, for each hand, I'll generate a tuple that represents its strength. The tuple will start with the numerical rank, followed by the tiebreaker information. For example, for a straight flush, the tiebreaker is the highest card. For four of a kind, it's the rank of the four, then the kicker.
+
+So, the plan is:
+
+For each hand:
+
+1. Extract the ranks and suits.
+2. Determine the counts of each rank (e.g., how many times each rank appears).
+3. Check for flush: all suits are the same.
+4. Check for straight: five consecutive ranks. Also handle the special case of A-2-3-4-5 as a straight.
+5. Based on these, determine the hand's type and assign the numerical rank.
+6. Generate the tiebreaker information.
+
+Let's think about how to represent the ranks. Each card's rank can be converted into a numerical value. For example, 2 is 2, 3 is 3, ..., 10 is 10, J is 11, Q is 12, K is 13, A is 14. But in the case of a low straight (A-2-3-4-5), the Ace is treated as 1. So, when checking for a straight, if the ranks are A,2,3,4,5, we can treat them as 1,2,3,4,5 and see if they form a straight.
+
+So, first, I'll create a helper function to convert a card's rank string into its numerical value. For example, "4" becomes 4, "J" becomes 11, "A" becomes 14.
+
+Wait, but in the case of the low straight, we need to treat A as 1. So perhaps when checking for a straight, we can have a special case.
+
+So, the steps for evaluating a hand:
+
+1. Parse each card into rank and suit. For example, "4S" becomes rank 4, suit :s.
+2. Convert the ranks into numerical values. So, for each card, extract the rank part (like "4", "A", etc.), convert to a number.
+3. Sort the ranks in ascending order. But for the straight check, we might need to consider the Ace as low.
+4. Check for flush: all suits are the same.
+5. Check for straight: the five ranks are consecutive. Also, handle the case where the ranks are A,2,3,4,5 as a straight.
+6. Based on these, determine the hand's type.
+
+Let's think about how to implement the straight check. One approach is to sort the numerical ranks, then check if the max - min is 4. But this doesn't account for the Ace-low case. So, for example, [14,2,3,4,5] would have max 14, min 2, difference 12, which is not 4. So, in this case, we can treat the Ace as 1, and check if the sorted list is [1,2,3,4,5].
+
+So, the steps for checking straight:
+
+- Create a list of numerical ranks.
+- Sort them.
+- Check if the max - min ==4. If yes, it's a straight.
+- Else, check if the sorted list is [14,2,3,4,5], which would be treated as a straight with low Ace.
+
+Wait, but in that case, the sorted list would be [2,3,4,5,14], which doesn't fit the max - min ==4 condition. So, perhaps the approach is:
+
+- Create a set of the ranks.
+- Check if the set is a straight in the normal way (max - min ==4 and all consecutive).
+- Else, check if the set is {14,2,3,4,5}, which is a straight.
+
+Alternatively, another approach is to generate all possible rotations, including treating Ace as 1, and see if any of them form a straight.
+
+Wait, perhaps the better way is to create a modified list where each Ace can be treated as 1, and then check if any of the possible combinations form a straight.
+
+But that might complicate things. Alternatively, for the straight check, after sorting the numerical ranks, we can have two cases:
+
+Case 1: The normal case where the max - min ==4.
+
+Case 2: The Ace-low case, where the sorted ranks are [2,3,4,5,14], which would be treated as a straight with low Ace.
+
+Wait, no. Because in that case, the max is 14, min is 2, difference is 12, which is not 4. So, the only way to have a straight in this case is to treat the Ace as 1. So, perhaps the approach is:
+
+- Create a list where each Ace is replaced by 1, and then sort again, and check if the max - min ==4.
+
+Wait, but that's not correct because in the case of [10, J, Q, K, A], which is a straight (10-J-Q-K-A), the max is 14, min is 10, difference is 4, so it's a straight.
+
+So, the plan is:
+
+For the straight check:
+
+1. Sort the numerical ranks in ascending order.
+2. Check if the max - min ==4. If yes, it's a straight.
+3. Else, check if the sorted list is [2,3,4,5,14]. If yes, it's a straight (A-2-3-4-5).
+4. If either condition is true, it's a straight.
+
+Wait, but in the case where the sorted list is [1,2,3,4,5], which is a straight, the max - min is 4, so condition 2 is true.
+
+So, the steps are:
+
+- Sort the numerical ranks.
+- Check if the max - min ==4. If yes, straight.
+- Else, check if the sorted list is [2,3,4,5,14]. If yes, straight.
+
+Wait, but in the case of [14,2,3,4,5], the sorted list is [2,3,4,5,14], which doesn't satisfy max - min ==4 (14-2=12). So, in this case, we need to treat the Ace as 1. So, perhaps in this case, we can create a modified list where all Aces are treated as 1, sort again, and check.
+
+So, perhaps the approach is:
+
+- Create a list of numerical ranks, treating A as 14.
+- Sort them.
+- Check if it's a straight (max - min ==4).
+- If not, create another list where any Ace is treated as 1, sort again, and check if it's a straight.
+
+Wait, but that might not be efficient, but for a small list like 5 cards, it's manageable.
+
+Alternatively, perhaps the better way is to generate all possible combinations where Aces can be 1 or 14, but that could get complicated.
+
+Alternatively, perhaps the following approach:
+
+- Sort the numerical ranks in ascending order.
+- Check if the max - min ==4. If yes, straight.
+- Else, check if the sorted list is [2,3,4,5,14]. If yes, straight.
+
+Wait, but that would miss some cases. For example, if the sorted list is [1,2,3,4,5], which is a straight, the max - min is 4, so it's detected in the first condition.
+
+But for the case where the sorted list is [10, J, Q, K, A], which is a straight, the max is 14, min is 10, difference is 4, so it's detected.
+
+But for the case where the sorted list is [A,2,3,4,5], which is a straight, the numerical ranks are [14,2,3,4,5], sorted as [2,3,4,5,14]. Max - min is 12, which is not 4. So, the first condition fails. Then, we check if the sorted list is [2,3,4,5,14], which it is, so it's a straight.
+
+So, the approach is:
+
+- Sort the numerical ranks in ascending order.
+- Check if max - min ==4. If yes, straight.
+- Else, check if the sorted list is [2,3,4,5,14]. If yes, straight.
+
+So, that's the way to go.
+
+Now, for each hand, I'll need to:
+
+- Extract the ranks and suits.
+- Convert ranks to numerical values.
+- Check for flush: all suits are the same.
+- Check for straight: as above.
+- Determine the hand's type.
+
+Once the hand's type is determined, assign a numerical rank to it.
+
+Then, for the tiebreaker, I need to create a list that can be compared lexicographically. For example, for a straight flush, the tiebreaker is the highest card. For four of a kind, it's the rank of the four, then the kicker.
+
+So, for each hand, the evaluation function will return a tuple that starts with the numerical rank, followed by the tiebreaker information.
+
+Let me outline the evaluation steps for each hand:
+
+1. Parse the hand into ranks and suits.
+2. Convert ranks to numerical values.
+3. Sort the ranks in ascending order.
+4. Check for flush: all suits are the same.
+5. Check for straight: as discussed.
+6. Count the occurrences of each rank. For example, in a full house, one rank appears 3 times, another appears 2 times.
+7. Based on these, determine the hand's type and create the tiebreaker.
+
+Let's think about each hand type and how to represent it:
+
+- High card: just the highest cards in order. So, the tiebreaker is the sorted ranks in descending order.
+- One pair: the pair's rank, then the other cards in descending order.
+- Two pair: the higher pair, then the lower pair, then the kicker.
+- Three of a kind: the triplet's rank, then the other cards in descending order.
+- Straight: the highest card. But for A-2-3-4-5, the highest is 5.
+- Flush: same as high card, but all same suit. So, the tiebreaker is the sorted ranks in descending order.
+- Full house: the triplet's rank, then the pair's rank.
+- Four of a kind: the quadruple's rank, then the kicker.
+- Straight flush: same as straight, the highest card.
+
+Wait, but for straight flush, the tiebreaker is the highest card. So, for example, 6-7-8-9-10 is a straight flush with high 10, which is higher than 2-3-4-5-6.
+
+So, the evaluation function for each hand will return a tuple that can be compared. The tuple starts with the numerical rank, followed by the tiebreaker information.
+
+Let's think about each hand's tuple:
+
+- High card: [0, [r1, r2, r3, r4, r5]] where r1 > r2 > r3 > r4 > r5.
+- One pair: [1, pair_rank, [kickers...]]
+- Two pair: [2, higher_pair_rank, lower_pair_rank, kicker]
+- Three of a kind: [3, triplet_rank, [kickers...]]
+- Straight: [4, highest_rank]
+- Flush: [5, [r1, r2, r3, r4, r5]] sorted descending.
+- Full house: [6, triplet_rank, pair_rank]
+- Four of a kind: [7, quad_rank, kicker]
+- Straight flush: [8, highest_rank]
+
+Wait, but for some hands, the tiebreaker is more than one value. For example, in high card, all five cards are considered in order.
+
+So, the tuple for high card would be [0] followed by the sorted ranks in descending order.
+
+So, for each hand, the evaluation function will return a tuple that can be compared. The higher the tuple, the better the hand.
+
+Now, the next step is to implement this evaluation function in Elixir.
+
+So, in code:
+
+First, for each hand, process each card to extract rank and suit.
+
+In Elixir, each card is a string like "4S" or "AS". So, for each card, the first part is the rank, which can be one or two characters (like "10"). The rest is the suit.
+
+Wait, but in the example given, the hand is ~w(4S 5H 4C 5D 4H), which is a full house. So, the cards are strings like "4S", "5H", etc.
+
+So, for each card, the rank is the part before the last character. For example, "4S" has rank "4", "10C" has rank "10".
+
+So, in Elixir, for a card like "10C", the rank is "10", suit is "C".
+
+So, the helper function to extract rank and suit:
+
+def parse_card(card) do
+  # Split into rank and suit
+  # The suit is the last character
+  suit = String.last(card)
+  rank_str = String.slice(card, 0, String.length(card) - 1)
+  {rank_str, suit}
+end
+
+Then, convert the rank string to a numerical value.
+
+def rank_to_value(rank_str) do
+  case rank_str do
+    "2" -> 2
+    "3" -> 3
+    "4" -> 4
+    "5" -> 5
+    "6" -> 6
+    "7" -> 7
+    "8" -> 8
+    "9" -> 9
+    "10" -> 10
+    "J" -> 11
+    "Q" -> 12
+    "K" -> 13
+    "A" -> 14
+  end
+end
+
+Wait, but in the case of a low straight (A-2-3-4-5), the Ace is treated as 1. So, perhaps during the straight check, we can have a modified list where Aces are treated as 1.
+
+So, for the straight check, after extracting the numerical ranks, we can create a modified list where any Ace (14) is also considered as 1, and then check for a straight.
+
+Wait, but that might complicate things. Alternatively, during the straight check, we can handle the Ace-low case.
+
+So, the steps for checking straight:
+
+1. Extract the numerical ranks, treating A as 14.
+2. Sort them in ascending order.
+3. Check if max - min ==4. If yes, straight.
+4. Else, check if the sorted list is [2,3,4,5,14]. If yes, straight.
+
+So, in code:
+
+def straight?(ranks) do
+  sorted = Enum.sort(ranks)
+  if (List.last(sorted) - List.first(sorted)) == 4 do
+    true
+  else
+    # Check for Ace-low straight
+    sorted == [2,3,4,5,14]
+  end
+end
+
+Wait, but in the case where the sorted ranks are [1,2,3,4,5], which is a straight, the max - min is 4, so it's detected in the first condition.
+
+But in the case of [2,3,4,5,14], the max - min is 12, so it's not detected in the first condition. Then, the second condition checks if it's [2,3,4,5,14], which it is, so it's a straight.
+
+So, that should handle all cases.
+
+Now, for the flush check:
+
+def flush?(suits) do
+  Enum.uniq(suits) |> Enum.count() == 1
+end
+
+So, if all suits are the same, it's a flush.
+
+Next, count the occurrences of each rank. For example, in a full house, one rank appears 3 times, another appears 2 times.
+
+So, in code:
+
+def count_ranks(ranks) do
+  # Count the occurrences of each rank
+  counts = %{}
+  Enum.each(ranks, fn r ->
+    counts = Map.update(counts, r, 1, &(&1 + 1))
+  end)
+  counts
+end
+
+Wait, but in Elixir, the function is Map.update, but perhaps a better way is to use Enum.frequencies.
+
+Yes, in Elixir, Enum.frequencies/1 returns a map where the keys are the elements and the values are their counts.
+
+So, counts = Enum.frequencies(ranks)
+
+Then, the counts can be sorted in descending order of frequency, then by rank.
+
+For example, in a full house, the counts would be something like [3,2], and the ranks would be [r1, r2], where r1 appears 3 times, r2 appears 2 times.
+
+So, for each hand, after extracting the ranks and suits, we can:
+
+- Check for flush and straight.
+- Count the ranks.
+- Determine the hand type.
+
+Now, let's outline the evaluation function.
+
+Function evaluate_hand(hand) returns a tuple representing the hand's strength.
+
+Steps:
+
+1. Parse each card into rank and suit.
+2. Convert ranks to numerical values.
+3. Extract suits.
+4. Check for flush.
+5. Check for straight.
+6. Count the ranks.
+7. Determine the hand type.
+
+So, let's code this step by step.
+
+First, parse each card:
+
+def parse_hand(hand) do
+  Enum.map(hand, fn card ->
+    {rank_str, suit} = parse_card(card)
+    {rank_to_value(rank_str), suit}
+  end)
+end
+
+Wait, but in the code, the function is called for each hand. So, for a hand, we can process each card.
+
+Wait, perhaps the function will process each hand as follows:
+
+def evaluate_hand(hand) do
+  # Parse each card into rank and suit
+  parsed = Enum.map(hand, fn card ->
+    {rank_str, suit} = parse_card(card)
+    {rank_to_value(rank_str), suit}
+  end)
+  # Extract ranks and suits
+  ranks = Enum.map(parsed, fn {r, _} -> r end)
+  suits = Enum.map(parsed, fn {_, s} -> s end)
+  # Check for flush
+  flush = flush?(suits)
+  # Check for straight
+  straight = straight?(ranks)
+  # Count ranks
+  counts = Enum.frequencies(ranks)
+  # Sort the ranks in descending order for tiebreakers
+  sorted_ranks = Enum.sort(ranks, :desc)
+  # Determine the hand type
+  # ... rest of the code
+end
+
+Wait, but in the case of a straight, we might have to adjust the ranks for tiebreakers. For example, in a straight, the highest card is the tiebreaker. But in the case of A-2-3-4-5, the highest card is 5, not Ace.
+
+So, for the straight case, the tiebreaker is the highest card, which is the last element in the sorted_ranks, except when it's a low straight.
+
+Wait, no. Because in the case of a low straight, the ranks are [2,3,4,5,14], but when sorted in descending order, it's [14,5,4,3,2]. But the straight is A-2-3-4-5, so the highest card is 5.
+
+So, perhaps for the straight case, the tiebreaker is the highest card, but in the case of a low straight, it's 5.
+
+So, in the evaluation function, when the hand is a straight, we need to determine the highest card correctly.
+
+Hmm, this complicates things. So, perhaps during the straight check, we can also determine the highest card.
+
+Wait, perhaps the straight check can return the highest card, considering the Ace-low case.
+
+So, in the straight? function, if it's a straight, return the highest card.
+
+Alternatively, perhaps during the evaluation, after determining that it's a straight, we can compute the highest card.
+
+So, in code:
+
+if straight do
+  # Determine the highest card
+  if sorted_ranks == [14,5,4,3,2] do
+    highest = 5
+  else
+    highest = List.first(sorted_ranks)
+  end
+end
+
+Wait, but how to determine if it's a low straight.
+
+Wait, in the straight check, if the sorted_ranks are [2,3,4,5,14], then it's a low straight, and the highest card is 5.
+
+So, perhaps in the evaluation function:
+
+if straight do
+  if sorted_ranks == [2,3,4,5,14] do
+    highest = 5
+  else
+    highest = List.last(sorted_ranks)
+  end
+end
+
+Wait, no. Because sorted_ranks is in ascending order. So, for a normal straight, sorted_ranks is [x, x+1, x+2, x+3, x+4], so the highest is x+4.
+
+But for the low straight, sorted_ranks is [2,3,4,5,14], which is not in order. Wait, no, because in the straight check, we have to sort the ranks in ascending order. So, for the low straight, the sorted_ranks would be [2,3,4,5,14], which is not a straight in the normal way, but is a straight in the Ace-low case.
+
+Wait, no. Because in the straight check, we have:
+
+sorted = Enum.sort(ranks)
+if (List.last(sorted) - List.first(sorted)) ==4, then straight.
+
+Else, check if sorted is [2,3,4,5,14].
+
+So, in the case of a low straight, sorted is [2,3,4,5,14], which is not a straight in the first condition, but is in the second condition.
+
+So, in this case, the highest card is 5.
+
+So, in the evaluation function, when the hand is a straight, we can compute the highest card as follows:
+
+if straight do
+  if sorted_ranks == [2,3,4,5,14] do
+    highest = 5
+  else
+    highest = List.last(sorted_ranks)
+  end
+end
+
+Wait, but sorted_ranks is in ascending order. So, for a normal straight, the highest is the last element. For the low straight, the highest is 5.
+
+So, in code:
+
+if straight do
+  if sorted_ranks == [2,3,4,5,14] do
+    highest = 5
+  else
+    highest = List.last(sorted_ranks)
+  end
+end
+
+But wait, in the case of a normal straight, the sorted_ranks would be in order, like [10, J, Q, K, A], which is [10,11,12,13,14], sorted as [10,11,12,13,14]. So, the highest is 14.
+
+But in the case of a low straight, the sorted_ranks is [2,3,4,5,14], which is not in order, but the straight is detected via the second condition.
+
+So, in this case, the highest is 5.
+
+So, the code above would correctly set highest to 5.
+
+Now, let's proceed to determine the hand type.
+
+Case 1: Straight flush.
+
+If both straight and flush are true.
+
+So, the hand is a straight flush. Its rank is 8.
+
+The tiebreaker is the highest card.
+
+So, the tuple is [8, highest].
+
+Case 2: Four of a kind.
+
+Check if any rank appears 4 times.
+
+So, in the counts, if any value is 4.
+
+So, in code:
+
+if flush and straight do
+  # straight flush
+  [8, highest]
+else
+  if Enum.any?(counts, fn {_k, v} -> v ==4 end) do
+    # four of a kind
+    # find the rank that appears 4 times
+    quad_rank = Enum.find_key(counts, 4)
+    # the kicker is the remaining card
+    kickers = Enum.reject(ranks, &(&1 == quad_rank))
+    # sort kickers in descending order
+    kickers_sorted = Enum.sort(kickers, :desc)
+    [7, quad_rank | kickers_sorted]
+  else
+    # check for full house
+    if Enum.sort(Enum.values(counts)) == [2,3] do
+      # full house
+      # find the triplet and pair ranks
+      triplet_rank = Enum.find_key(counts, 3)
+      pair_rank = Enum.find_key(counts, 2)
+      [6, triplet_rank, pair_rank]
+    else
+      # check for flush
+      if flush do
+        # flush: tiebreaker is the sorted ranks in descending order
+        [5 | sorted_ranks]
+      else
+        # check for straight
+        if straight do
+          # straight: tiebreaker is highest card
+          [4, highest]
+        else
+          # check for three of a kind
+          if Enum.any?(counts, fn {_k, v} -> v ==3 end) do
+            # three of a kind
+            trip_rank = Enum.find_key(counts, 3)
+            # kickers are the other two cards, sorted descending
+            kickers = Enum.reject(ranks, &(&1 == trip_rank)) |> Enum.sort(:desc)
+            [3, trip_rank | kickers]
+          else
+            # check for two pair
+            pairs = Enum.filter(counts, fn {_k, v} -> v ==2 end)
+            if Enum.count(pairs) >=2 do
+              # two pair
+              # get the two highest pair ranks
+              pair_ranks = Enum.sort(Enum.keys(pairs), :desc)
+              # if there are more than two pairs, take the top two
+              pair_ranks = Enum.take(pair_ranks, 2)
+              # the kicker is the remaining card
+              kickers = Enum.reject(ranks, fn r -> Enum.member?(pair_ranks, r) end)
+              # sort kickers descending
+              kickers_sorted = Enum.sort(kickers, :desc)
+              [2 | pair_ranks ++ kickers_sorted]
+            else
+              # check for one pair
+              if Enum.any?(counts, fn {_k, v} -> v ==2 end) do
+                # one pair
+                pair_rank = Enum.find_key(counts, 2)
+                # kickers are the other three cards, sorted descending
+                kickers = Enum.reject(ranks, &(&1 == pair_rank)) |> Enum.sort(:desc)
+                [1, pair_rank | kickers]
+              else
+                # high card
+                [0 | sorted_ranks]
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+Wait, but this is getting complicated. Maybe a better approach is to structure the evaluation in a series of if-else conditions, checking for each hand type in order of their rank.
+
+So, the order of checking should be from highest to lowest hand type.
+
+So, in code:
+
+if flush and straight do
+  # straight flush
+  tiebreaker = [highest]
+  [8 | tiebreaker]
+else
+  if four_of_a_kind? do
+    # four of a kind
+    tiebreaker = [quad_rank, kicker]
+    [7 | tiebreaker]
+  else
+    if full_house? do
+      # full house
+      tiebreaker = [triplet_rank, pair_rank]
+      [6 | tiebreaker]
+    else
+      if flush do
+        # flush
+        tiebreaker = sorted_ranks
+        [5 | tiebreaker]
+      else
+        if straight do
+          # straight
+          tiebreaker = [highest]
+          [4 | tiebreaker]
+        else
+          if three_of_a_kind? do
+            # three of a kind
+            tiebreaker = [trip_rank, kickers...]
+            [3 | tiebreaker]
+          else
+            if two_pair? do
+              # two pair
+              tiebreaker = [pair1, pair2, kicker]
+              [2 | tiebreaker]
+            else
+              if one_pair? do
+                # one pair
+                tiebreaker = [pair_rank, kickers...]
+                [1 | tiebreaker]
+              else
+                # high card
+                tiebreaker = sorted_ranks
+                [0 | tiebreaker]
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+But in code, this would require a lot of helper functions or conditions.
+
+Alternatively, perhaps in the evaluation function, we can structure it as a series of checks in order of hand strength.
+
+So, in code:
+
+def evaluate_hand(hand) do
+  # ... parsing and initial checks ...
+
+  if flush and straight do
+    tiebreaker = [highest]
+    [8 | tiebreaker]
+  else
+    # Check for four of a kind
+    quad_rank = Enum.find_key(counts, 4)
+    if quad_rank do
+      kickers = Enum.reject(ranks, &(&1 == quad_rank)) |> Enum.sort(:desc)
+      [7, quad_rank | kickers]
+    else
+      # Check for full house
+      if Enum.sort(Enum.values(counts)) == [2,3] do
+        triplet_rank = Enum.find_key(counts, 3)
+        pair_rank = Enum.find_key(counts, 2)
+        [6, triplet_rank, pair_rank]
+      else
+        # Check for flush
+        if flush do
+          [5 | sorted_ranks]
+        else
+          # Check for straight
+          if straight do
+            [4, highest]
+          else
+            # Check for three of a kind
+            trip_rank = Enum.find_key(counts, 3)
+            if trip_rank do
+              kickers = Enum.reject(ranks, &(&1 == trip_rank)) |> Enum.sort(:desc)
+              [3, trip_rank | kickers]
+            else
+              # Check for two pair
+              pairs = Enum.filter(counts, fn {_k, v} -> v ==2 end)
+              if Enum.count(pairs) >=2 do
+                pair_ranks = Enum.sort(Enum.keys(pairs), :desc)
+                pair_ranks = Enum.take(pair_ranks, 2)
+                kickers = Enum.reject(ranks, fn r -> Enum.member?(pair_ranks, r) end) |> Enum.sort(:desc)
+                [2 | pair_ranks ++ kickers]
+              else
+                # Check for one pair
+                pair_rank = Enum.find_key(counts, 2)
+                if pair_rank do
+                  kickers = Enum.reject(ranks, &(&1 == pair_rank)) |> Enum.sort(:desc)
+                  [1, pair_rank | kickers]
+                else
+                  # High card
+                  [0 | sorted_ranks]
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+Wait, but in the case of a full house, the counts would have one rank with 3 and another with 2. So, the condition Enum.sort(Enum.values(counts)) == [2,3] would be true.
+
+But in Elixir, Enum.values returns a list, and Enum.sort([3,2]) is [2,3], which matches.
+
+So, that condition should correctly identify a full house.
+
+Now, let's test this logic with some examples.
+
+Example 1: Straight flush.
+
+Hand: [10, J, Q, K, A] all hearts.
+
+ranks: [10,11,12,13,14]
+
+flush: true
+
+straight: true
+
+highest: 14
+
+tiebreaker: [14]
+
+evaluated as [8,14]
+
+Example 2: Four of a kind.
+
+Hand: [4,4,4,4,5]
+
+ranks: [4,4,4,4,5]
+
+counts: {4 =>4, 5=>1}
+
+quad_rank:4
+
+kickers: [5]
+
+tiebreaker: [4,5]
+
+evaluated as [7,4,5]
+
+Example 3: Full house.
+
+Hand: [5,5,5,6,6]
+
+counts: {5=>3,6=>2}
+
+tiebreaker: [5,6]
+
+evaluated as [6,5,6]
+
+Example 4: Flush.
+
+Hand: [2,5,7,10,K] all diamonds.
+
+ranks: [2,5,7,10,13]
+
+flush: true
+
+tiebreaker: [13,10,7,5,2]
+
+evaluated as [5,13,10,7,5,2]
+
+Wait, but the tuple would be [5,13,10,7,5,2], but the initial ranks are [2,5,7,10,13], sorted descending is [13,10,7,5,2].
+
+So, the tiebreaker is [13,10,7,5,2], so the tuple is [5,13,10,7,5,2].
+
+Wait, but in the code, the tiebreaker is [5 | sorted_ranks], which is [5,13,10,7,5,2]. Wait, no, because sorted_ranks is [13,10,7,5,2], so [5 | sorted_ranks] would be [5,13,10,7,5,2], which is incorrect.
+
+Wait, no. Because in the code, for a flush, the tiebreaker is [5 | sorted_ranks], but sorted_ranks is [13,10,7,5,2], so the tuple becomes [5,13,10,7,5,2], which is incorrect because the first element is the rank (5), followed by the tiebreakers.
+
+Wait, no. Because in
+</think>

@@ -1,0 +1,1029 @@
+<think>
+Okay, I need to solve this programming challenge where I have to pick the best hand(s) from a list of poker hands. The user provided a starter code in Java, and I have to implement the Poker class with the given methods. Let's think about how to approach this.
+
+First, I should understand the problem. The task is to determine which poker hands are the best among a list. Each hand is a string, probably representing five cards. I need to evaluate each hand, determine its strength, and then find the hand(s) with the highest strength. If multiple hands have the same highest strength, return all of them.
+
+So, the steps I need to take are:
+
+1. Parse each hand string into individual cards.
+2. For each hand, determine its poker hand rank (like straight flush, four of a kind, etc.).
+3. Compare the ranks of all hands to find the highest one(s).
+4. Return the best hand(s) as a list of strings.
+
+Let me think about how to represent the cards. Each card has a rank and a suit. The rank can be 2-10, J, Q, K, A. The suit is clubs, diamonds, hearts, spades. I'll need to parse each card into these components.
+
+Next, evaluating the hand. Each hand can be classified into one of the poker hand categories, from highest to lowest: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card.
+
+For each hand, I need to determine which category it falls into and then assign a rank that can be compared. For example, a straight flush would have a higher rank than four of a kind.
+
+So, I'll need a method that takes a hand and returns its strength as a value that can be compared. Maybe a tuple where the first element is the hand rank (like 0 for high card, 1 for one pair, up to 8 for straight flush), and the second element is a list of kickers or other tie-breakers.
+
+Wait, but for comparing two hands of the same rank, I need more detailed information. For example, two flushes can be compared by the highest cards in each.
+
+So, perhaps each hand's strength can be represented as a list of integers, where the first integer is the hand rank, and the subsequent integers are the tie-breakers. Then, when comparing two hands, we can compare these lists lexicographically.
+
+For example:
+- A straight flush would have a strength list starting with 8, followed by the highest card of the straight.
+- Four of a kind would start with 7, followed by the rank of the four cards, then the kicker.
+- A flush would start with 5, followed by the ranks of the five cards in descending order.
+
+So, the plan is:
+
+For each hand:
+- Parse the five cards into a list of Card objects, each with rank and suit.
+- Determine the hand's category and compute its strength list.
+
+Once all hands are evaluated, find the maximum strength. Then collect all hands that have this maximum strength.
+
+Now, how to implement this in Java.
+
+First, I'll need a way to represent each card. Maybe a helper class or a simple data structure. Since Java is a bit verbose, perhaps I can create a helper method to parse each card string into a rank and suit.
+
+Wait, the hand is given as a string, like "2H 3H 4H 5H 6H" which is a straight flush. So each card is two characters: the first is the rank, the second is the suit.
+
+So, for each card in the hand string, split by spaces, then for each card, extract the rank and suit.
+
+Parsing the rank: '2' to '9' are straightforward. '10' is a special case because it's two characters. Wait, but in the input, each card is two characters. So '10' would be represented as '10', but that's three characters. Wait, no, perhaps the input is given as five cards, each represented by two characters. So '10' can't be represented that way. Hmm, maybe the input uses 'T' for 10. So the ranks are 2,3,4,5,6,7,8,9,T,J,Q,K,A.
+
+So, for each card string, the first character is the rank, the second is the suit.
+
+So, for example, "2H" is rank '2', suit 'H'.
+
+So, I can parse each card into a rank value (like 2 is 2, T is 10, J is 11, etc.) and a suit.
+
+So, I'll create a helper method to convert the rank character to an integer value. For example:
+
+- '2' → 2
+- '3' →3
+- ...
+- 'T' →10
+- 'J' →11
+- 'Q' →12
+- 'K' →13
+- 'A' →14
+
+Wait, but in poker, Ace can be high or low in straights. For example, A-2-3-4-5 is a straight (5 high), and 10-J-Q-K-A is a straight (ace high). So, I need to handle this.
+
+So, when evaluating straights, I need to check if the sequence is consecutive, considering Ace as either high or low.
+
+Now, for each hand, I need to:
+
+1. Extract the five cards, their ranks, and suits.
+
+2. Check for flush: all suits are the same.
+
+3. Check for straight: five consecutive ranks. Also, handle the special case where Ace is low (A-2-3-4-5).
+
+4. Then, based on these, determine the hand's category.
+
+Let me outline the steps for evaluating a hand:
+
+- Count the occurrences of each rank. For example, in four of a kind, one rank appears four times, another once.
+
+- Check for flush: all suits same.
+
+- Check for straight: five consecutive ranks, or A-2-3-4-5.
+
+Once I have that, I can determine the hand's category.
+
+So, the evaluation process for a hand is as follows:
+
+1. Extract the ranks and suits.
+
+2. Sort the ranks in descending order.
+
+3. Check for flush: all suits same.
+
+4. Check for straight: see if the ranks form a straight.
+
+   - One way is to check if the max - min ==4, and all ranks are unique.
+
+   - Or, handle the special case where the ranks are A,2,3,4,5.
+
+5. Based on these, determine the hand's category.
+
+Let me think about how to implement the straight check.
+
+For example:
+
+Hand: 2,3,4,5,6 → straight.
+
+Hand: 10,J,Q,K,A → straight.
+
+Hand: A,2,3,4,5 → straight.
+
+So, the steps:
+
+- Create a sorted list of ranks.
+
+- Check if the max - min ==4, and all ranks are unique.
+
+- Or, if the sorted ranks are A,2,3,4,5 → which can be considered as 5 high.
+
+So, perhaps, after sorting, if the ranks are [2,3,4,5,14], then we can treat it as a straight by checking if the sequence is A-2-3-4-5.
+
+So, in code:
+
+Sort the ranks in ascending order.
+
+If the ranks are [2,3,4,5,14], then it's a straight (5 high).
+
+So, perhaps, after sorting, if the ranks are [2,3,4,5,14], we can adjust them to [1,2,3,4,5] for the purpose of checking.
+
+Alternatively, when checking for straight, we can have a special case.
+
+So, in code:
+
+List<Integer> ranks = ... sorted in ascending order.
+
+boolean isStraight = false;
+
+if (ranks.get(4) - ranks.get(0) ==4 && all unique) → straight.
+
+else if (ranks is [2,3,4,5,14]) → straight.
+
+So, that's one approach.
+
+Once I have determined if it's a straight and a flush, then it's a straight flush. If it's a straight flush and the highest card is Ace, it's a royal flush, which is just a type of straight flush.
+
+But for ranking purposes, royal flush is just the highest possible straight flush, so it doesn't need a separate category.
+
+So, the categories are:
+
+- Straight flush: 8
+
+- Four of a kind:7
+
+- Full house:6
+
+- Flush:5
+
+- Straight:4
+
+- Three of a kind:3
+
+- Two pair:2
+
+- One pair:1
+
+- High card:0
+
+Wait, but in the ranking, the order is:
+
+1. Straight flush (including royal)
+
+2. Four of a kind
+
+3. Full house
+
+4. Flush
+
+5. Straight
+
+6. Three of a kind
+
+7. Two pair
+
+8. One pair
+
+9. High card.
+
+Wait, no, the correct order is:
+
+1. Straight flush (highest)
+
+2. Four of a kind
+
+3. Full house
+
+4. Flush
+
+5. Straight
+
+6. Three of a kind
+
+7. Two pair
+
+8. One pair
+
+9. High card (lowest)
+
+So, the strength for each category is as follows:
+
+Straight flush → 8
+
+Four of a kind →7
+
+Full house →6
+
+Flush →5
+
+Straight →4
+
+Three of a kind →3
+
+Two pair →2
+
+One pair →1
+
+High card →0
+
+So, for each hand, I need to compute this strength.
+
+Now, for each hand, I can compute a strength list, which is a list of integers that can be used to compare hands.
+
+For example:
+
+- For a straight flush, the strength is [8, highest card].
+
+- For four of a kind, [7, rank of four, kicker].
+
+- For full house, [6, triplet rank, pair rank].
+
+- For flush, [5, followed by the ranks in descending order].
+
+- For straight, [4, highest card].
+
+- For three of a kind, [3, triplet rank, then the other two ranks in descending order].
+
+- For two pair, [2, higher pair rank, lower pair rank, kicker].
+
+- For one pair, [1, pair rank, then the other three ranks in descending order].
+
+- For high card, [0, followed by all five ranks in descending order].
+
+This way, when comparing two hands, their strength lists can be compared lexicographically.
+
+So, the plan is:
+
+For each hand, generate this strength list, then compare them.
+
+So, the first step is to parse each hand into a list of cards, extract their ranks and suits.
+
+Then, for each hand, compute the strength list.
+
+Once all hands are processed, find the maximum strength list, then collect all hands that have this maximum.
+
+Now, let's think about the code structure.
+
+The Poker class is initialized with a list of hands. Each hand is a string, like "2H 3H 4H 5H 6H".
+
+In the constructor, I need to process each hand, evaluate its strength, and store the necessary information.
+
+Wait, but the constructor is called with a list of hands. So, perhaps, in the constructor, I process each hand, compute its strength, and store the strength along with the hand string.
+
+Then, in getBestHands(), I find the maximum strength, and collect all hands that have this strength.
+
+So, the Poker class will have:
+
+- A list of hands (strings).
+
+- For each hand, its strength list.
+
+So, perhaps, in the constructor, I can create a list of Hand objects, each containing the hand string and its strength.
+
+Then, in getBestHands(), I find the maximum strength, and collect all hands that match.
+
+So, the steps in code:
+
+In the constructor:
+
+1. For each hand string in the input list:
+
+   a. Split the string into individual cards.
+
+   b. For each card, extract rank and suit.
+
+   c. Convert ranks to integers.
+
+   d. Sort the ranks in ascending order.
+
+   e. Determine the hand's category and compute the strength list.
+
+   f. Store the hand string and strength.
+
+In getBestHands():
+
+1. Find the maximum strength list among all hands.
+
+2. Collect all hands whose strength list is equal to the maximum.
+
+3. Return these hands as a list of strings.
+
+Now, the challenge is to implement the evaluation of each hand correctly.
+
+Let's think about the helper methods needed.
+
+First, a method to parse a card string into rank and suit.
+
+For example, "2H" → rank '2', suit 'H'.
+
+So, for each card string, the first character is the rank, the second is the suit.
+
+But wait, what about '10'? Because in the input, each card is two characters. So, perhaps, the input uses 'T' for 10. So, each card is two characters, with the first being the rank (2-9, T, J, Q, K, A) and the second the suit (C, D, H, S).
+
+So, the helper method can be:
+
+private int getRank(String card) {
+    char c = card.charAt(0);
+    if (c == 'T') return 10;
+    else if (c == 'J') return 11;
+    else if (c == 'Q') return 12;
+    else if (c == 'K') return 13;
+    else if (c == 'A') return 14;
+    else return Character.getNumericValue(c);
+}
+
+Wait, but for '2', Character.getNumericValue('2') is 2, which is correct.
+
+So, that's a way to get the rank as an integer.
+
+Next, for each hand, extract the five cards, their ranks, and suits.
+
+So, for a hand string like "2H 3H 4H 5H 6H", split into ["2H", "3H", "4H", "5H", "6H"].
+
+Then, for each card, extract rank and suit.
+
+So, for each card in the split array:
+
+String card = "2H";
+int rank = getRank(card);
+char suit = card.charAt(1);
+
+Once I have all five ranks and suits, I can proceed.
+
+Now, the next step is to evaluate the hand.
+
+Let me outline the steps for evaluating a hand:
+
+1. Extract the five ranks and suits.
+
+2. Sort the ranks in ascending order.
+
+3. Check for flush: all suits same.
+
+4. Check for straight: five consecutive ranks, or A-2-3-4-5.
+
+5. Based on these, determine the hand's category.
+
+So, let's think about how to implement each step.
+
+Check for flush:
+
+boolean isFlush = true;
+char firstSuit = suits.get(0);
+for (char s : suits) {
+    if (s != firstSuit) {
+        isFlush = false;
+        break;
+    }
+}
+
+Check for straight:
+
+List<Integer> ranks = ... sorted in ascending order.
+
+boolean isStraight = false;
+
+// Check if the ranks are consecutive
+if (ranks.get(4) - ranks.get(0) ==4) {
+    // Check if all are unique
+    Set<Integer> uniqueRanks = new HashSet<>(ranks);
+    if (uniqueRanks.size() ==5) {
+        isStraight = true;
+    }
+} else if (ranks.equals(Arrays.asList(2,3,4,5,14))) {
+    // A-2-3-4-5 straight
+    isStraight = true;
+}
+
+Wait, but in the sorted list, 2,3,4,5,14 is the case for A-2-3-4-5. So, in this case, it's a straight.
+
+So, if the sorted ranks are [2,3,4,5,14], then it's a straight.
+
+So, in code:
+
+if (ranks.get(0) == 2 && ranks.get(1) ==3 && ranks.get(2)==4 && ranks.get(3)==5 && ranks.get(4)==14) {
+    isStraight = true;
+}
+
+So, combining these conditions.
+
+Once isStraight and isFlush are determined, we can check for straight flush.
+
+If both are true, then it's a straight flush.
+
+Now, after determining isStraight and isFlush, we can proceed to check other categories.
+
+Next, count the occurrences of each rank to determine pairs, three of a kind, etc.
+
+So, create a frequency map:
+
+Map<Integer, Integer> rankCounts = new HashMap<>();
+for (int r : ranks) {
+    rankCounts.put(r, rankCounts.getOrDefault(r, 0) +1);
+}
+
+Then, extract the counts and sort them in descending order.
+
+List<Map.Entry<Integer, Integer>> entries = new ArrayList<>(rankCounts.entrySet());
+entries.sort((a,b) -> b.getValue().compareTo(a.getValue()));
+
+So, for four of a kind, the first entry has count 4, second has count 1.
+
+For full house, first has count 3, second has count 2.
+
+For flush, all counts are 1.
+
+So, based on the counts, we can determine the category.
+
+So, the evaluation steps:
+
+if (isStraight && isFlush) → straight flush.
+
+else if (any count is 4) → four of a kind.
+
+else if (counts are 3 and 2) → full house.
+
+else if (isFlush) → flush.
+
+else if (isStraight) → straight.
+
+else if (counts has a 3) → three of a kind.
+
+else if (counts has two 2s) → two pair.
+
+else if (counts has a 2) → one pair.
+
+else → high card.
+
+So, the order of checking is important. For example, a full house has counts 3 and 2, so it's checked after four of a kind.
+
+Once the category is determined, the strength list is built accordingly.
+
+Now, let's think about building the strength list for each category.
+
+Straight flush:
+
+strength = [8, highest rank]
+
+if it's a straight flush, the highest card is the last in the sorted ranks.
+
+Wait, in the sorted list, the highest is the last element.
+
+So, for example, 2,3,4,5,6 → highest is 6.
+
+For A-2-3-4-5 → highest is 5.
+
+So, in the strength list, it's [8, highest].
+
+Four of a kind:
+
+strength = [7, fourRank, kicker]
+
+fourRank is the rank that appears four times. The kicker is the remaining card.
+
+So, for example, four 8s and a 5 → [7,8,5].
+
+Full house:
+
+strength = [6, tripletRank, pairRank]
+
+e.g., three 5s and two 8s → [6,5,8].
+
+Flush:
+
+strength = [5, followed by all five ranks in descending order]
+
+so, the ranks are sorted in descending order, and added to the strength list.
+
+e.g., ranks [2,3,4,5,6] → [5,6,5,4,3,2].
+
+Wait, no, the strength list starts with 5, then the five ranks in descending order.
+
+So, for a flush, the strength is [5, r1, r2, r3, r4, r5], where r1 >= r2 >= r3 >= r4 >= r5.
+
+Straight:
+
+strength = [4, highest rank]
+
+e.g., 6,5,4,3,2 → highest is 6.
+
+Three of a kind:
+
+strength = [3, tripletRank, then the other two ranks in descending order]
+
+e.g., three 5s, and 8 and 3 → [3,5,8,3].
+
+Wait, no, the other two ranks are the remaining two, sorted in descending order.
+
+So, in the example, the other two are 8 and 3, so the strength is [3,5,8,3].
+
+Wait, but in the case of three of a kind, the other two are kickers. So, the strength list is [3, tripletRank, kicker1, kicker2].
+
+But in the case where the other two are not a pair, they are just the remaining two ranks, sorted in descending order.
+
+Two pair:
+
+strength = [2, higherPairRank, lowerPairRank, kicker]
+
+e.g., two 5s, two 8s, and a 3 → [2,8,5,3].
+
+One pair:
+
+strength = [1, pairRank, followed by the other three ranks in descending order]
+
+e.g., pair of 5s, and 8,3,2 → [1,5,8,3,2].
+
+High card:
+
+strength = [0, followed by all five ranks in descending order]
+
+e.g., ranks 2,3,5,7,9 → [0,9,7,5,3,2].
+
+So, the strength list for each category is built as described.
+
+Now, the next step is to implement this logic in Java.
+
+But wait, in Java, handling the strength as a list of integers is manageable.
+
+So, for each hand, after determining the category, create a list of integers representing the strength.
+
+Once all hands are processed, find the maximum strength list.
+
+To compare two strength lists, we can compare them lexicographically.
+
+In Java, comparing two lists can be done by iterating through each element and comparing them in order.
+
+So, for two lists a and b, compare a.get(0) vs b.get(0). If equal, proceed to a.get(1) vs b.get(1), and so on.
+
+So, the plan is:
+
+- For each hand, compute its strength list.
+
+- Find the maximum strength list.
+
+- Collect all hands whose strength list equals the maximum.
+
+Now, let's think about the code structure.
+
+In the Poker class, the constructor takes a list of hands.
+
+In the constructor, for each hand string, process it into a Hand object that contains the strength list and the original string.
+
+So, perhaps:
+
+public class Poker {
+    private List<Hand> hands;
+
+    public Poker(List<String> handStrings) {
+        this.hands = new ArrayList<>();
+        for (String handStr : handStrings) {
+            Hand hand = new Hand(handStr);
+            this.hands.add(hand);
+        }
+    }
+
+    public List<String> getBestHands() {
+        // find the maximum strength
+        // collect all hands with that strength
+        // return their strings
+    }
+}
+
+But wait, the starter code has the constructor as:
+
+Poker(List<String> hand) { ... }
+
+So, the parameter is a list of hands, each being a string.
+
+So, in the constructor, I process each string into a Hand object.
+
+But perhaps, it's better to have a helper class inside the Poker class to represent each hand's strength.
+
+Alternatively, perhaps, in the constructor, for each hand string, compute its strength and store it along with the string.
+
+So, perhaps, in the Poker class, have a list of objects that contain the hand string and its strength list.
+
+So, in code:
+
+class Poker {
+    private List<HandInfo> handInfos;
+
+    public Poker(List<String> hands) {
+        this.handInfos = new ArrayList<>();
+        for (String hand : hands) {
+            HandInfo info = evaluateHand(hand);
+            this.handInfos.add(info);
+        }
+    }
+
+    private HandInfo evaluateHand(String hand) {
+        // parse the hand into cards, compute strength
+        // return a HandInfo object containing the strength list and the hand string
+    }
+
+    public List<String> getBestHands() {
+        // find the max strength
+        // collect all hands with that strength
+        // return their strings
+    }
+}
+
+But perhaps, it's better to have a helper method to evaluate a single hand.
+
+So, in the constructor, for each hand string, evaluate it and store the strength.
+
+Now, the HandInfo class can be a simple class with two fields: the strength list and the hand string.
+
+But in Java, it's easier to have a list of objects that contain both the strength and the hand string.
+
+Alternatively, perhaps, for each hand, compute the strength list and store it in a list, and keep the original hand strings in another list.
+
+But perhaps, it's better to create a list of objects that hold both the hand string and its strength.
+
+So, perhaps, a helper class:
+
+private static class HandInfo {
+    List<Integer> strength;
+    String hand;
+
+    HandInfo(List<Integer> strength, String hand) {
+        this.strength = strength;
+        this.hand = hand;
+    }
+}
+
+So, in the constructor, for each hand string, create a HandInfo object and add it to the list.
+
+Now, the evaluateHand method needs to process the hand string into a HandInfo.
+
+So, the evaluateHand method:
+
+private HandInfo evaluateHand(String handStr) {
+    // split into cards
+    String[] cards = handStr.split(" ");
+    List<Integer> ranks = new ArrayList<>();
+    List<Character> suits = new ArrayList<>();
+    for (String card : cards) {
+        int rank = getRank(card);
+        char suit = card.charAt(1);
+        ranks.add(rank);
+        suits.add(suit);
+    }
+
+    // sort ranks in ascending order
+    Collections.sort(ranks);
+
+    // check for flush
+    boolean isFlush = true;
+    char firstSuit = suits.get(0);
+    for (char s : suits) {
+        if (s != firstSuit) {
+            isFlush = false;
+            break;
+        }
+    }
+
+    // check for straight
+    boolean isStraight = false;
+    if (ranks.get(4) - ranks.get(0) ==4) {
+        // check if all unique
+        Set<Integer> unique = new HashSet<>(ranks);
+        if (unique.size() ==5) {
+            isStraight = true;
+        }
+    } else if (ranks.equals(Arrays.asList(2,3,4,5,14))) {
+        isStraight = true;
+    }
+
+    // count ranks
+    Map<Integer, Integer> rankCounts = new HashMap<>();
+    for (int r : ranks) {
+        rankCounts.put(r, rankCounts.getOrDefault(r, 0) +1);
+    }
+
+    // create a list of entries sorted by count descending, then rank descending
+    List<Map.Entry<Integer, Integer>> entries = new ArrayList<>(rankCounts.entrySet());
+    entries.sort((a, b) -> {
+        int cmp = Integer.compare(b.getValue(), a.getValue());
+        if (cmp !=0) return cmp;
+        return Integer.compare(b.getKey(), a.getKey());
+    });
+
+    // determine the category
+    List<Integer> strength = new ArrayList<>();
+    if (isStraight && isFlush) {
+        // straight flush
+        strength.add(8);
+        strength.add(ranks.get(4));
+        // but for A-2-3-4-5, ranks.get(4) is 5
+        // so it's correct
+    } else if (entries.get(0).getValue() ==4) {
+        // four of a kind
+        int fourRank = entries.get(0).getKey();
+        int kicker = entries.get(1).getKey();
+        strength.add(7);
+        strength.add(fourRank);
+        strength.add(kicker);
+    } else if (entries.get(0).getValue() ==3 && entries.size() >=2 && entries.get(1).getValue() ==2) {
+        // full house
+        int triplet = entries.get(0).getKey();
+        int pair = entries.get(1).getKey();
+        strength.add(6);
+        strength.add(triplet);
+        strength.add(pair);
+    } else if (isFlush) {
+        // flush: add ranks in descending order
+        strength.add(5);
+        List<Integer> reversedRanks = new ArrayList<>(ranks);
+        Collections.reverse(reversedRanks);
+        strength.addAll(reversedRanks);
+    } else if (isStraight) {
+        // straight
+        strength.add(4);
+        strength.add(ranks.get(4));
+    } else if (entries.get(0).getValue() ==3) {
+        // three of a kind
+        int triplet = entries.get(0).getKey();
+        List<Integer> others = new ArrayList<>();
+        for (int r : ranks) {
+            if (r != triplet) {
+                others.add(r);
+            }
+        }
+        // sort others in descending order
+        Collections.sort(others, Collections.reverseOrder());
+        strength.add(3);
+        strength.add(triplet);
+        strength.addAll(others);
+    } else if (entries.get(0).getValue() ==2 && entries.get(1).getValue() ==2) {
+        // two pair
+        int pair1 = entries.get(0).getKey();
+        int pair2 = entries.get(1).getKey();
+        int kicker = 0;
+        for (int r : ranks) {
+            if (r != pair1 && r != pair2) {
+                kicker = r;
+                break;
+            }
+        }
+        // sort the pairs in descending order
+        if (pair1 < pair2) {
+            int temp = pair1;
+            pair1 = pair2;
+            pair2 = temp;
+        }
+        strength.add(2);
+        strength.add(pair1);
+        strength.add(pair2);
+        strength.add(kicker);
+    } else if (entries.get(0).getValue() ==2) {
+        // one pair
+        int pair = entries.get(0).getKey();
+        List<Integer> others = new ArrayList<>();
+        for (int r : ranks) {
+            if (r != pair) {
+                others.add(r);
+            }
+        }
+        // sort others in descending order
+        Collections.sort(others, Collections.reverseOrder());
+        strength.add(1);
+        strength.add(pair);
+        strength.addAll(others);
+    } else {
+        // high card
+        strength.add(0);
+        List<Integer> reversedRanks = new ArrayList<>(ranks);
+        Collections.reverse(reversedRanks);
+        strength.addAll(reversedRanks);
+    }
+
+    return new HandInfo(strength, handStr);
+}
+
+Wait, but in the case of two pair, the code may not correctly handle the kicker. For example, if the ranks are [2,2,3,3,4], then the two pairs are 3 and 2, and the kicker is 4. So, the strength list would be [2,3,2,4].
+
+But in the code above, when extracting the kicker, it's possible that the loop may not find a correct value. So, perhaps, a better way is to collect all the ranks not in the pairs and sort them.
+
+Alternatively, perhaps, in the two pair case, the kicker is the remaining card.
+
+So, in the two pair case:
+
+List<Integer> kickers = new ArrayList<>();
+for (int r : ranks) {
+    if (r != pair1 && r != pair2) {
+        kickers.add(r);
+    }
+}
+// since it's two pair, there should be exactly one kicker
+if (kickers.size() !=1) {
+    // error, but in a valid hand, this shouldn't happen
+}
+int kicker = kickers.get(0);
+
+So, in code:
+
+List<Integer> kickers = new ArrayList<>();
+for (int r : ranks) {
+    if (r != pair1 && r != pair2) {
+        kickers.add(r);
+    }
+}
+if (kickers.size() !=1) {
+    throw new RuntimeException("Invalid two pair hand");
+}
+int kicker = kickers.get(0);
+
+So, that's a better approach.
+
+Similarly, in the one pair case, the others list should have three elements.
+
+Now, the HandInfo class can be a private static inner class.
+
+So, putting it all together.
+
+Now, the getBestHands() method needs to find the maximum strength list.
+
+So, in the getBestHands() method:
+
+List<HandInfo> handInfos = this.handInfos;
+
+// find the maximum strength
+List<Integer> maxStrength = null;
+for (HandInfo info : handInfos) {
+    if (maxStrength == null) {
+        maxStrength = info.strength;
+    } else {
+        if (isStronger(info.strength, maxStrength)) {
+            maxStrength = info.strength;
+        }
+    }
+}
+
+// collect all hands with maxStrength
+List<String> bestHands = new ArrayList<>();
+for (HandInfo info : handInfos) {
+    if (info.strength.equals(maxStrength)) {
+        bestHands.add(info.hand);
+    }
+}
+
+return bestHands;
+
+But wait, comparing two strength lists requires a custom comparator.
+
+So, the isStronger method compares two strength lists.
+
+Implementing isStronger:
+
+private boolean isStronger(List<Integer> a, List<Integer> b) {
+    for (int i=0; i<Math.min(a.size(), b.size()); i++) {
+        int aVal = a.get(i);
+        int bVal = b.get(i);
+        if (aVal > bVal) {
+            return true;
+        } else if (aVal < bVal) {
+            return false;
+        }
+    }
+    // if all compared elements are equal, the longer list is considered stronger?
+    // No, because all strength lists are of the same length for a given category.
+    // So, perhaps, if all elements are equal up to the minimum length, then they are equal.
+    // So, in that case, return false.
+    return false;
+}
+
+Wait, but in the case where a and b have the same elements up to the shorter length, but a is longer, then a is considered stronger.
+
+But in our strength lists, for example, a flush has 6 elements (5, r1, r2, r3, r4, r5), while a straight has 2 elements (4, r). So, when comparing a flush and a straight, the flush is stronger because 5>4.
+
+So, in the isStronger method, comparing element by element until a difference is found is sufficient.
+
+So, the isStronger method as above should work.
+
+But wait, in the code above, if a and b are of different lengths, but the first elements are the same, then the loop will run up to the minimum length. But in our case, the strength lists for different categories have different lengths. For example, a flush has 6 elements, a straight has 2.
+
+So, when comparing a flush and a straight, the first element is 5 vs 4. So, the flush is stronger.
+
+But when comparing two flushes, their strength lists are of the same length.
+
+So, the isStronger method should correctly compare them.
+
+Now, in the getBestHands() method, the code would be:
+
+List<String> bestHands = new ArrayList<>();
+List<Integer> maxStrength = null;
+
+for (HandInfo info : handInfos) {
+    if (maxStrength == null) {
+        maxStrength = info.strength;
+    } else {
+        if (isStronger(info.strength, maxStrength)) {
+            maxStrength = info.strength;
+        }
+    }
+}
+
+// Now collect all hands with maxStrength
+for (HandInfo info : handInfos) {
+    if (isStrengthEqual(info.strength, maxStrength)) {
+        bestHands.add(info.hand);
+    }
+}
+
+Wait, but comparing lists with equals may not work because the lists may have the same elements but different objects. So, perhaps, a helper method is needed to compare two strength lists for equality.
+
+Alternatively, in the isStronger method, when comparing, if all elements are equal, then the lists are considered equal.
+
+So, perhaps, in the getBestHands() method, instead of using equals, we can use the isStronger method in a way that checks for equality.
+
+Alternatively, perhaps, the isStronger method can return true if a is stronger than b, and false otherwise, including when they are equal.
+
+Wait, but in the code above, the isStronger method returns true only if a is stronger than b. So, to check if a is equal to b, we can check if neither is stronger than the other.
+
+So, in the getBestHands() method, for each hand, check if its strength is equal to the maxStrength.
+
+But how to implement this.
+
+Alternatively, perhaps, during the initial loop to find the maxStrength, we can track the maximum strength and the count of hands that have it.
+
+But perhaps, it's easier to first find the maxStrength, then collect all hands whose strength is equal to maxStrength.
+
+So, the helper method isStrengthEqual(a, b) can be:
+
+private boolean isStrengthEqual(List<Integer> a, List<Integer> b) {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (int i=0; i<a.size(); i++) {
+        if (!a.get(i).equals(b.get(i))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+So, in the getBestHands() method:
+
+for (HandInfo info : handInfos) {
+    if (isStrengthEqual(info.strength, maxStrength)) {
+        bestHands.add(info.hand);
+    }
+}
+
+Now, putting it all together.
+
+But wait, in the code, the HandInfo class is a private static inner class of the Poker class.
+
+So, the code structure would be:
+
+class Poker {
+    private List<HandInfo> handInfos;
+
+    public Poker(List<String> hands) {
+        this.handInfos = new ArrayList<>();
+        for (String hand : hands) {
+            HandInfo info = evaluateHand(hand);
+            this.handInfos.add(info);
+        }
+    }
+
+    private HandInfo evaluateHand(String handStr) {
+        // implementation as above
+    }
+
+    public List<String> getBestHands() {
+        // implementation as above
+    }
+
+    private static class HandInfo {
+        List<Integer> strength;
+        String hand;
+
+        HandInfo(List<Integer> strength, String hand) {
+            this.strength = strength;
+            this.hand = hand;
+        }
+    }
+
+    private boolean isStronger(List<Integer> a, List<Integer> b) {
+        // implementation as above
+    }
+
+    private boolean isStrengthEqual(List<Integer> a, List<Integer> b) {
+        // implementation as above
+    }
+}
+
+But wait, in Java, the inner classes can be static or non-static. Since HandInfo doesn't need to access instance variables of Poker, it can be a static inner class.
+
+So, the code should be correct.
+
+Now, testing this code.
+
+Test case 1:
+
+Hands: "2H 3H 4H 5H 6
+</think>

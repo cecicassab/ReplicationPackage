@@ -1,0 +1,1010 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best hand(s) from a list of poker hands. The user is a software engineer specializing in F#, and they want a functional approach. So, I should think about how to model the poker hands and determine their rankings.
+
+First, I should understand the problem. The task is to evaluate a list of poker hands and determine which one(s) are the best. Each hand is a collection of five cards. The best hand is the one with the highest rank according to poker rules.
+
+So, the steps I need to take are:
+
+1. Represent each card in a way that's easy to work with. Each card has a suit and a value. Suits are clubs, diamonds, hearts, spades. Values are 2 to 14 (Ace is high). So, I can create a type for Suit and another for Value.
+
+2. Create a Card type that combines Suit and Value.
+
+3. For each hand, determine its rank. The possible ranks are, from highest to lowest: Royal Flush, Straight Flush, Four of a Kind, Full House, Flush, Straight, Three of a Kind, Two Pair, One Pair, High Card.
+
+4. For each hand, compute its rank and a way to compare it with other hands. So, each hand can be converted into a tuple that represents its strength. The tuple can have the rank as the first element, followed by the relevant card values that determine the strength within that rank.
+
+5. Once all hands are converted into these tuples, I can compare them to find the maximum. The hands with the maximum tuple are the best.
+
+So, let's think about how to model this in F#.
+
+First, define the types:
+
+- Suit: can be an enum or a discriminated union. Since F# is functional, a DU might be better. So, type Suit = Clubs | Diamonds | Hearts | Spades.
+
+- Value: can be an integer from 2 to 14. So, type Value = int.
+
+- Card: a record with Suit and Value.
+
+Next, for each hand, I need to evaluate its rank. Let's think about the functions needed.
+
+I'll need functions to check for each possible hand:
+
+- IsRoyalFlush: a straight flush from 10 to Ace.
+- IsStraightFlush: five consecutive cards of the same suit.
+- IsFourOfAKind: four cards of the same value.
+- IsFullHouse: three of a kind plus a pair.
+- IsFlush: all five cards same suit, not in sequence.
+- IsStraight: five consecutive values, any suits.
+- IsThreeOfAKind: three cards same value.
+- IsTwoPair: two different pairs.
+- IsOnePair: one pair.
+- Else, high card.
+
+But evaluating all these for each hand could be computationally intensive. So, perhaps a better approach is to compute a score for each hand that can be compared.
+
+An alternative approach is to create a function that, given a hand, returns a tuple that represents its strength. The tuple can be ordered such that higher tuples represent stronger hands.
+
+For example, the tuple could be (rank, [kickers]). The rank is an integer representing the hand's strength, and the kickers are the card values that determine the tie-breaker.
+
+So, for each hand, I'll generate this tuple, and then compare them.
+
+Let's outline the steps for evaluating a hand:
+
+1. Sort the hand's cards by value in descending order. This helps in evaluating straights and other combinations.
+
+2. Check for flush: all cards same suit.
+3. Check for straight: consecutive values. Also, handle the special case where Ace can be low (e.g., A-2-3-4-5 is a straight).
+4. Based on these, determine the hand's rank.
+
+Wait, but how to handle the Ace-low straight? For example, A-2-3-4-5 is a straight, but 10-J-Q-K-A is a royal flush.
+
+So, when checking for a straight, I need to consider both possibilities.
+
+Let me think about the steps for evaluating the hand:
+
+- Count the occurrences of each value. For example, in four of a kind, one value appears four times.
+
+- Check for flush: all suits are the same.
+
+- Check for straight: the values are consecutive. Also, handle the Ace-low case.
+
+So, perhaps the evaluation can proceed as follows:
+
+- Sort the card values in descending order.
+
+- Check for flush: all suits same.
+
+- Check for straight: the max - min is 4, and all consecutive. Or, if the sorted values are [14,5,4,3,2], then it's a straight (A-2-3-4-5).
+
+Wait, no. Because 14-2 is 12, which is more than 4. So, in that case, the max - min is 12, but it's a straight. So, the condition for a straight is either:
+
+- The values are consecutive, i.e., max - min ==4, and all unique.
+
+OR
+
+- The values are A,2,3,4,5 (so sorted as 5,4,3,2,A, but wait, in that case, the sorted order would be [14,5,4,3,2], which is not consecutive. So, perhaps the way to handle this is to check if the hand is [14,5,4,3,2], which is a straight.
+
+So, the steps for checking straight:
+
+- If the sorted values are [14,5,4,3,2], then it's a straight.
+
+- Else, check if the max - min ==4 and all values are unique.
+
+So, in code, for a given list of values, sorted descending:
+
+if (values = [14,5,4,3,2]) then straight.
+
+else, check if max - min ==4 and all values are consecutive.
+
+Wait, but in the case of [10,9,8,7,6], max is 10, min 6, difference is 4. So, it's a straight.
+
+So, the function for straight would be:
+
+let isStraight (values: int list) =
+    if values = [14;5;4;3;2] then true
+    else
+        let sorted = values |> List.sort
+        let consecutive = List.fold (fun acc (i, next) -> acc && (next = i - 1)) true (List.zip sorted (List.tail sorted))
+        consecutive
+
+Wait, but in F#, the List.zip would pair each element with the next, so for [10;9;8;7;6], the zip would be (10,9), (9,8), (8,7), (7,6). Then, checking each pair to see if next is i-1.
+
+Alternatively, perhaps a better way is to compute the differences between consecutive elements and ensure they are all 1.
+
+But for the case where the list is [14,5,4,3,2], the sorted list is [2,3,4,5,14], which when zipped would have (2,3), (3,4), (4,5), (5,14). The last pair is 5 and 14, which is a difference of 9, so the consecutive check would fail. So, the initial condition for [14,5,4,3,2] is necessary.
+
+So, the function isStraight would first check if the sorted list is [2,3,4,5,14], which is the case for A-2-3-4-5. If so, it's a straight.
+
+Else, check if the max - min is 4 and all consecutive.
+
+Wait, but in the case of [14,5,4,3,2], the max is 14, min is 2, difference is 12, which is not 4. So, the first condition is needed.
+
+So, the function would be:
+
+let isStraight (values: int list) =
+    let sorted = values |> List.sort
+    if sorted = [2;3;4;5;14] then true
+    else
+        let max = List.max values
+        let min = List.min values
+        if max - min = 4 then
+            let unique = values |> Set.ofList |> Set.count = 5
+            unique
+        else
+            false
+
+Wait, but in the case of [10,9,8,7,6], the max is 10, min 6, difference 4. So, it's a straight.
+
+But what about [10,10,9,8,7]? Then, the max - min is 3, but since there are duplicates, it's not a straight.
+
+So, the function needs to ensure that all values are unique and consecutive.
+
+So, the function isStraight would be:
+
+Check if the sorted list is [2,3,4,5,14]. If yes, straight.
+
+Else, check if max - min is 4, and all values are unique.
+
+So, in code:
+
+let isStraight (values: int list) =
+    let sorted = values |> List.sort
+    if sorted = [2;3;4;5;14] then true
+    else
+        let max = List.max values
+        let min = List.min values
+        if max - min = 4 then
+            let unique = values |> Set.ofList |> Set.count = 5
+            unique
+        else
+            false
+
+Now, for the flush: all suits are the same.
+
+So, for a hand, check if all cards have the same suit.
+
+So, function isFlush (suits: Suit list) = suits |> List.allEqual.
+
+Once I have isStraight and isFlush, I can determine if it's a straight flush or royal flush.
+
+Royal flush is a straight flush with values 10, J, Q, K, A. So, in terms of values, it's [14,13,12,11,10].
+
+So, if isStraight and isFlush, and the values are [10,11,12,13,14], then it's a royal flush.
+
+Wait, but in the isStraight function, the sorted list for royal flush would be [10,11,12,13,14], which is a straight. So, the isStraight function would return true, and isFlush would return true.
+
+So, in the evaluation, if it's a straight flush, we can check if the highest card is Ace (14) to determine if it's a royal flush.
+
+Alternatively, perhaps the royal flush is just a type of straight flush, but the highest possible. So, in the ranking, royal flush is the highest straight flush.
+
+But for the purpose of ranking, perhaps it's better to treat royal flush as a straight flush with the highest possible cards.
+
+So, perhaps the function to evaluate the hand's rank can return a tuple where the first element is the rank, and the rest are the kickers.
+
+So, for example:
+
+- Royal Flush: (8, 14)
+- Straight Flush: (7, highest card)
+- Four of a Kind: (6, quad value, kicker)
+- Full House: (5, triplet value, pair value)
+- Flush: (4, [high cards in order])
+- Straight: (3, highest card)
+- Three of a Kind: (2, triplet value, [kickers])
+- Two Pair: (1, higher pair, lower pair, kicker)
+- One Pair: (0, pair value, [kickers])
+- High Card: (-1, [all cards in order])
+
+Wait, but the order of the ranks is important. So, the higher the first number, the better the hand.
+
+So, the ranks can be assigned as:
+
+Royal Flush: 8
+Straight Flush:7
+Four of a Kind:6
+Full House:5
+Flush:4
+Straight:3
+Three of a Kind:2
+Two Pair:1
+One Pair:0
+High Card:-1
+
+Wait, but in standard poker rankings, royal flush is the highest, then straight flush, then four of a kind, etc. So, the numbers I've assigned are correct.
+
+So, for each hand, I need to compute this tuple.
+
+So, the plan is:
+
+For each hand:
+
+1. Extract the values and suits.
+
+2. Check for flush (all suits same).
+
+3. Check for straight.
+
+4. If both, then it's a straight flush. If the highest card is Ace, then it's a royal flush.
+
+5. Else, check for four of a kind: any value appears four times.
+
+6. Else, check for full house: three of a kind plus a pair.
+
+7. Else, check for flush.
+
+8. Else, check for straight.
+
+9. Else, check for three of a kind.
+
+10. Else, check for two pair.
+
+11. Else, check for one pair.
+
+12. Else, high card.
+
+But perhaps a better approach is to compute all possible features and then determine the highest rank.
+
+Alternatively, perhaps the evaluation can be done in a series of checks, starting from the highest possible rank and moving down.
+
+So, for a given hand:
+
+- Check if it's a royal flush: is it a straight flush with highest card Ace.
+
+- Else, check if it's a straight flush.
+
+- Else, check for four of a kind.
+
+- And so on.
+
+But perhaps it's more efficient to compute all necessary information first, like counts of each value, whether it's a flush, whether it's a straight, etc., and then determine the rank based on that.
+
+So, let's think about the data we need:
+
+- counts: a map from value to the number of occurrences. For example, in four of a kind, one value has count 4, another has count 1.
+
+- isFlush: boolean.
+
+- isStraight: boolean.
+
+- highCard: the highest card.
+
+So, perhaps the steps are:
+
+1. For the hand, extract the values and suits.
+
+2. Compute counts: a dictionary or list that shows how many times each value appears.
+
+3. Sort the values in descending order.
+
+4. Check for flush: all suits same.
+
+5. Check for straight: as discussed earlier.
+
+6. Based on these, determine the rank.
+
+So, let's outline the code.
+
+First, the types:
+
+type Suit = Clubs | Diamonds | Hearts | Spades
+
+type Value = int
+
+type Card = { Suit: Suit; Value: Value }
+
+Then, a hand is a list of five cards.
+
+Now, for each hand, I need to compute its rank tuple.
+
+So, function evaluateHand : Card list -> (int * 'a) where the tuple represents the rank and the kickers.
+
+Let's think about how to implement this function.
+
+First, extract the values and suits:
+
+let values = hand |> List.map (fun c -> c.Value) |> List.sortDescending
+
+let suits = hand |> List.map (fun c -> c.Suit)
+
+Compute counts:
+
+let counts = values |> List.groupBy id |> List.map (fun (k, vs) -> (k, List.length vs)) |> Map.ofList
+
+Compute isFlush:
+
+let isFlush = suits |> List.allEqual
+
+Compute isStraight:
+
+let isStraight = isStraight values
+
+Then, check for royal flush:
+
+if isStraight && isFlush then
+
+   if List.head values = 14 then
+
+       // royal flush
+
+       return (8, 14)
+
+   else
+
+       // straight flush
+
+       return (7, List.head values)
+
+Else, check for four of a kind:
+
+let fourOfAKind = counts |> Map.tryFindValue 4
+
+if fourOfAKind.IsSome then
+
+   let quadValue = fourOfAKind.Value
+
+   let kicker = values |> List.find (fun v -> v <> quadValue)
+
+   return (6, quadValue, kicker)
+
+Else, check for full house:
+
+let threeOfAKind = counts |> Map.tryFindValue 3
+
+let pair = counts |> Map.tryFindValue 2
+
+if threeOfAKind.IsSome && pair.IsSome then
+
+   return (5, threeOfAKind.Value, pair.Value)
+
+Else, check for flush:
+
+if isFlush then
+
+   // return the high cards in order
+
+   return (4, values)
+
+Else, check for straight:
+
+if isStraight then
+
+   return (3, List.head values)
+
+Else, check for three of a kind:
+
+if threeOfAKind.IsSome then
+
+   let tripValue = threeOfAKind.Value
+
+   let kickers = values |> List.filter (fun v -> v <> tripValue) |> List.sortDescending
+
+   return (2, tripValue, kickers)
+
+Else, check for two pair:
+
+let pairs = counts |> Map.filter (fun _ v -> v = 2) |> Map.toList
+
+if pairs.Length >= 2 then
+
+   let pairValues = pairs |> List.map fst |> List.sortDescending
+
+   let higherPair = pairValues.[0]
+
+   let lowerPair = pairValues.[1]
+
+   let kicker = values |> List.find (fun v -> v <> higherPair && v <> lowerPair)
+
+   return (1, higherPair, lowerPair, kicker)
+
+Else, check for one pair:
+
+if pairs.Length = 1 then
+
+   let pairValue = pairs.[0].Key
+
+   let kickers = values |> List.filter (fun v -> v <> pairValue) |> List.sortDescending
+
+   return (0, pairValue, kickers)
+
+Else, high card:
+
+return (-1, values)
+
+Wait, but in the case of two pair, how do I get the kicker? Because in a two pair, there are two pairs and one kicker. So, in the counts, two values have count 2, and one has count 1.
+
+So, in the code, when pairs.Length >=2, then we have at least two pairs. So, the two highest pairs are taken, and the remaining card is the kicker.
+
+But in the code above, the kicker is found by filtering out the two pair values. But what if there are more than two pairs? Well, in a five-card hand, it's impossible to have more than two pairs (since 2+2+1=5). So, pairs.Length can be 2 or more, but in reality, it's exactly 2.
+
+Wait, no. For example, in a full house, there's a three of a kind and a pair. So, in that case, the counts would have a 3 and a 2. So, the code for full house is checked before two pair.
+
+So, in the two pair case, the code is correct.
+
+Now, the kicker is the remaining card.
+
+But in the code above, the kicker is found by List.find, which could be inefficient. Alternatively, since the values are sorted descending, the kicker is the first value that is not a pair.
+
+Wait, but in the two pair case, the values are sorted, so the first two are the higher pair, then the next two are the lower pair, and the last is the kicker.
+
+Wait, no. For example, in a hand with pairs of 10 and 8, and a kicker of 5, the values would be [10,10,8,8,5]. So, when sorted descending, it's [10,10,8,8,5].
+
+So, the two pair values are 10 and 8. The kicker is 5.
+
+So, in the code, after extracting the two pair values, the kicker is the first value that is not in the pair values.
+
+But in the code, the kicker is found by List.find (fun v -> v <> higherPair && v <> lowerPair). So, in the example, it would find 5.
+
+But in the list, the kicker is the last element. So, perhaps a better way is to take the last element of the values list after removing the two pair values.
+
+Alternatively, perhaps the code is correct.
+
+Now, putting all this together, the evaluateHand function can be written.
+
+Once each hand is evaluated into a tuple, the next step is to find the maximum tuple(s).
+
+So, the function to find the best hands is:
+
+Given a list of hands, evaluate each to get their tuple, then find the maximum tuple, and collect all hands that have this maximum.
+
+So, the function pickBestHands would:
+
+1. For each hand in the input list, compute its tuple.
+
+2. Find the maximum tuple.
+
+3. Collect all hands that have this maximum tuple.
+
+So, in code:
+
+let pickBestHands (hands: Card list list) : Card list list =
+
+    let evaluateHand (hand: Card list) : (int * 'a) =
+
+        // implementation as above
+
+    let evaluated = hands |> List.map (fun h -> (evaluateHand h, h))
+
+    let maxTuple = evaluated |> List.map fst |> List.max
+
+    evaluated
+
+    |> List.filter (fun (t, h) -> t = maxTuple)
+
+    |> List.map snd
+
+But wait, the tuples may have different types for the second element. For example, a royal flush tuple is (8, 14), while a high card is (-1, [values]). So, the tuple's second element is of different types, which would cause a problem in F# because the tuple's elements must have the same type.
+
+Hmm, this is a problem. Because in F#, the tuple's elements must have compatible types. So, the second element in the tuple varies depending on the hand's rank, which would make the tuple have different types for different hands. This would cause a type mismatch error.
+
+So, how to handle this? Because the tuple needs to be comparable, but with varying types, it's not possible.
+
+Alternative approach: represent the entire tuple as a list of integers, where each element represents a part of the rank. For example:
+
+- Royal Flush: [8, 14]
+
+- Straight Flush: [7, high]
+
+- Four of a Kind: [6, quad, kicker]
+
+- Full House: [5, triplet, pair]
+
+- Flush: [4, high1, high2, high3, high4, high5]
+
+- Straight: [3, high]
+
+- Three of a Kind: [2, triplet, kicker1, kicker2]
+
+- Two Pair: [1, high pair, low pair, kicker]
+
+- One Pair: [0, pair, kicker1, kicker2, kicker3]
+
+- High Card: [-1, high1, high2, high3, high4, high5]
+
+This way, all tuples are lists of integers, and can be compared lexicographically.
+
+So, for example, a royal flush would be [8,14], which is higher than a straight flush [7,14], which is higher than a four of a kind [6,13, ...], etc.
+
+This approach allows all hands to be represented as a list of integers, which can be compared directly.
+
+So, the evaluateHand function should return a list of integers representing the rank and kickers.
+
+So, let's adjust the evaluateHand function to return a list of integers.
+
+Let's outline this:
+
+For each hand:
+
+- Royal Flush: [8, 14]
+
+- Straight Flush: [7, high]
+
+- Four of a Kind: [6, quad, kicker]
+
+- Full House: [5, triplet, pair]
+
+- Flush: [4, followed by the five high cards in order]
+
+- Straight: [3, high]
+
+- Three of a Kind: [2, triplet, followed by kickers in order]
+
+- Two Pair: [1, high pair, low pair, kicker]
+
+- One Pair: [0, pair, followed by kickers in order]
+
+- High Card: [-1, followed by all five cards in order]
+
+So, the evaluateHand function will return a list of integers.
+
+Now, the code can be adjusted accordingly.
+
+So, in code:
+
+let evaluateHand (hand: Card list) : int list =
+
+    let values = hand |> List.map (fun c -> c.Value) |> List.sortDescending
+
+    let suits = hand |> List.map (fun c -> c.Suit)
+
+    let isFlush = suits |> List.allEqual
+
+    let isStraight = isStraight values
+
+    let counts = values |> List.groupBy id |> List.map (fun (k, vs) -> (k, List.length vs)) |> Map.ofList
+
+    // Royal Flush
+
+    if isStraight && isFlush then
+
+        if List.head values = 14 then
+
+            [8; 14]
+
+        else
+
+            [7; List.head values]
+
+    else
+
+        // Four of a Kind
+
+        let four = counts |> Map.tryFindValue 4
+
+        if four.IsSome then
+
+            let quad = four.Value
+
+            let kicker = values |> List.find (fun v -> v <> quad)
+
+            [6; quad; kicker]
+
+        else
+
+            // Full House
+
+            let three = counts |> Map.tryFindValue 3
+
+            let pair = counts |> Map.tryFindValue 2
+
+            if three.IsSome && pair.IsSome then
+
+                [5; three.Value; pair.Value]
+
+            else
+
+                // Flush
+
+                if isFlush then
+
+                    [4] @ values
+
+                else
+
+                    // Straight
+
+                    if isStraight then
+
+                        [3; List.head values]
+
+                    else
+
+                        // Three of a Kind
+
+                        if three.IsSome then
+
+                            let trip = three.Value
+
+                            let kickers = values |> List.filter (fun v -> v <> trip) |> List.sortDescending
+
+                            [2; trip] @ kickers
+
+                        else
+
+                            // Two Pair
+
+                            let pairs = counts |> Map.filter (fun _ v -> v = 2) |> Map.toList
+
+                            if pairs.Length >= 2 then
+
+                                let pairValues = pairs |> List.map fst |> List.sortDescending
+
+                                let highPair = pairValues.[0]
+
+                                let lowPair = pairValues.[1]
+
+                                let kicker = values |> List.find (fun v -> v <> highPair && v <> lowPair)
+
+                                [1; highPair; lowPair; kicker]
+
+                            else
+
+                                // One Pair
+
+                                if pairs.Length = 1 then
+
+                                    let pairVal = pairs.[0].Key
+
+                                    let kickers = values |> List.filter (fun v -> v <> pairVal) |> List.sortDescending
+
+                                    [0; pairVal] @ kickers
+
+                                else
+
+                                    // High Card
+
+                                    [-1] @ values
+
+So, this function returns a list of integers representing the hand's strength.
+
+Now, the pickBestHands function can take a list of hands, evaluate each, and find the maximum.
+
+So, the function would be:
+
+let pickBestHands (hands: Card list list) : Card list list =
+
+    let evaluated = hands |> List.map (fun h -> (evaluateHand h, h))
+
+    let maxTuple = evaluated |> List.map fst |> List.max
+
+    evaluated
+
+    |> List.filter (fun (t, h) -> t = maxTuple)
+
+    |> List.map snd
+
+But wait, in F#, comparing lists lexicographically is done with the standard comparison operators. So, [8;14] is greater than [7;14], which is correct.
+
+So, the code should work.
+
+Now, putting it all together.
+
+But wait, the function isStraight needs to be implemented.
+
+Earlier, I thought about the isStraight function. Let's implement it.
+
+The function isStraight takes a list of values and returns a boolean.
+
+So, in code:
+
+let isStraight (values: int list) : bool =
+
+    let sorted = values |> List.sort
+
+    if sorted = [2;3;4;5;14] then true
+
+    else
+
+        let max = List.max values
+
+        let min = List.min values
+
+        if max - min = 4 then
+
+            let unique = values |> Set.ofList |> Set.count = 5
+
+            unique
+
+        else
+
+            false
+
+So, this function returns true if the hand is a straight.
+
+Now, putting all the code together.
+
+But wait, the evaluateHand function is quite long. Perhaps it can be broken down into smaller functions.
+
+But for the purpose of this problem, perhaps it's acceptable.
+
+Now, let's think about test cases.
+
+For example:
+
+Hand 1: [Ace, King, Queen, Jack, 10] of same suit: royal flush.
+
+Hand 2: [9,8,7,6,5] of same suit: straight flush.
+
+Hand 3: four 8s and a 5: four of a kind.
+
+Hand 4: three 7s and two 5s: full house.
+
+Hand 5: all same suit, not straight: flush.
+
+Hand 6: straight but not flush.
+
+Hand 7: three of a kind.
+
+Hand 8: two pair.
+
+Hand 9: one pair.
+
+Hand 10: high card.
+
+So, the code should correctly evaluate each of these.
+
+Now, the code should handle all these cases.
+
+Potential issues:
+
+- The isStraight function correctly handles the Ace-low case.
+
+- The counts are correctly computed.
+
+- The kicker selection is correct.
+
+Another potential issue is when multiple hands have the same tuple. For example, two high card hands with the same high cards but different kickers.
+
+The code should correctly compare the entire tuple.
+
+Now, the code seems solid.
+
+So, putting it all together, the module would have:
+
+- Types: Suit, Value, Card.
+
+- Functions: isStraight, evaluateHand, pickBestHands.
+
+Wait, but in the starter code, the module is called Poker, and the functions are to be implemented.
+
+So, the code would be:
+
+module Poker
+
+type Suit = Clubs | Diamonds | Hearts | Spades
+
+type Value = int
+
+type Card = { Suit: Suit; Value: Value }
+
+let isStraight (values: int list) : bool =
+
+    let sorted = values |> List.sort
+
+    if sorted = [2;3;4;5;14] then true
+
+    else
+
+        let max = List.max values
+
+        let min = List.min values
+
+        if max - min = 4 then
+
+            let unique = values |> Set.ofList |> Set.count = 5
+
+            unique
+
+        else
+
+            false
+
+let evaluateHand (hand: Card list) : int list =
+
+    let values = hand |> List.map (fun c -> c.Value) |> List.sortDescending
+
+    let suits = hand |> List.map (fun c -> c.Suit)
+
+    let isFlush = suits |> List.allEqual
+
+    let isStraight = isStraight values
+
+    let counts = values |> List.groupBy id |> List.map (fun (k, vs) -> (k, List.length vs)) |> Map.ofList
+
+    if isStraight && isFlush then
+
+        if List.head values = 14 then
+
+            [8; 14]
+
+        else
+
+            [7; List.head values]
+
+    else
+
+        let four = counts |> Map.tryFindValue 4
+
+        if four.IsSome then
+
+            let quad = four.Value
+
+            let kicker = values |> List.find (fun v -> v <> quad)
+
+            [6; quad; kicker]
+
+        else
+
+            let three = counts |> Map.tryFindValue 3
+
+            let pair = counts |> Map.tryFindValue 2
+
+            if three.IsSome && pair.IsSome then
+
+                [5; three.Value; pair.Value]
+
+            else
+
+                if isFlush then
+
+                    [4] @ values
+
+                else
+
+                    if isStraight then
+
+                        [3; List.head values]
+
+                    else
+
+                        if three.IsSome then
+
+                            let trip = three.Value
+
+                            let kickers = values |> List.filter (fun v -> v <> trip) |> List.sortDescending
+
+                            [2; trip] @ kickers
+
+                        else
+
+                            let pairs = counts |> Map.filter (fun _ v -> v = 2) |> Map.toList
+
+                            if pairs.Length >= 2 then
+
+                                let pairValues = pairs |> List.map fst |> List.sortDescending
+
+                                let highPair = pairValues.[0]
+
+                                let lowPair = pairValues.[1]
+
+                                let kicker = values |> List.find (fun v -> v <> highPair && v <> lowPair)
+
+                                [1; highPair; lowPair; kicker]
+
+                            else
+
+                                if pairs.Length = 1 then
+
+                                    let pairVal = pairs.[0].Key
+
+                                    let kickers = values |> List.filter (fun v -> v <> pairVal) |> List.sortDescending
+
+                                    [0; pairVal] @ kickers
+
+                                else
+
+                                    [-1] @ values
+
+let pickBestHands (hands: Card list list) : Card list list =
+
+    let evaluated = hands |> List.map (fun h -> (evaluateHand h, h))
+
+    let maxTuple = evaluated |> List.map fst |> List.max
+
+    evaluated
+
+    |> List.filter (fun (t, h) -> t = maxTuple)
+
+    |> List.map snd
+
+Wait, but in the evaluateHand function, the 'counts' variable is built using List.groupBy, which groups the values. But in F#, List.groupBy returns a list of tuples, where each tuple is (key, list of values). So, for example, if the values are [10,10,9,8,7], the groupBy would produce [(10, [10,10]), (9, [9]), (8, [8]), (7, [7])]. Then, the Map.ofList would create a map where the key is the value, and the value is the count.
+
+Wait, no. Because in the code, it's List.map (fun (k, vs) -> (k, List.length vs)), so for each group, it creates a tuple of (k, count). So, for [10,10,9,8,7], the counts map would be {10:2, 9:1, 8:1, 7:1}.
+
+Yes, that's correct.
+
+Another thing to note is that in the evaluateHand function, the 'values' are sorted in descending order. So, when checking for four of a kind, the quad value is the one with count 4, and the kicker is the first value that is not the quad.
+
+But in the case where the quad is not the highest value, like [K, K, K, K, 2], the kicker is 2.
+
+Yes.
+
+Another test case: a full house.
+
+Hand: [7,7,7,5,5]. The counts are {7:3, 5:2}.
+
+So, the evaluateHand function would return [5;7;5].
+
+Another test case: two pair.
+
+Hand: [10,10,5,5,3]. The counts are {10:2,5:2,3:1}.
+
+So, the evaluateHand function would return [1;10;5;3].
+
+Yes.
+
+Now, the pickBestHands function correctly finds the maximum tuple and returns all hands with that tuple.
+
+So, the code should be correct.
+
+</think>
+To solve this problem, we need to determine the best poker hand(s) from a given list of poker hands. Each hand consists of five cards, and the goal is to identify the hand(s) with the highest rank according to standard poker hand rankings.
+
+### Approach
+1. **Define Types**: We start by defining the types for suits, card values, and cards. This helps in clearly representing each component of the problem.
+2. **Evaluate Hands**: For each hand, we evaluate its rank by checking for various poker hand combinations such as straight flush, four of a kind, full house, etc. Each hand is converted into a tuple that represents its strength, allowing for easy comparison.
+3. **Determine the Best Hands**: After evaluating all hands, we find the maximum tuple representing the highest rank. We then collect all hands that have this maximum tuple.
+
+### Solution Code
+```fsharp
+module Poker
+
+type Suit = Clubs | Diamonds | Hearts | Spades
+
+type Value = int
+
+type Card = { Suit: Suit; Value: Value }
+
+let isStraight (values: int list) : bool =
+    let sorted = values |> List.sort
+    if sorted = [2; 3; 4; 5; 14] then
+        true
+    else
+        let max = List.max values
+        let min = List.min values
+        if max - min = 4 then
+            let unique = values |> Set.ofList |> Set.count = 5
+            unique
+        else
+            false
+
+let evaluateHand (hand: Card list) : int list =
+    let values = hand |> List.map (fun c -> c.Value) |> List.sortDescending
+    let suits = hand |> List.map (fun c -> c.Suit)
+    let isFlush = suits |> List.allEqual
+    let isStraight = isStraight values
+    let counts = values |> List.groupBy id |> List.map (fun (k, vs) -> (k, List.length vs)) |> Map.ofList
+
+    if isStraight && isFlush then
+        if List.head values = 14 then
+            [8; 14]
+        else
+            [7; List.head values]
+    else
+        let four = counts |> Map.tryFindValue 4
+        if four.IsSome then
+            let quad = four.Value
+            let kicker = values |> List.find (fun v -> v <> quad)
+            [6; quad; kicker]
+        else
+            let three = counts |> Map.tryFindValue 3
+            let pair = counts |> Map.tryFindValue 2
+            if three.IsSome && pair.IsSome then
+                [5; three.Value; pair.Value]
+            else
+                if isFlush then
+                    [4] @ values
+                else
+                    if isStraight then
+                        [3; List.head values]
+                    else
+                        if three.IsSome then
+                            let trip = three.Value
+                            let kickers = values |> List.filter (fun v -> v <> trip) |> List.sortDescending
+                            [2; trip] @ kickers
+                        else
+                            let pairs = counts |> Map.filter (fun _ v -> v = 2) |> Map.toList
+                            if pairs.Length >= 2 then
+                                let pairValues = pairs |> List.map fst |> List.sortDescending
+                                let highPair = pairValues.[0]
+                                let lowPair = pairValues.[1]
+                                let kicker = values |> List.find (fun v -> v <> highPair && v <> lowPair)
+                                [1; highPair; low

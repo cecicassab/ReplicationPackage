@@ -1,0 +1,401 @@
+<think>
+Okay, I need to solve this knapsack problem in Clojure. Let's see. The problem is about selecting items to maximize the total value without exceeding the knapsack's weight limit. Each item can be taken only once.
+
+Hmm, the standard approach for the 0/1 knapsack problem is dynamic programming. So I should think about how to model that in Clojure.
+
+Let's think about the parameters. The function is called maximum-value, takes maximum-weight and items. Each item has weight and value. So first, I need to process the items into a structure that's easy to work with.
+
+Wait, in Clojure, I can represent each item as a map, like {:weight 5 :value 10}. So I can extract the weights and values into separate vectors for easier processing.
+
+The dynamic programming approach usually uses a table where dp[i][w] represents the maximum value achievable with the first i items and weight w. But since we're dealing with a 0/1 knapsack, each item can be either included or excluded.
+
+So for each item, I have two choices: include it or not. If I include it, I subtract its weight from the current capacity and add its value. If I don't include it, the value remains the same.
+
+But implementing this recursively might not be efficient for larger inputs. So a bottom-up approach is better.
+
+Let me outline the steps:
+
+1. Extract the weights and values from the items. Maybe create two vectors, weights and values, where each index corresponds to an item.
+
+2. Initialize a DP table. The table will have dimensions (number of items + 1) x (max weight + 1). Each cell dp[i][w] will hold the maximum value achievable with the first i items and total weight <= w.
+
+3. The base case is dp[0][w] = 0 for all w, since with zero items, the value is zero.
+
+4. For each item i (from 1 to n), and for each possible weight w (from 0 to max-weight), compute dp[i][w]. The recurrence relation is:
+   - If the current item's weight is greater than w, then we can't include it. So dp[i][w] = dp[i-1][w].
+   - Else, we take the maximum of including the item (dp[i-1][w - weight_i] + value_i) or not including it (dp[i-1][w]).
+
+5. The answer will be in dp[n][max-weight], where n is the number of items.
+
+But wait, in Clojure, how to represent this DP table? Maybe as a 2D array or a vector of vectors.
+
+Alternatively, since each row only depends on the previous row, we can optimize space by using a single array and updating it in reverse order. That's a space optimization.
+
+Let me think about the space optimization. We can use a 1D array where each index represents the maximum value for that weight. For each item, we iterate from the maximum weight down to the item's weight, updating the array.
+
+Yes, that's more efficient. So the steps would be:
+
+- Initialize a dp array of size (max-weight + 1) with all zeros.
+
+- For each item in items:
+   - For w from max-weight down to item's weight:
+      - dp[w] = max(dp[w], dp[w - item.weight] + item.value)
+
+This way, each item is considered once, and we build up the solution iteratively.
+
+So in Clojure, I can represent the dp as a vector. Let's see.
+
+First, I'll extract the weights and values. For each item in items, I'll get the weight and value.
+
+Wait, but in Clojure, the items are passed as a list of maps. So I can map each item to extract the :weight and :value.
+
+So:
+
+(defn maximum-value
+  [maximum-weight items]
+  (let [n (count items)
+        weights (map :weight items)
+        values (map :value items)
+        dp (vec (repeat (inc maximum-weight) 0))]
+    ;; fill dp
+    (doseq [i (range n)
+            w (range maximum-weight (dec (:weight (nth items i))) -1)]
+      (let [current-weight (:weight (nth items i))
+            current-value (:value (nth items i))]
+        (if (<= current-weight w)
+          (set! (nth dp w) (max (nth dp w) (+ (nth dp (- w current-weight)) current-value))))))
+    (last dp)))
+
+Wait, no. Wait, the loop for w should be from maximum-weight down to the current item's weight. So for each item, we loop w from max-weight down to the item's weight, and update dp[w] as the max of its current value or dp[w - weight] + value.
+
+But in the code above, I'm using (range maximum-weight (dec current-weight) -1). Wait, no. Because for each item, the loop should start at maximum-weight and go down to the item's weight, inclusive.
+
+Wait, in Clojure, the range function is (range start end step). So to include the item's weight, the end should be (current-weight - 1), but wait, no. Because if the step is negative, the end is exclusive. So for example, to go from 10 down to 5, including 5, the range should be (range 10 4 -1), which gives 10,9,8,7,6,5.
+
+So for each item, the loop should be from maximum-weight down to the item's weight, inclusive. So the end is (current-weight - 1), because the range is exclusive.
+
+So in the code, for each item, the loop is:
+
+w from maximum-weight down to current-weight.
+
+So in code:
+
+(doseq [i (range n)]
+  (let [current-weight (:weight (nth items i))
+        current-value (:value (nth items i))]
+    (doseq [w (range maximum-weight (dec current-weight) -1)]
+      (if (<= current-weight w)
+        (set! (nth dp w) (max (nth dp w) (+ (nth dp (- w current-weight)) current-value)))))))
+
+Wait, but in the initial code, I have (range maximum-weight (dec current-weight) -1). Let's see: for current-weight 5, the range is from maximum-weight down to 5. So for example, if maximum-weight is 10, then the range is 10,9,8,7,6,5.
+
+Yes, that's correct.
+
+But wait, in the code above, the loop is for each i in 0..n-1, and for each w in that range. So for each item, we process all possible weights in reverse order.
+
+But wait, in the initial code, I have (doseq [i (range n) w (range ...)]), which is a nested loop. But in Clojure, the inner loop is for each w in the range, but the outer loop is for each i. So for each item, we process all the w's.
+
+Wait, but in the code I wrote earlier, the inner loop is (doseq [w ...]), but the way I wrote it, it's inside the i loop. So for each i, we loop through the w's.
+
+Yes, that's correct.
+
+Wait, but in the code I wrote earlier, I have:
+
+(doseq [i (range n)
+        w (range maximum-weight (dec (:weight (nth items i))) -1)]
+
+But that's not correct. Because the inner loop is for each w in the range for each i. So for each i, we loop through the w's.
+
+Wait, but in the code, the inner loop is (doseq [w ...]), which is inside the i loop. So for each i, we process each w in the range.
+
+Yes, that's correct.
+
+Wait, but in the code I wrote earlier, the inner loop is (doseq [w ...]), and inside that, I'm getting the current item's weight and value. But that's inside the i loop, so for each i, it's correct.
+
+Wait, no. Because in the code, for each i, the inner loop is for w, and for each w, I'm getting the current item's weight and value. But that's the same for each w in the inner loop. So perhaps it's better to extract current-weight and current-value outside the inner loop.
+
+So perhaps the code should be:
+
+(doseq [i (range n)]
+  (let [current-weight (:weight (nth items i))
+        current-value (:value (nth items i))]
+    (doseq [w (range maximum-weight (dec current-weight) -1)]
+      (if (<= current-weight w)
+        (set! (nth dp w) (max (nth dp w) (+ (nth dp (- w current-weight)) current-value)))))))
+
+Yes, that's better. Because for each item i, we get its weight and value once, then loop through the w's.
+
+So that's the plan.
+
+Now, let's test this logic with the sample input.
+
+Sample Input:
+Items: [
+  { "weight": 5, "value": 10 },
+  { "weight": 4, "value": 40 },
+  { "weight": 6, "value": 30 },
+  { "weight": 4, "value": 50 }
+]
+Maximum weight: 10.
+
+So the items are:
+
+Item 0: weight 5, value 10
+Item 1: weight 4, value 40
+Item 2: weight 6, value 30
+Item 3: weight 4, value 50
+
+The maximum value is 90, achieved by taking items 1 and 3 (40 +50=90, weight 4+4=8 <=10).
+
+Let's see how the DP array evolves.
+
+Initialize dp as [0,0,0,0,0,0,0,0,0,0,0] (indices 0 to 10).
+
+Processing item 0 (weight 5, value 10):
+
+For w from 10 down to 5:
+
+For w=10: dp[10] = max(dp[10], dp[5] +10). dp[5] is 0, so dp[10] becomes 10.
+
+w=9: dp[9] = max(0, dp[4] +10) → 10.
+
+w=8: dp[8] = 10.
+
+w=7: 10.
+
+w=6: 10.
+
+w=5: 10.
+
+So after item 0, dp[5] is 10, and higher weights up to 10 are 10.
+
+Next, item 1: weight 4, value 40.
+
+Loop w from 10 down to 4.
+
+For each w:
+
+w=10: current dp[10] is 10. Can we take item 1? Yes, 4 <=10.
+
+So dp[10] = max(10, dp[6] +40). dp[6] is 10, so 10+40=50. So dp[10] becomes 50.
+
+w=9: dp[9] is 10. dp[5] is 10 → 10+40=50. So dp[9] becomes 50.
+
+w=8: dp[8] is 10. dp[4] is 0 → 0+40=40. So dp[8] becomes 40.
+
+w=7: dp[7] is 10. dp[3] is 0 → 40. So dp[7] becomes 40.
+
+w=6: dp[6] is 10. dp[2] is 0 → 40. So dp[6] becomes 40.
+
+w=5: dp[5] is 10. dp[1] is 0 → 40. So dp[5] becomes 40.
+
+w=4: dp[4] is 0. dp[0] is 0 → 40. So dp[4] becomes 40.
+
+So after item 1, the dp array is:
+
+index: 0 1 2 3 4 5 6 7 8 9 10
+
+values:0 0 0 0 40 40 40 40 40 50 50
+
+Next, item 2: weight 6, value 30.
+
+Loop w from 10 down to 6.
+
+w=10: current dp[10] is 50. Can we take item 2? 6<=10.
+
+So dp[10] = max(50, dp[4] +30). dp[4] is 40 → 70. So 70 is larger than 50. So dp[10] becomes 70.
+
+w=9: dp[9] is 50. dp[3] is 0 → 30. So 50 is larger, no change.
+
+w=8: dp[8] is 40. dp[2] is 0 → 30. So 40 is larger.
+
+w=7: dp[7] is 40. dp[1] is 0 → 30. No change.
+
+w=6: dp[6] is 40. dp[0] is 0 → 30. No change.
+
+So after item 2, dp[10] is 70, others remain as before.
+
+Next, item 3: weight 4, value 50.
+
+Loop w from 10 down to 4.
+
+w=10: current dp[10] is 70. Can we take item 3? 4<=10.
+
+dp[10] = max(70, dp[6] +50). dp[6] is 40 → 90. So 90 is larger. So dp[10] becomes 90.
+
+w=9: dp[9] is 50. dp[5] is 40 → 40+50=90. So dp[9] becomes 90.
+
+w=8: dp[8] is 40. dp[4] is 40 → 40+50=90. So dp[8] becomes 90.
+
+w=7: dp[7] is 40. dp[3] is 0 → 50. So 50 is larger than 40. So dp[7] becomes 50.
+
+w=6: dp[6] is 40. dp[2] is 0 → 50. So dp[6] becomes 50.
+
+w=5: dp[5] is 40. dp[1] is 0 → 50. So dp[5] becomes 50.
+
+w=4: dp[4] is 40. dp[0] is 0 → 50. So dp[4] becomes 50.
+
+So after processing all items, the dp array is:
+
+index: 0 1 2 3 4 5 6 7 8 9 10
+
+values:0 0 0 0 50 50 50 50 90 90 90.
+
+Wait, no. Let me recheck:
+
+After item 3, for w=10, dp[10] is 90.
+
+w=9: dp[9] is 90.
+
+w=8: dp[8] is 90.
+
+w=7: dp[7] is 50.
+
+w=6: dp[6] is 50.
+
+w=5: dp[5] is 50.
+
+w=4: dp[4] is 50.
+
+So the maximum value is dp[10] =90, which matches the sample.
+
+So the code seems to handle this correctly.
+
+Now, what about edge cases?
+
+Case 1: maximum-weight is 0. Then, no items can be taken. So return 0.
+
+Case 2: items have weight larger than maximum-weight. They can't be taken.
+
+Case 3: All items have weight less than maximum-weight. We take the ones with highest value per weight.
+
+Another test case: items with same weight but higher value.
+
+But the code should handle all these.
+
+Now, let's think about the code.
+
+In the code, the initial dp is a vector of (inc maximum-weight) zeros.
+
+Then, for each item, we loop w from maximum-weight down to the item's weight.
+
+Wait, but what if the item's weight is larger than maximum-weight? Then, the range would be from maximum-weight down to a higher number, which is invalid. So the inner loop would not run, and the item is skipped, which is correct.
+
+So in code, for each item, if its weight is larger than maximum-weight, it's not considered.
+
+So the code should handle that.
+
+Another thing: in Clojure, the nth function is 0-based, which is correct since items are 0-based.
+
+Wait, in the code, (nth items i) gives the i-th item, which is correct.
+
+So the code seems solid.
+
+But wait, in the code, the initial code I wrote earlier had a nested doseq, but perhaps I made a mistake in the way I wrote the loops.
+
+Wait, in the code I wrote earlier, the doseq is [i (range n) w ...], which would loop i from 0 to n-1, and for each i, loop w from maximum-weight down to current-weight.
+
+But in the code, the current-weight is (nth items i)'s weight. So for each i, the inner loop is for w in the correct range.
+
+Yes.
+
+But in the code, the inner loop is written as (doseq [w (range maximum-weight (dec current-weight) -1)]). So for each i, the inner loop runs for w from maximum-weight down to current-weight.
+
+Wait, but in the code, the current-weight is (nth items i)'s weight. So for each i, the inner loop is for w from maximum-weight down to current-weight.
+
+Yes.
+
+So the code should be correct.
+
+Wait, but in the code, the initial code I wrote earlier had:
+
+(doseq [i (range n)
+        w (range maximum-weight (dec (:weight (nth items i))) -1)]
+  (let [current-weight (:weight (nth items i))
+        current-value (:value (nth items i))]
+    (if (<= current-weight w)
+      (set! (nth dp w) (max (nth dp w) (+ (nth dp (- w current-weight)) current-value))))))
+
+But wait, in this code, for each i and w, it's getting the current item's weight and value. But that's redundant because for each i, the current item is fixed. So it's better to extract current-weight and current-value outside the inner loop.
+
+So the code should be restructured as:
+
+(doseq [i (range n)]
+  (let [current-weight (:weight (nth items i))
+        current-value (:value (nth items i))]
+    (doseq [w (range maximum-weight (dec current-weight) -1)]
+      (if (<= current-weight w)
+        (set! (nth dp w) (max (nth dp w) (+ (nth dp (- w current-weight)) current-value)))))))
+
+Yes, that's more efficient.
+
+So putting it all together, the function would be:
+
+(defn maximum-value
+  [maximum-weight items]
+  (let [n (count items)
+        dp (vec (repeat (inc maximum-weight) 0))]
+    (doseq [i (range n)]
+      (let [current-weight (:weight (nth items i))
+            current-value (:value (nth items i))]
+        (doseq [w (range maximum-weight (dec current-weight) -1)]
+          (if (<= current-weight w)
+            (set! (nth dp w) (max (nth dp w) (+ (nth dp (- w current-weight)) current-value)))))))
+    (last dp)))
+
+Wait, but in the code, the initial dp is a vector of (inc maximum-weight) zeros. So for maximum-weight 10, it's 11 elements, indices 0-10.
+
+Yes.
+
+Testing this code with the sample input should return 90.
+
+Another test case: maximum-weight is 0. Then, the function returns 0.
+
+Another test case: items have weight 3 and 4, max weight 3. So only the first item can be taken.
+
+So the code should correctly handle these.
+
+I think this should work.
+
+</think>
+To solve this problem, we need to determine the maximum value of items that can be packed into a knapsack without exceeding its weight limit. This is a classic 0/1 knapsack problem, where each item can either be included or excluded from the knapsack.
+
+### Approach
+The approach to solve this problem efficiently is to use dynamic programming. The idea is to build a solution iteratively by considering each item and determining the maximum value that can be achieved for each possible weight capacity up to the given limit.
+
+1. **Dynamic Programming Table**: We use a 1D array `dp` where `dp[w]` represents the maximum value achievable with a weight capacity of `w`. This array is updated iteratively for each item.
+
+2. **Iterative Update**: For each item, we update the `dp` array from the maximum weight capacity down to the item's weight. This ensures that each item is only considered once per weight capacity, maintaining the 0/1 knapsack constraint.
+
+3. **Initialization**: The `dp` array is initialized with zeros, representing that with zero weight capacity, the value is zero.
+
+4. **Update Rule**: For each item, if the item's weight is less than or equal to the current weight capacity, we update the `dp` array to reflect the maximum value achievable by either including or excluding the item.
+
+### Solution Code
+```clojure
+(ns knapsack)
+
+(defn maximum-value
+  "Calculates the maximum value that can be packed."
+  [maximum-weight items]
+  (let [n (count items)
+        dp (vec (repeat (inc maximum-weight) 0))]
+    (doseq [i (range n)]
+      (let [current-weight (:weight (nth items i))
+            current-value (:value (nth items i))]
+        (doseq [w (range maximum-weight (dec current-weight) -1)]
+          (if (<= current-weight w)
+            (set! (nth dp w) (max (nth dp w) (+ (nth dp (- w current-weight)) current-value)))))))
+    (last dp)))
+```
+
+### Explanation
+1. **Initialization**: The `dp` array is initialized to have a length of `maximum-weight + 1`, filled with zeros. This array will store the maximum value for each weight capacity from 0 to `maximum-weight`.
+
+2. **Processing Each Item**: For each item, we extract its weight and value. We then iterate over the weight capacities from `maximum-weight` down to the item's weight. This reverse iteration ensures that each item is only considered once per weight capacity.
+
+3. **Updating the DP Array**: For each weight capacity `w`, if the item's weight is less than or equal to `w`, we update `dp[w]` to be the maximum of its current value or the value achieved by including the item (i.e., `dp[w - current-weight] + current-value`).
+
+4. **Result**: The maximum value achievable with the given weight capacity is found in `dp[maximum-weight]`, which is returned as the result.
+
+This approach efficiently solves the 0/1 knapsack problem using dynamic programming with a time complexity of O(n * W), where `n` is the number of items and `W` is the maximum weight capacity.

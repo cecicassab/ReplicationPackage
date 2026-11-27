@@ -1,0 +1,707 @@
+<think>
+Okay, I need to solve this problem where I have to write a Clojure function called resistor-label that takes a list of three colors and returns a string representing the resistor's value with the appropriate metric prefix. Hmm, let's think about how to approach this.
+
+First, I remember that each color corresponds to a digit. So I need a way to map the color strings to their respective values. Maybe I can create a hash map or a function that does this mapping. Like, for example, "black" is 0, "brown" is 1, and so on.
+
+So the first two colors form the main value. For instance, if the colors are orange, orange, black, the main value is 33. Then the third color tells how many zeros to add. So in this case, black is 0, so no zeros, making it 33 ohms.
+
+Wait, but when the third color is, say, red (2), we add two zeros, making it 3300 ohms. But for larger values, we need to use metric prefixes like kilo, mega, etc. So I need to determine when to switch from ohms to kiloohms, megaohms, etc.
+
+Let me think about the metric prefixes. The standard ones are kilo (k) for 10^3, mega (M) for 10^6, giga (G) for 10^9, and so on. So I need to find the appropriate prefix based on the total ohm value.
+
+So the steps I need to follow are:
+
+1. Convert each of the first two colors into their respective digits to form the main value.
+2. Convert the third color into the number of zeros to add.
+3. Calculate the total ohms by appending those zeros to the main value.
+4. Determine the appropriate metric prefix for the total ohms.
+5. Format the output string with the value and the prefix.
+
+Let's break it down step by step.
+
+First, mapping colors to digits. I can create a map like this:
+
+{
+  "black" 0,
+  "brown" 1,
+  "red" 2,
+  "orange" 3,
+  "yellow" 4,
+  "green" 5,
+  "blue" 6,
+  "violet" 7,
+  "grey" 8,
+  "white" 9
+}
+
+So I'll write a function or a map that does this. Maybe a hash map is the easiest.
+
+Next, for the first two colors, I take their values and concatenate them as a number. For example, "orange" and "orange" give 3 and 3, making 33.
+
+Then, the third color gives the number of zeros. So if it's "black", that's 0 zeros, so 33 * 10^0 = 33 ohms. If it's "red", 2 zeros, so 33 * 100 = 3300 ohms.
+
+Wait, but 3300 ohms is 3.3 kiloohms. So I need to represent it as 3.3 kΩ, but the problem says to use the metric prefix. So for 3300, it's 3.3 kΩ, but according to the examples, when the third color is orange (3 zeros), it's 33000 ohms, which is 33 kiloohms. So the output is "33 kiloohms".
+
+Wait, no. Wait, the example says orange-orange-orange is 33 and 3 zeros, which is 33000 ohms. So 33000 ohms is 33 kiloohms because 1 kilo is 1000. So 33000 is 33 * 1000, so 33 kiloohms.
+
+So the approach is: calculate the total ohms, then find the largest metric prefix where the value is at least 1, but not exceeding the next higher prefix.
+
+Wait, but how to represent this in code. Let's think about the metric prefixes and their corresponding exponents:
+
+- kilo (k) is 10^3
+- mega (M) is 10^6
+- giga (G) is 10^9
+- tera (T) is 10^12
+- peta (P) is 10^15
+- etc.
+
+But for resistors, I think the common prefixes are up to maybe mega or giga. But the problem doesn't specify, so I'll have to handle all possible cases.
+
+So the plan is:
+
+1. Create a map for color to digit.
+2. Extract the first two colors, get their digits, form the main value.
+3. Get the third color's digit, which is the number of zeros.
+4. Calculate the total ohms: main_value * (10^zeros)
+5. Then, determine the metric prefix based on the total ohms.
+
+Wait, but 10^zeros is the same as multiplying by 10^zeros. So for example, main_value is 33, zeros is 3: 33 * 10^3 = 33000 ohms.
+
+But how to represent this in code. Let's see.
+
+So, for the first two colors, I can get their digits, then combine them as a two-digit number. For example, "orange" is 3, so first two colors are 3 and 3, making 33.
+
+Then, the third color is, say, "red" (2), so 33 * 10^2 = 3300 ohms.
+
+Wait, no: 33 * 10^2 is 3300, but 33 * 10^3 is 33000. So the third color's digit is the exponent.
+
+So the formula is: total_ohms = (digit1 * 10 + digit2) * (10^digit3)
+
+Yes, that's correct.
+
+So, for the first two digits, it's (digit1 * 10 + digit2), then multiplied by 10^digit3.
+
+So, the next step is to compute this total_ohms.
+
+Once I have total_ohms, I need to find the appropriate metric prefix.
+
+So, the metric prefixes and their thresholds are:
+
+- kilo (k) is 10^3 (1000)
+- mega (M) is 10^6 (1,000,000)
+- giga (G) is 10^9 (1,000,000,000)
+- tera (T) is 10^12
+- peta (P) is 10^15
+- exa (E) is 10^18
+- etc.
+
+But for resistors, the values are usually in the range of ohms, kiloohms, megaohms, maybe gigaohms.
+
+So, the approach is to find the largest exponent where the total_ohms is >= 10^exponent, and then divide by that to get the value in the appropriate unit.
+
+Wait, but we need to represent the value in the largest possible unit without going below 1. For example, 3300 ohms is 3.3 kiloohms. But 33000 is 33 kiloohms. So, the way to do this is to find the highest exponent where the total_ohms is >= 10^exponent, but not higher than the next exponent.
+
+Wait, perhaps a better way is to find the largest exponent such that total_ohms >= 10^exponent, but then see if the next higher exponent is also applicable.
+
+Wait, perhaps a better approach is to have a list of the metric prefixes in order, along with their exponents, and then iterate through them to find the largest one that is less than or equal to the total_ohms.
+
+Wait, but the metric prefixes are in steps of 3 exponents. So kilo is 3, mega is 6, giga is 9, etc.
+
+So, perhaps I can create a list of the prefixes and their exponents, ordered from largest to smallest. Then, for each prefix, check if the total_ohms is >= 10^exponent. If it is, then divide by 10^exponent and use that prefix.
+
+Wait, but for example, 3300 ohms is 3.3 kiloohms. So 3300 is >= 1000 (10^3), so we use kilo.
+
+But 33000 is 33 * 10^3, which is 33 kiloohms.
+
+Wait, but 33000 is 33 * 10^3, which is 33 kiloohms. So the value is 33, and the prefix is kilo.
+
+So, the steps are:
+
+- For each possible prefix (starting from the largest), check if total_ohms >= 10^exponent.
+- Once found, divide the total_ohms by 10^exponent to get the value in that unit.
+- Then, format the string with the value and the prefix.
+
+But wait, what about when the total_ohms is exactly on a boundary? Like 1000 ohms is 1 kiloohm.
+
+So, the plan is:
+
+1. Create a list of metric prefixes with their exponents, ordered from largest to smallest. For example:
+
+[
+  {:prefix "tera", :exponent 12},
+  {:prefix "giga", :exponent 9},
+  {:prefix "mega", :exponent 6},
+  {:prefix "kilo", :exponent 3},
+  {:prefix "", :exponent 0}
+]
+
+Wait, but the empty string is for ohms. So, the list should include all possible prefixes, including the empty one for ohms.
+
+So, the list would be:
+
+[
+  {:prefix "tera", :exponent 12},
+  {:prefix "giga", :exponent 9},
+  {:prefix "mega", :exponent 6},
+  {:prefix "kilo", :exponent 3},
+  {:prefix "", :exponent 0}
+]
+
+Wait, but perhaps I should include all possible prefixes, but in the problem statement, the examples only go up to kilo. So perhaps I should include up to at least kilo, but maybe more.
+
+But for the problem, I think it's better to handle all possible cases, so I'll include up to exa, but perhaps it's not necessary. But for now, let's proceed.
+
+So, for each prefix in the list, starting from the largest, check if the total_ohms is >= 10^exponent. If yes, then divide the total_ohms by 10^exponent to get the value in that unit.
+
+But wait, for example, 3300 ohms is 3.3 kiloohms. So, when the total_ohms is 3300, we check against kilo (10^3=1000). 3300 >= 1000, so we use kilo. 3300 / 1000 = 3.3, so the value is 3.3 kiloohms.
+
+But in the example given, when the third color is orange (3 zeros), the total is 33000 ohms, which is 33 kiloohms. So 33000 / 1000 = 33, so the value is 33 kiloohms.
+
+So, the code needs to find the largest exponent where 10^exponent <= total_ohms, and then use that.
+
+Wait, but what if the total_ohms is 1234 ohms? Then, 1234 >= 1000, so it's 1.234 kiloohms. But the problem expects to represent it as "1.23 kiloohms"? Or perhaps it's better to represent it as an integer if possible.
+
+Wait, looking at the examples:
+
+In the first example, orange-orange-black is 33 ohms, which is 33, so the output is "33 ohms".
+
+In the second example, orange-orange-red is 3300 ohms, which is 3.3 kiloohms. But the output is "3300 ohms"? Wait no, the example says it's 3300 ohms, but the output is "3300 ohms". Wait, no, the example says:
+
+Wait, the problem says:
+
+For example:
+
+- orange-orange-black would be 33 and no zeros, which becomes 33 ohms.
+
+- orange-orange-red would be 33 and 2 zeros, which becomes 3300 ohms.
+
+- orange-orange-orange would be 33 and 3 zeros, which becomes 33000 ohms.
+
+But then, the output is supposed to use the metric prefix when applicable. So for 33000 ohms, it's 33 kiloohms.
+
+Wait, but in the example, the output is "33 kiloohms".
+
+So, the function needs to represent the value in the largest possible metric unit, but only when the value is >= 1000.
+
+Wait, but 3300 is 3.3 kiloohms, which is more than 1000, so it should be represented as 3.3 kiloohms.
+
+But in the problem statement, the example for orange-orange-red is 3300 ohms, which is 3.3 kiloohms, but the output is "3300 ohms". Wait, no, the problem says that the output should use the metric prefix when applicable. So perhaps I'm misunderstanding.
+
+Wait, looking back at the problem statement:
+
+The example says:
+
+orange-orange-orange would be 33 and 3 zeros, which becomes 33000 ohms. The output is "33 kiloohms".
+
+Wait, but 33000 is 33 * 1000, which is 33 kiloohms. So the output is "33 kiloohms".
+
+So the function should represent the value in the largest possible metric unit, but only when the value is >= 1000.
+
+Wait, but what about 3300 ohms? That's 3.3 kiloohms. So the output should be "3.3 kiloohms".
+
+But in the problem statement, the example for orange-orange-red is 3300 ohms, which is 3.3 kiloohms. So the output should be "3.3 kiloohms".
+
+Wait, but the problem says that the output should be in the form "... ohms" or with the metric prefix. So the function needs to determine whether to use the metric prefix or not.
+
+So, the steps are:
+
+1. Calculate the total_ohms as (digit1 * 10 + digit2) * 10^digit3.
+
+2. Then, determine the appropriate metric prefix:
+
+   a. If total_ohms >= 1e3 (1000), check if it's >= 1e6, etc., and find the largest possible prefix.
+
+   b. For each possible prefix, starting from the largest, check if total_ohms >= 10^exponent. If yes, then divide by 10^exponent to get the value in that unit.
+
+   c. Once the value is found, format it as a string with the appropriate prefix.
+
+3. If the value is an integer (like 33000 / 1000 = 33), then the output is "33 kiloohms".
+
+   If it's not an integer (like 3300 / 1000 = 3.3), then the output is "3.3 kiloohms".
+
+But wait, how to represent this in code. Because in Clojure, when you divide integers, you get a float if it's not a whole number.
+
+So, for example, 3300 / 1000 is 3.3, which is a float.
+
+So, the plan is:
+
+- For each prefix in the list (from largest to smallest), check if total_ohms >= 10^exponent.
+
+- Once found, compute value = total_ohms / (10^exponent).
+
+- Then, check if value is an integer. If yes, represent it as an integer. Otherwise, represent it as a float.
+
+But wait, how to represent it in the output string. For example, 33000 is 33 kiloohms, which is an integer. So the output is "33 kiloohms".
+
+But 3300 is 3.3 kiloohms, so the output is "3.3 kiloohms".
+
+So, in code, I can check if the value is an integer. If it is, then format as an integer, else as a float.
+
+But wait, in Clojure, how to check if a number is an integer. For example, 33.0 is an integer, but 3.3 is not.
+
+So, perhaps I can check if the value is equal to its integer cast.
+
+Alternatively, I can use the mod function to see if the value is a whole number.
+
+But perhaps a better approach is to represent the value as a string, and if the decimal part is zero, then represent it as an integer, else as a float.
+
+But this can get a bit tricky.
+
+Alternatively, perhaps the problem expects to always represent the value as an integer when possible, and as a float otherwise.
+
+So, for example:
+
+- 33000 ohms is 33 kiloohms → output "33 kiloohms".
+
+- 3300 ohms is 3.3 kiloohms → output "3.3 kiloohms".
+
+- 1234 ohms is 1.234 kiloohms → output "1.234 kiloohms".
+
+But wait, the problem's examples don't cover this. So perhaps the function should represent the value in the largest possible unit, and if the value is an integer, then represent it as such, else as a float.
+
+So, the code steps:
+
+1. Create a color to digit map.
+
+2. Extract the first two colors, get their digits, form the main value.
+
+3. Extract the third color, get the number of zeros.
+
+4. Compute total_ohms = main_value * (10^zeros).
+
+5. Determine the metric prefix:
+
+   a. Create a list of prefixes with their exponents, ordered from largest to smallest.
+
+   b. For each prefix in the list:
+
+      i. If total_ohms >= 10^exponent:
+
+         - Compute value = total_ohms / (10^exponent).
+
+         - Check if value is an integer.
+
+         - If yes, format as integer, else as float.
+
+         - Return the string with the value and prefix.
+
+   c. If none of the larger prefixes apply, use ohms.
+
+6. Format the string accordingly.
+
+Now, let's think about how to implement this in Clojure.
+
+First, the color to digit map.
+
+I can create a hash map:
+
+(def color-map
+  {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9})
+
+Wait, but in the function, I can define this inside the function.
+
+So, in the function, I can have:
+
+(defn resistor-label [colors]
+  (let [color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9}
+        [c1 c2 c3] colors
+        digit1 (color-map c1)
+        digit2 (color-map c2)
+        digit3 (color-map c3)
+        main-value (+ (* digit1 10) digit2)
+        zeros (expt 10 digit3)
+        total-ohms (* main-value zeros)
+        ;; Now determine the metric prefix
+        prefixes [{:prefix "tera" :exponent 12}
+                  {:prefix "giga" :exponent 9}
+                  {:prefix "mega" :exponent 6}
+                  {:prefix "kilo" :exponent 3}
+                  {:prefix "" :exponent 0}]
+        ;; Iterate through the prefixes to find the largest applicable
+        [selected-prefix selected-exponent] (reduce (fn [[found-prefix found-exp] prefix]
+                                                      (if (and (not found-prefix) (>= total-ohms (expt 10 (:exponent prefix))))
+                                                        [(:prefix prefix) (:exponent prefix)]
+                                                        [found-prefix found-exp]))
+                                                    [nil nil] prefixes)
+        ;; Now calculate the value
+        value (/ total-ohms (expt 10 (or selected-exponent 0)))
+        ;; Check if the value is an integer
+        integer-value (if (integer? value) (int value) value)
+        ;; Format the value string
+        value-str (if (integer? value)
+                    (str integer-value)
+                    (str value))
+        ;; Determine the suffix
+        suffix (if (empty? selected-prefix) "ohms" (str selected-prefix "ohms"))
+        ;; Combine into the result
+        result (str value-str " " suffix)]
+    result))
+
+Wait, but wait. Let's test this logic.
+
+Wait, in the reduce function, I'm initializing with [nil nil], and for each prefix, if the current total_ohms is >= 10^exponent, and if we haven't found a prefix yet, we set it to the current prefix and exponent.
+
+But perhaps a better way is to loop through the prefixes in order, and for each, check if total_ohms >= 10^exponent. The first one that satisfies this is the largest possible, so we can break and use that.
+
+Wait, but in the reduce function, it's processing all prefixes, but once a prefix is found, the rest are ignored because the found-prefix is not nil anymore.
+
+Wait, no. Because in the reduce function, for each prefix, if the current found-prefix is nil, and the total_ohms >= 10^exponent, then we set found-prefix to the current prefix and exponent. Otherwise, we leave it as is.
+
+So, the first prefix that satisfies the condition will be selected, and the rest are ignored.
+
+Wait, no. Because the reduce function processes the prefixes in order. So, for example, if the first prefix is "tera" with exponent 12, and total_ohms is 1e12, then it will select "tera" and exponent 12. But if the total_ohms is 1e6, then it will select "mega" because it's the next in the list.
+
+Wait, but the list is ordered from largest to smallest exponents. So, the first applicable prefix is the largest possible.
+
+Yes, that's correct.
+
+So, the reduce function will correctly find the largest applicable prefix.
+
+But wait, in the reduce function, the initial value is [nil nil], and for each prefix, if the current found-prefix is nil and the condition is met, then we set it to the current prefix and exponent. Otherwise, we leave it as is.
+
+So, for example, if the total_ohms is 3300, which is 3.3e3, then the first applicable prefix is kilo (exponent 3). So, the reduce function will set found-prefix to "kilo" and exponent 3.
+
+Then, the value is 3300 / 1e3 = 3.3.
+
+So, the value is 3.3, which is not an integer, so the value-str is "3.3".
+
+The suffix is "kiloohms".
+
+So, the result is "3.3 kiloohms".
+
+Another example: total_ohms is 33000.
+
+33000 is 33e3, which is 33 kiloohms.
+
+So, the value is 33, which is an integer. So, the value-str is "33".
+
+The result is "33 kiloohms".
+
+Another example: total_ohms is 33.
+
+It's less than 1e3, so the selected-prefix is "", exponent 0.
+
+So, value is 33 / 1 = 33.
+
+So, the result is "33 ohms".
+
+Another example: total_ohms is 1234.
+
+1234 >= 1e3, so selected-prefix is "kilo", exponent 3.
+
+value is 1234 / 1e3 = 1.234.
+
+So, value-str is "1.234".
+
+Result is "1.234 kiloohms".
+
+But wait, in the problem statement, the example for orange-orange-red is 3300 ohms, which is 3.3 kiloohms. So the output is "3.3 kiloohms".
+
+But according to the code, that's exactly what would happen.
+
+But wait, in the code, the reduce function is processing the prefixes in the order of the list, which is from largest to smallest exponents. So, for 3300, it will find kilo as the first applicable.
+
+Yes.
+
+Now, what about when the total_ohms is 1e6 (1,000,000)?
+
+It's 1e6, which is 1 megaohm.
+
+So, the code would select mega, exponent 6.
+
+value is 1e6 / 1e6 = 1.
+
+So, the result is "1 megaohms".
+
+Another example: 2500 ohms.
+
+2500 >= 1e3, so kilo is selected.
+
+value is 2500 / 1e3 = 2.5.
+
+So, the result is "2.5 kiloohms".
+
+Now, what about when the total_ohms is 999 ohms?
+
+It's less than 1e3, so selected-prefix is "", exponent 0.
+
+value is 999.
+
+So, the result is "999 ohms".
+
+Another case: 1000 ohms.
+
+1000 >= 1e3, so kilo is selected.
+
+value is 1000 / 1e3 = 1.
+
+So, the result is "1 kiloohms".
+
+Another case: 1001 ohms.
+
+1001 / 1e3 = 1.001.
+
+So, the result is "1.001 kiloohms".
+
+But wait, in the problem statement, the output for 3300 ohms is "3300 ohms"? Or is it "3.3 kiloohms"?
+
+Wait, no. The problem says that the output should use the metric prefix when applicable. So, for 3300 ohms, the output should be "3.3 kiloohms".
+
+But in the problem statement's example, the output for orange-orange-orange is "33 kiloohms", which is correct.
+
+So, the code seems to handle that.
+
+Now, let's think about the code structure.
+
+In the function, I have:
+
+- Extract the three colors.
+
+- Get their digits.
+
+- Compute main_value and zeros.
+
+- Compute total_ohms.
+
+- Then, determine the metric prefix.
+
+But wait, in the code I wrote earlier, the reduce function is trying to find the first prefix where total_ohms >= 10^exponent.
+
+But wait, the reduce function is written as:
+
+(reduce (fn [[found-prefix found-exp] prefix]
+          (if (and (not found-prefix) (>= total-ohms (expt 10 (:exponent prefix))))
+            [(:prefix prefix) (:exponent prefix)]
+            [found-prefix found-exp]))
+        [nil nil] prefixes)
+
+Wait, but the initial value is [nil nil], and for each prefix, if found-prefix is nil and total_ohms >= 10^exponent, then set found-prefix to the current prefix and exponent.
+
+So, the first prefix in the list that satisfies the condition is selected.
+
+Yes.
+
+But wait, what about when the total_ohms is exactly 1e3? It will be selected as kilo.
+
+Yes.
+
+Now, the code then calculates the value as total_ohms / (10^selected-exponent).
+
+But wait, in the code, selected-exponent is the exponent of the selected prefix.
+
+So, for kilo, it's 3, so 10^3 is 1000.
+
+Yes.
+
+Then, the value is computed as total_ohms / (10^selected-exponent).
+
+Then, check if the value is an integer.
+
+If yes, format as integer, else as float.
+
+So, in code:
+
+value = (/ total-ohms (expt 10 selected-exponent))
+
+But wait, in the code, selected-exponent is the exponent of the selected prefix.
+
+Wait, but in the code, the reduce function returns [selected-prefix, selected-exponent], which is the exponent of the selected prefix.
+
+So, for kilo, it's 3.
+
+So, 10^3 is 1000.
+
+Yes.
+
+So, the code is correct.
+
+But wait, in the code, the selected-exponent is the exponent of the selected prefix. So, for kilo, it's 3.
+
+So, the code is correct.
+
+Now, what about when the selected-prefix is empty string (ohms), then selected-exponent is 0.
+
+So, 10^0 is 1, so value is total_ohms / 1 = total_ohms.
+
+Yes.
+
+Now, the code then checks if the value is an integer.
+
+In Clojure, how to check if a number is an integer.
+
+Wait, in Clojure, 33 is an integer, 3.3 is a float.
+
+So, (integer? 33) is true, (integer? 3.3) is false.
+
+So, in the code:
+
+integer-value (if (integer? value) (int value) value)
+
+But wait, if value is 3.3, then integer? returns false, so integer-value is 3.3.
+
+But then, in the value-str, it's converted to a string.
+
+So, for 3.3, the value-str is "3.3".
+
+For 33, it's "33".
+
+Yes.
+
+But wait, what about when the value is 33.0?
+
+Because in Clojure, 33.0 is a float, but it's equal to 33 as an integer.
+
+So, in this case, the code would represent it as "33.0 kiloohms", which is not desired.
+
+Wait, but in the code, when the value is 33.0, (integer? 33.0) returns false, because 33.0 is a float.
+
+So, the code would represent it as "33.0 kiloohms".
+
+But that's not correct. We want to represent it as "33 kiloohms".
+
+So, perhaps the code needs to check if the value is an integer, even if it's a float.
+
+So, perhaps a better approach is to check if the value is an integer, regardless of whether it's a float or integer.
+
+So, in code:
+
+We can check if the value is equal to its integer cast.
+
+So, something like:
+
+(if (= value (int value)) ... )
+
+But wait, in Clojure, (int 3.3) is 3, but 3.3 is not equal to 3.
+
+So, for 3.3, (int value) is 3, which is not equal to 3.3.
+
+So, the condition would be false.
+
+For 33.0, (int value) is 33, which is equal to 33.0?
+
+Wait, in Clojure, 33.0 is equal to 33 as a number.
+
+Wait, let me test:
+
+(= 33 33.0) → true.
+
+Yes, because in Clojure, numbers are compared by value, not type.
+
+So, perhaps the code can be modified to check if the value is an integer by checking if it's equal to its integer cast.
+
+So, in code:
+
+(integer? value) → returns true only if value is an integer type.
+
+But for 33.0, it's a float, so (integer? 33.0) is false.
+
+But 33.0 is equal to 33 as a number.
+
+So, perhaps the code should check if the value is an integer by seeing if it's equal to its integer cast.
+
+So, in code:
+
+(if (= value (int value)) ... )
+
+But wait, for 3.3, (int value) is 3, which is not equal to 3.3.
+
+So, the condition would be false.
+
+For 33.0, (int value) is 33, which is equal to 33.0.
+
+So, the condition is true.
+
+So, in code:
+
+value = (/ total-ohms (expt 10 (or selected-exponent 0)))
+
+if (= value (int value)), then format as integer, else as float.
+
+So, in the code, I can modify the integer-value and value-str as follows:
+
+let value = (/ total-ohms (expt 10 (or selected-exponent 0)))
+
+if (= value (int value)), then value is integer, else float.
+
+So, in code:
+
+(value-str (if (= value (int value))
+             (str (int value))
+             (str value)))
+
+But wait, in Clojure, when you have a float that is an integer, like 33.0, (int value) is 33, and (str (int value)) is "33".
+
+So, the code would correctly represent it as "33".
+
+But for 3.3, it's represented as "3.3".
+
+Yes.
+
+So, in the code, I can replace the integer-value and value-str with this logic.
+
+So, the code becomes:
+
+(defn resistor-label [colors]
+  (let [color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9}
+        [c1 c2 c3] colors
+        digit1 (color-map c1)
+        digit2 (color-map c2)
+        digit3 (color-map c3)
+        main-value (+ (* digit1 10) digit2)
+        zeros (expt 10 digit3)
+        total-ohms (* main-value zeros)
+        prefixes [{:prefix "tera" :exponent 12}
+                  {:prefix "giga" :exponent 9}
+                  {:prefix "mega" :exponent 6}
+                  {:prefix "kilo" :exponent 3}
+                  {:prefix "" :exponent 0}]
+        [selected-prefix selected-exponent] (reduce (fn [[found-prefix found-exp] prefix]
+                                                      (if (and (nil? found-prefix) (>= total-ohms (expt 10 (:exponent prefix))))
+                                                        [(:prefix prefix) (:exponent prefix)]
+                                                        [found-prefix found-exp]))
+                                                    [nil nil] prefixes)
+        divisor (expt 10 (or selected-exponent 0))
+        value (/ total-ohms divisor)
+        value-str (if (= value (int value))
+                    (str (int value))
+                    (str value))
+        suffix (if (empty? selected-prefix) "ohms" (str selected-prefix "ohms"))
+        result (str value-str " " suffix)]
+    result))
+
+Wait, but in the reduce function, the initial value is [nil nil], and for each prefix, if found-prefix is nil and the condition is met, then set it to the current prefix and exponent.
+
+But in the code, the condition is (nil? found-prefix), which is correct.
+
+Yes.
+
+Now, let's test this code with some examples.
+
+Example 1:
+
+colors = ["orange", "orange", "orange"]
+
+digit1 = 3, digit2 = 3, digit3 = 3.
+
+main-value = 3*10 + 3 = 33.
+
+zeros = 10^3 = 1000.
+
+total-ohms = 33 * 1000 = 33000.
+
+Now, prefixes are checked in order:
+
+- tera: 1e12. 33000 < 1e12 → no.
+
+- giga: 1e9. 33000 < 1e9 → no.
+
+- mega: 1e6. 33000 < 1e6 → no.
+
+- kilo: 1e3. 33000 >= 1e3 → yes.
+
+So, selected-prefix is "kilo", exponent 3.
+
+divisor = 1e3.
+
+value = 3
+</think>

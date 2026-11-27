@@ -1,0 +1,974 @@
+<think>
+Okay, I need to solve this problem where I have to implement a Zipper for a binary tree in C#. The starter code provides the BinTree and Zipper classes with some method signatures. My task is to fill in these methods according to the instructions.
+
+First, let me understand what a zipper is. From the description, a zipper is a data structure that allows navigating and manipulating a tree in a purely functional way. It keeps track of the current focus node and provides operations to move around and modify the tree.
+
+The BinTree class is a simple binary tree with a value, left child, and right child. The Zipper class needs to manage the focus and provide the required operations.
+
+Let me look at the methods I need to implement in the Zipper class:
+
+1. FromTree: Creates a zipper from a BinTree, focusing on the root.
+2. ToTree: Converts the zipper back to a BinTree.
+3. Value: Returns the value of the current focus.
+4. SetValue: Sets a new value for the focus, returns a new zipper.
+5. SetLeft, SetRight: Set the left or right child of the focus, return new zipper.
+6. Left, Right: Move focus to left or right child, return new zipper or null if not possible.
+7. Up: Move focus to the parent, return new zipper or null if at root.
+8. Also, there are other operations like insert_before, insert_after, delete, but looking at the starter code, I don't see these methods. Wait, the starter code doesn't have these. Oh, maybe the problem description includes more operations than the starter code. Hmm, but the starter code only has certain methods. So perhaps the problem expects me to implement only the methods present in the starter code.
+
+Wait, the problem says that the starter code is the required signature, so I must not change it. So I have to implement the methods given in the starter code, which are:
+
+- FromTree
+- ToTree
+- Value
+- SetValue
+- SetLeft
+- SetRight
+- Left
+- Right
+- Up
+
+Wait, but the problem description mentions other operations like insert_before, insert_after, delete. But the starter code doesn't have these. So perhaps the problem expects me to implement only the methods provided in the starter code. Or maybe I'm misunderstanding.
+
+Wait, looking back, the problem says that the starter code is the required signature, so I must not change it. So I have to implement the methods in the starter code, which are the ones I listed above.
+
+So, I need to model the Zipper with these operations.
+
+Let me think about how to represent the Zipper internally. The zipper needs to keep track of the current node and the path to the root, so that moving up is possible. Also, when moving left or right, the focus changes accordingly.
+
+An approach is to represent the zipper as a structure that contains the current node and a stack of ancestors. Each ancestor in the stack keeps track of whether the current node is the left or right child of that ancestor. This allows moving up by popping the stack and knowing where to reattach the current node.
+
+Wait, but in a binary tree, each node has a parent, and each parent has a left and right child. So, when moving up, the zipper needs to know whether the current node is the left or right child of its parent.
+
+So, perhaps the zipper can be represented with a current node and a list of parent contexts. Each context includes the parent node and whether the current node is the left or right child.
+
+Alternatively, the zipper can have a current node and a path (like a list of nodes and directions) that allows moving up and down.
+
+Let me think about the structure. Maybe the zipper can have:
+
+- Current node (the focus)
+- A list of parent nodes, each with information about whether the current node is their left or right child.
+
+Wait, but in a binary tree, each node can have only one parent. So, the path from the root to the current node is a linear path. So, the zipper can have a stack that represents the path from the root to the current node. Each element in the stack is a tuple of (parent node, isCurrentLeftChild). So, when moving up, we pop the stack, and the parent becomes the new current node, and the direction (left or right) is known.
+
+Wait, but the stack would represent the path from the current node to the root. Or perhaps it's the other way around. Let me think: when you start from the root, the stack is empty. When you move to the left child, the stack now contains the root, and a flag indicating that the current node is the left child of the root. Then, if you move to the left child of that node, the stack now has the root and the parent node, each with their respective flags.
+
+So, the zipper's state includes:
+
+- Current node
+- A stack of parent contexts, each containing the parent node and whether the current node is the left or right child.
+
+This setup allows moving up by popping the stack and setting the parent as the new current node. It also allows moving left or right by checking if the current node has a left or right child, and then pushing the current node onto the stack with the appropriate direction.
+
+Wait, but when moving to the left child, the current node becomes the left child, and the stack is updated. So, the stack represents the path from the root to the current node.
+
+So, for example, starting with the root node, stack is empty. When moving to the left child, the stack now has the root node, and a flag indicating that the current node is the left child. Then, if you move up, you pop the stack, and the current node becomes the root again.
+
+This seems manageable.
+
+So, the Zipper class will have:
+
+- Current node (BinTree)
+- Stack of parent contexts, each being a tuple of (BinTree parent, bool isLeftChild)
+
+Wait, but in C#, I can't have a tuple in a stack directly. So perhaps I can create a helper class or struct to represent each context.
+
+Alternatively, I can represent the stack as a list of objects, each containing the parent and the direction.
+
+But for simplicity, perhaps I can represent the stack as a list of objects, each with a Parent and IsLeft property.
+
+So, in the Zipper class, I'll have:
+
+- private BinTree current;
+- private Stack<ParentContext> path;
+
+Where ParentContext is a struct or class with Parent and IsLeft properties.
+
+Wait, but in C#, structs are value types, which might be more efficient. So, perhaps:
+
+public struct ParentContext
+{
+    public BinTree Parent { get; }
+    public bool IsLeft { get; }
+
+    public ParentContext(BinTree parent, bool isLeft)
+    {
+        Parent = parent;
+        IsLeft = isLeft;
+    }
+}
+
+But since BinTree is a class, the ParentContext can hold a reference to it.
+
+So, the Zipper will have:
+
+private BinTree current;
+private Stack<ParentContext> path;
+
+Now, the FromTree method will create a Zipper with the given tree as the current node, and an empty path.
+
+So, in FromTree:
+
+public static Zipper FromTree(BinTree tree)
+{
+    return new Zipper(tree);
+}
+
+Wait, but the constructor is not visible. So, perhaps the Zipper's constructor is private, and FromTree is the only way to create a Zipper.
+
+Wait, in the starter code, the Zipper class has a public FromTree method, which suggests that the constructor is private.
+
+So, the Zipper class will have a private constructor that takes the current node and the path.
+
+Wait, but for the FromTree method, the path is empty because the focus is on the root.
+
+So, the Zipper constructor could be:
+
+private Zipper(BinTree current, Stack<ParentContext> path)
+{
+    this.current = current;
+    this.path = path;
+}
+
+But in C#, the stack is a mutable collection. So, when creating a new Zipper, we need to create a new stack each time to avoid sharing the same stack across different zipper instances.
+
+Wait, but when moving around, each operation returns a new Zipper instance. So, each method that changes the state will create a new Zipper with the updated current node and path.
+
+So, for example, when moving to the left child, the new current node is the left child, and the path is the current path plus a new ParentContext with the current node as the parent and IsLeft set to true.
+
+So, the Left() method would check if the current node's left is not null. If it is null, return null. Otherwise, create a new stack by pushing the current context onto the path, and set the current to the left child.
+
+Wait, but in the Zipper, the path represents the path from the root to the current node. So, when moving to the left child, the new current is the left child, and the path is the current path plus the current node as the parent, with IsLeft set to true.
+
+So, the Left() method would:
+
+- Check if current.Left is null. If yes, return null.
+- Otherwise, create a new stack by copying the current path, then pushing a new ParentContext with current as the parent and IsLeft = true.
+- Create a new Zipper with current.Left as the current node and the new stack as the path.
+
+Wait, but in C#, stacks are mutable, so when creating a new stack, I need to create a copy of the existing stack, then push the new context.
+
+Alternatively, perhaps using a list instead of a stack would be easier, but for the purpose of moving up, a stack is more appropriate.
+
+Wait, but in C#, the Stack<T> class is a LIFO structure. So, when moving down, each step adds a new context to the stack. When moving up, we pop the stack.
+
+So, for the Left() method:
+
+public Zipper? Left()
+{
+    if (current.Left == null)
+    {
+        return null;
+    }
+    var newStack = new Stack<ParentContext>(path);
+    newStack.Push(new ParentContext(current, true));
+    return new Zipper(current.Left, newStack);
+}
+
+Wait, but in C#, the Stack.CopyTo method can be used to create a new stack. Or perhaps, create a new stack and add all elements from the current path.
+
+Alternatively, perhaps using a list is easier for copying, but for now, let's proceed with the stack approach.
+
+Wait, but in the constructor, the path is a stack. So, when creating a new Zipper, the path is a new stack that is a copy of the original path, plus the new context.
+
+So, for the Left() method:
+
+Check if current.Left is null. If yes, return null.
+
+Else, create a new stack by copying the current path, then push a new ParentContext(current, true) onto it.
+
+Then, create a new Zipper with current.Left as the current node and the new stack.
+
+Similarly for the Right() method.
+
+Now, the Up() method:
+
+public Zipper? Up()
+{
+    if (path.Count == 0)
+    {
+        return null; // already at root
+    }
+    var newStack = new Stack<ParentContext>();
+    // Pop the top context
+    var context = path.Pop();
+    // The new current is the parent
+    var newCurrent = context.Parent;
+    // The new stack is the remaining path
+    // So, create a new stack by copying the current path (without the popped element)
+    // Wait, no. Because the current path is a stack, and when we pop, the new stack is the original stack minus the top element.
+
+    // So, perhaps, create a new stack that is a copy of the current path, then pop the top element.
+
+    // Wait, but in C#, the Stack.CopyTo method can be used to create a new stack.
+
+    // Alternatively, create a new stack and add all elements except the top.
+
+    // Hmm, perhaps the approach is:
+
+    // Create a new stack by copying the current path, then pop the top element.
+
+    // But since the current path is a stack, it's easier to create a new stack by taking all elements except the top.
+
+    // Alternatively, perhaps the path is represented as a list, but that would complicate the order.
+
+    // Maybe it's better to represent the path as a list, where each element is a ParentContext, and the order is such that the first element is the root, and the last is the immediate parent.
+
+    // Wait, perhaps using a list instead of a stack would make it easier to handle the path.
+
+    // Let me think again. The path represents the path from the root to the current node. So, when moving down, each step adds a new context to the path. When moving up, we remove the last context.
+
+    // So, perhaps using a list is more appropriate, as it allows easy appending and removing from the end.
+
+    // So, perhaps the path should be a list of ParentContext, where each element represents the parent and whether the current node is the left or right child.
+
+    // So, the Zipper would have:
+
+    private BinTree current;
+    private List<ParentContext> path;
+
+    Then, when moving to the left child:
+
+    new path is a copy of the current path, with a new ParentContext added to the end.
+
+    When moving up, the path is the current path minus the last element.
+
+    This approach might be easier to implement.
+
+    So, perhaps I should model the path as a list, not a stack.
+
+    So, the Zipper's constructor would take the current node and a list of ParentContext.
+
+    So, the FromTree method would create a Zipper with the given tree as current, and an empty list as the path.
+
+    Then, the Left() method would:
+
+    if current.Left is null, return null.
+
+    else, create a new list by adding a new ParentContext(current, true) to the end of the current path.
+
+    create a new Zipper with current.Left as current, and the new path.
+
+    Similarly for Right().
+
+    The Up() method would:
+
+    if the path is empty, return null.
+
+    else, the new current is the parent (path.Last().Parent), and the new path is the current path without the last element.
+
+    So, in code:
+
+    public Zipper? Up()
+    {
+        if (path.Count == 0)
+        {
+            return null;
+        }
+        var newCurrent = path.Last().Parent;
+        var newPath = path.Take(path.Count - 1).ToList();
+        return new Zipper(newCurrent, newPath);
+    }
+
+    Wait, but in C#, the List<T> has a Last() method, but for the path, each element is a ParentContext. So, the last element is the immediate parent of the current node.
+
+    So, when moving up, the new current is the parent, and the path is the path up to the parent's parent.
+
+    So, the Up() method would create a new Zipper with the parent as current, and the path without the last element.
+
+    This seems manageable.
+
+    Now, the ToTree() method needs to reconstruct the entire tree from the current node and the path.
+
+    Because the path contains all the ancestors of the current node, each with whether the current node is their left or right child.
+
+    So, to build the tree, we need to start from the current node and then, for each parent in the path, attach the current node as the left or right child, depending on the context.
+
+    Wait, but the path is a list of ParentContext, each representing the parent and whether the current node is the left or right child of that parent.
+
+    So, the process would be:
+
+    1. Start with the current node.
+
+    2. For each context in the path, starting from the end (the immediate parent) and moving up to the root:
+
+        a. The parent node's left or right child is set to the current node, based on the context's IsLeft.
+
+        b. The current node becomes the parent node, and we proceed to the next context.
+
+    Wait, but the path is a list from root to current node's parent. So, the first element in the path is the root's context, and the last is the immediate parent.
+
+    So, to reconstruct the tree, we need to start from the current node and work our way up the path, attaching each parent to the correct child.
+
+    For example:
+
+    Suppose the path is [rootContext, parent1Context, parent2Context], where parent2Context is the immediate parent of the current node.
+
+    So, the current node is the left or right child of parent2Context.
+
+    Then, parent2Context is the left or right child of parent1Context.
+
+    And so on, until the root.
+
+    So, the process is:
+
+    - Start with the current node.
+
+    - For each context in the path in reverse order (from immediate parent to root):
+
+        - Create a new parent node, which is a copy of the context's parent, but with the current node set as left or right child.
+
+        - The current node becomes this new parent node.
+
+    Wait, but the BinTree is immutable, right? Because in functional programming, data structures are immutable, and each operation returns a new structure.
+
+    So, the BinTree's Left and Right properties are get-only, and each method that modifies the tree returns a new tree.
+
+    So, when reconstructing the tree, each step involves creating a new parent node with the current node as the left or right child.
+
+    So, in the ToTree() method:
+
+    BinTree ToTree()
+    {
+        BinTree node = current;
+        foreach (var context in path.Reverse())
+        {
+            if (context.IsLeft)
+            {
+                node = new BinTree(context.Parent.Value, node, context.Parent.Right);
+            }
+            else
+            {
+                node = new BinTree(context.Parent.Value, context.Parent.Left, node);
+            }
+        }
+        return node;
+    }
+
+    Wait, but the context's Parent is a BinTree. So, when creating a new node, we take the parent's value, and set the left or right child to the current node, and the other child remains as it was.
+
+    But wait, the parent's left and right children may have been modified in other parts of the tree. So, when reconstructing, each parent is recreated with the current node as the left or right child, and the other child remains as it was in the original tree.
+
+    Hmm, but this approach may not capture all the changes made through the zipper. Because each time we move up, the parent's left or right child is updated to the current node.
+
+    So, the ToTree() method correctly reconstructs the tree by starting from the current node and building up each parent step by step.
+
+    Now, the Value() method is straightforward: return current.Value.
+
+    The SetValue(int newValue) method creates a new BinTree with the same left and right children but a new value. Then, returns a new Zipper with this new node as current, and the same path.
+
+    So:
+
+    public Zipper SetValue(int newValue)
+    {
+        BinTree newNode = new BinTree(newValue, current.Left, current.Right);
+        return new Zipper(newNode, path);
+    }
+
+    Wait, but the path is a list of ParentContext. So, the new Zipper will have the same path as before, but the current node is the new node.
+
+    Similarly, the SetLeft and SetRight methods:
+
+    public Zipper SetLeft(BinTree? binTree)
+    {
+        BinTree newNode = new BinTree(current.Value, binTree, current.Right);
+        return new Zipper(newNode, path);
+    }
+
+    public Zipper SetRight(BinTree? binTree)
+    {
+        BinTree newNode = new BinTree(current.Value, current.Left, binTree);
+        return new Zipper(newNode, path);
+    }
+
+    These methods create a new node with the same value and the other child unchanged, then create a new Zipper with this node and the same path.
+
+    Now, the Left() and Right() methods:
+
+    public Zipper? Left()
+    {
+        if (current.Left == null)
+        {
+            return null;
+        }
+        var newContext = new ParentContext(current, true);
+        var newPath = new List<ParentContext>(path);
+        newPath.Add(newContext);
+        return new Zipper(current.Left, newPath);
+    }
+
+    public Zipper? Right()
+    {
+        if (current.Right == null)
+        {
+            return null;
+        }
+        var newContext = new ParentContext(current, false);
+        var newPath = new List<ParentContext>(path);
+        newPath.Add(newContext);
+        return new Zipper(current.Right, newPath);
+    }
+
+    Wait, but in the Left() method, the new context is added to the path, indicating that the current node is the left child of the new current node.
+
+    Now, the Up() method:
+
+    public Zipper? Up()
+    {
+        if (path.Count == 0)
+        {
+            return null;
+        }
+        var lastContext = path.Last();
+        var newCurrent = lastContext.Parent;
+        var newPath = path.Take(path.Count - 1).ToList();
+        return new Zipper(newCurrent, newPath);
+    }
+
+    Now, the FromTree method:
+
+    public static Zipper FromTree(BinTree tree)
+    {
+        return new Zipper(tree, new List<ParentContext>());
+    }
+
+    The constructor is private and takes the current node and the path.
+
+    Now, the BinTree class is immutable, as per the starter code. So, each method that modifies the tree returns a new instance.
+
+    Now, I need to implement the ParentContext struct.
+
+    So, in the Zipper class, I can define a nested struct:
+
+    private struct ParentContext
+    {
+        public BinTree Parent { get; }
+        public bool IsLeft { get; }
+
+        public ParentContext(BinTree parent, bool isLeft)
+        {
+            Parent = parent;
+            IsLeft = isLeft;
+        }
+    }
+
+    Now, putting it all together.
+
+    But wait, in C#, the struct is a value type, so when adding to the list, it's copied. That's fine.
+
+    Now, let's think about the equality. The problem mentions that custom equality is needed. So, the BinTree and Zipper classes need to override Equals and GetHashCode.
+
+    For BinTree, two trees are equal if their values are equal, and their left and right children are equal.
+
+    So, in the BinTree class:
+
+    public override bool Equals(object obj)
+    {
+        if (obj == null || GetType() != obj.GetType())
+        {
+            return false;
+        }
+        BinTree other = (BinTree)obj;
+        return Value == other.Value &&
+               Equals(Left, other.Left) &&
+               Equals(Right, other.Right);
+    }
+
+    public override int GetHashCode()
+    {
+        unchecked
+        {
+            int hash = 17;
+            hash = hash * 23 + Value.GetHashCode();
+            hash = hash * 23 + (Left != null ? Left.GetHashCode() : 0);
+            hash = hash * 23 + (Right != null ? Right.GetHashCode() : 0);
+            return hash;
+        }
+    }
+
+    Similarly, for the Zipper class, two zippers are equal if their current nodes are equal and their paths are equal.
+
+    But wait, the path is a list of ParentContext, which are structs. So, the Zipper's Equals method needs to compare the current node and the path.
+
+    So, in the Zipper class:
+
+    public override bool Equals(object obj)
+    {
+        if (obj == null || GetType() != obj.GetType())
+        {
+            return false;
+        }
+        Zipper other = (Zipper)obj;
+        return Equals(current, other.current) &&
+               path.SequenceEqual(other.path);
+    }
+
+    public override int GetHashCode()
+    {
+        unchecked
+        {
+            int hash = 17;
+            hash = hash * 23 + (current != null ? current.GetHashCode() : 0);
+            foreach (var context in path)
+            {
+                hash = hash * 23 + context.GetHashCode();
+            }
+            return hash;
+        }
+    }
+
+    But wait, the ParentContext struct also needs to override Equals and GetHashCode.
+
+    So, in the ParentContext struct:
+
+    public override bool Equals(object obj)
+    {
+        if (obj == null || GetType() != obj.GetType())
+        {
+            return false;
+        }
+        ParentContext other = (ParentContext)obj;
+        return Equals(Parent, other.Parent) &&
+               IsLeft == other.IsLeft;
+    }
+
+    public override int GetHashCode()
+    {
+        unchecked
+        {
+            int hash = 17;
+            hash = hash * 23 + (Parent != null ? Parent.GetHashCode() : 0);
+            hash = hash * 23 + (IsLeft ? 1 : 0);
+            return hash;
+        }
+    }
+
+    Now, putting all this together.
+
+    So, the BinTree class has the Equals and GetHashCode methods.
+
+    The Zipper class has the private ParentContext struct, which also has Equals and GetHashCode.
+
+    The Zipper class has the private current and path fields, and the methods as discussed.
+
+    Now, let's think about the constructor of the Zipper. It's private and takes the current node and the path.
+
+    So, in the Zipper class:
+
+    private Zipper(BinTree current, List<ParentContext> path)
+    {
+        this.current = current;
+        this.path = new List<ParentContext>(path);
+    }
+
+    Wait, but in C#, when you assign a list to another list, it's a reference. So, to prevent the path from being modified externally, we should create a copy.
+
+    So, in the constructor, we create a new list and copy the elements.
+
+    So, the constructor is:
+
+    private Zipper(BinTree current, List<ParentContext> path)
+    {
+        this.current = current;
+        this.path = new List<ParentContext>(path);
+    }
+
+    Now, let's think about the Left() method. It returns a new Zipper with the left child as current and the updated path.
+
+    So, in code:
+
+    public Zipper? Left()
+    {
+        if (current.Left == null)
+        {
+            return null;
+        }
+        var newContext = new ParentContext(current, true);
+        var newPath = new List<ParentContext>(path);
+        newPath.Add(newContext);
+        return new Zipper(current.Left, newPath);
+    }
+
+    Similarly for Right().
+
+    Now, the Up() method:
+
+    public Zipper? Up()
+    {
+        if (path.Count == 0)
+        {
+            return null;
+        }
+        var lastContext = path[path.Count - 1];
+        var newCurrent = lastContext.Parent;
+        var newPath = path.Take(path.Count - 1).ToList();
+        return new Zipper(newCurrent, newPath);
+    }
+
+    Now, the ToTree() method:
+
+    public BinTree ToTree()
+    {
+        BinTree node = current;
+        foreach (var context in path.Reverse())
+        {
+            if (context.IsLeft)
+            {
+                node = new BinTree(context.Parent.Value, node, context.Parent.Right);
+            }
+            else
+            {
+                node = new BinTree(context.Parent.Value, context.Parent.Left, node);
+            }
+        }
+        return node;
+    }
+
+    Wait, but in this code, when reconstructing the tree, each parent is recreated with the current node as left or right child, and the other child remains as it was in the original tree.
+
+    But what if the original tree's other child was modified elsewhere? Well, in the zipper model, each modification returns a new tree, so the original tree is not modified.
+
+    So, this approach should correctly reconstruct the tree.
+
+    Now, testing this with an example.
+
+    Let's say we have a tree:
+
+        1
+       / \
+      2   3
+
+    The root is 1, left is 2, right is 3.
+
+    FromTree(1) creates a Zipper with current as 1, path empty.
+
+    Then, calling Left() moves to 2, path now has a context (1, true).
+
+    Then, calling Up() moves back to 1, path is empty.
+
+    Then, calling Right() moves to 3, path has (1, false).
+
+    Now, if we call SetValue(4) on 3, the current node becomes 4, and the path remains the same.
+
+    Then, calling ToTree() should reconstruct the tree as 1 with left 2 and right 4.
+
+    Let's see:
+
+    node starts as 4.
+
+    path has one context: (1, false).
+
+    Reversing the path gives [ (1, false) ].
+
+    For each context in reversed path:
+
+    context is (1, false). So, node is recreated as 1's value, left is 1's left (which is 2), right is node (4).
+
+    So, the new node is 1 with left 2 and right 4.
+
+    Correct.
+
+    Another test case: moving down to 2, then inserting a new node as the left child.
+
+    Wait, but the starter code doesn't have insert methods. So, perhaps the problem expects us to implement only the given methods.
+
+    So, perhaps the problem's initial description includes more operations, but the starter code only includes a subset. So, I'll proceed with the given methods.
+
+    Now, considering all the methods, I think this approach should work.
+
+    Now, let's implement the code.
+
+    First, the BinTree class:
+
+    public class BinTree
+    {
+        public BinTree(int value, BinTree? left, BinTree? right)
+        {
+            Value = value;
+            Left = left;
+            Right = right;
+        }
+
+        public int Value { get; }
+        public BinTree? Left { get; }
+        public BinTree? Right { get; }
+
+        public override bool Equals(object obj)
+        {
+            if (obj == null || GetType() != obj.GetType())
+            {
+                return false;
+            }
+            BinTree other = (BinTree)obj;
+            return Value == other.Value &&
+                   Equals(Left, other.Left) &&
+                   Equals(Right, other.Right);
+        }
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                int hash = 17;
+                hash = hash * 23 + Value.GetHashCode();
+                hash = hash * 23 + (Left != null ? Left.GetHashCode() : 0);
+                hash = hash * 23 + (Right != null ? Right.GetHashCode() : 0);
+                return hash;
+            }
+        }
+    }
+
+    Then, the Zipper class:
+
+    public class Zipper
+    {
+        private BinTree current;
+        private List<ParentContext> path;
+
+        private struct ParentContext
+        {
+            public BinTree Parent { get; }
+            public bool IsLeft { get; }
+
+            public ParentContext(BinTree parent, bool isLeft)
+            {
+                Parent = parent;
+                IsLeft = isLeft;
+            }
+
+            public override bool Equals(object obj)
+            {
+                if (obj == null || GetType() != obj.GetType())
+                {
+                    return false;
+                }
+                ParentContext other = (ParentContext)obj;
+                return Equals(Parent, other.Parent) &&
+                       IsLeft == other.IsLeft;
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int hash = 17;
+                    hash = hash * 23 + (Parent != null ? Parent.GetHashCode() : 0);
+                    hash = hash * 23 + (IsLeft ? 1 : 0);
+                    return hash;
+                }
+            }
+        }
+
+        private Zipper(BinTree current, List<ParentContext> path)
+        {
+            this.current = current;
+            this.path = new List<ParentContext>(path);
+        }
+
+        public static Zipper FromTree(BinTree tree)
+        {
+            return new Zipper(tree, new List<ParentContext>());
+        }
+
+        public int Value()
+        {
+            return current.Value;
+        }
+
+        public Zipper SetValue(int newValue)
+        {
+            BinTree newNode = new BinTree(newValue, current.Left, current.Right);
+            return new Zipper(newNode, path);
+        }
+
+        public Zipper SetLeft(BinTree? binTree)
+        {
+            BinTree newNode = new BinTree(current.Value, binTree, current.Right);
+            return new Zipper(newNode, path);
+        }
+
+        public Zipper SetRight(BinTree? binTree)
+        {
+            BinTree newNode = new BinTree(current.Value, current.Left, binTree);
+            return new Zipper(newNode, path);
+        }
+
+        public Zipper? Left()
+        {
+            if (current.Left == null)
+            {
+                return null;
+            }
+            var newContext = new ParentContext(current, true);
+            var newPath = new List<ParentContext>(path);
+            newPath.Add(newContext);
+            return new Zipper(current.Left, newPath);
+        }
+
+        public Zipper? Right()
+        {
+            if (current.Right == null)
+            {
+                return null;
+            }
+            var newContext = new ParentContext(current, false);
+            var newPath = new List<ParentContext>(path);
+            newPath.Add(newContext);
+            return new Zipper(current.Right, newPath);
+        }
+
+        public Zipper? Up()
+        {
+            if (path.Count == 0)
+            {
+                return null;
+            }
+            var lastContext = path[path.Count - 1];
+            var newCurrent = lastContext.Parent;
+            var newPath = path.Take(path.Count - 1).ToList();
+            return new Zipper(newCurrent, newPath);
+        }
+
+        public BinTree ToTree()
+        {
+            BinTree node = current;
+            foreach (var context in path.Reverse())
+            {
+                if (context.IsLeft)
+                {
+                    node = new BinTree(context.Parent.Value, node, context.Parent.Right);
+                }
+                else
+                {
+                    node = new BinTree(context.Parent.Value, context.Parent.Left, node);
+                }
+            }
+            return node;
+        }
+
+        public override bool Equals(object obj)
+        {
+            if (obj == null || GetType() != obj.GetType())
+            {
+                return false;
+            }
+            Zipper other = (Zipper)obj;
+            return Equals(current, other.current) &&
+                   path.SequenceEqual(other.path);
+        }
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                int hash = 17;
+                hash = hash * 23 + (current != null ? current.GetHashCode() : 0);
+                foreach (var context in path)
+                {
+                    hash = hash * 23 + context.GetHashCode();
+                }
+                return hash;
+            }
+        }
+    }
+
+    Now, I need to make sure that all the methods are correctly implemented.
+
+    Let me think about the Up() method. When you move up, the path is reduced by one element. So, the new current is the parent, and the path is the original path without the last context.
+
+    Yes, that's correct.
+
+    The ToTree() method correctly reconstructs the tree by starting from the current node and building up each parent step by step.
+
+    The Equals and GetHashCode methods are correctly implemented for both BinTree and Zipper.
+
+    So, this should cover all the required functionality.
+
+</think>
+To solve this problem, we need to implement a zipper data structure for a binary tree. The zipper allows us to navigate and modify the tree efficiently while maintaining the context of our current position within the tree. This approach is inspired by functional programming concepts where data structures are immutable, and each modification returns a new structure.
+
+### Approach
+The zipper is implemented using a class `Zipper` that keeps track of the current node and the path taken to reach it from the root. The path is maintained as a list of contexts, where each context contains the parent node and whether the current node is the left or right child of that parent.
+
+1. **Binary Tree Structure**: The `BinTree` class represents the binary tree nodes. Each node has a value, a left child, and a right child. It also overrides `Equals` and `GetHashCode` to facilitate comparison.
+
+2. **Zipper Class**: The `Zipper` class manages the current node and the path. It provides methods to move up, down (left or right), set the value of the current node, and set the left or right child. The `FromTree` method initializes the zipper from a given tree, starting at the root.
+
+3. **Path Management**: The path is a list of `ParentContext` structs, each containing the parent node and a boolean indicating if the current node is the left child.
+
+4. **Tree Reconstruction**: The `ToTree` method reconstructs the tree from the current node and the path, ensuring that each parent node is correctly linked to its children.
+
+### Solution Code
+```csharp
+public class BinTree
+{
+    public BinTree(int value, BinTree? left, BinTree? right)
+    {
+        Value = value;
+        Left = left;
+        Right = right;
+    }
+
+    public int Value { get; }
+    public BinTree? Left { get; }
+    public BinTree? Right { get; }
+
+    public override bool Equals(object obj)
+    {
+        if (obj == null || GetType() != obj.GetType())
+        {
+            return false;
+        }
+        BinTree other = (BinTree)obj;
+        return Value == other.Value &&
+               Equals(Left, other.Left) &&
+               Equals(Right, other.Right);
+    }
+
+    public override int GetHashCode()
+    {
+        unchecked
+        {
+            int hash = 17;
+            hash = hash * 23 + Value.GetHashCode();
+            hash = hash * 23 + (Left != null ? Left.GetHashCode() : 0);
+            hash = hash * 23 + (Right != null ? Right.GetHashCode() : 0);
+            return hash;
+        }
+    }
+}
+
+public class Zipper
+{
+    private BinTree current;
+    private List<ParentContext> path;
+
+    private struct ParentContext
+    {
+        public BinTree Parent { get; }
+        public bool IsLeft { get; }
+
+        public ParentContext(BinTree parent, bool isLeft)
+        {
+            Parent = parent;
+            IsLeft = isLeft;
+        }
+
+        public override bool Equals(object obj)
+        {
+            if (obj == null || GetType() != obj.GetType())
+            {
+                return false;
+            }
+            ParentContext other = (ParentContext)obj;
+            return Equals(Parent, other.Parent) &&
+                   IsLeft == other.IsLeft;
+        }
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                int hash = 17;
+                hash = hash * 23 + (Parent != null ? Parent.GetHashCode() : 0);
+                hash = hash * 2

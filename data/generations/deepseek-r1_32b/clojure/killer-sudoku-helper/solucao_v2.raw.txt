@@ -1,0 +1,701 @@
+<think>
+Okay, I need to solve this problem where I have to write a Clojure function called combinations that returns all valid combinations for a given cage in a Killer Sudoku. The function should take a cage as input and return the valid combinations sorted. 
+
+Let me think about what the cage consists of. From the examples, it looks like the cage is a map with certain keys. For example, in the starter code, the function is called with a cage parameter. So I need to figure out what structure the cage has.
+
+Wait, looking at the examples, the cage must have a :size and a :sum. Also, in example 3, there are constraints from the column, so the cage might have a :used-digits key which are the digits already present in the same row, column, or box, thus restricting the possible digits in the cage.
+
+So the cage map probably has keys like :size (number of digits in the cage), :sum (the total sum), and :used-digits (a set of digits that cannot be used in the cage because they are already present in the same row, column, or box).
+
+So the function needs to generate all possible combinations of :size distinct digits that add up to :sum, and none of the digits in the combination can be in :used-digits.
+
+First, I need to generate all possible combinations of size digits that sum to the given sum. Then, for each combination, check that none of the digits are in the used-digits set. Also, each combination must consist of unique digits since a digit can't repeat in a cage.
+
+Wait, but in the problem statement, it's mentioned that a digit may only occur once in a cage. So each combination must have distinct digits.
+
+So the steps are:
+
+1. Generate all possible combinations of :size distinct digits (from 1 to 9) that sum to :sum.
+2. For each combination, check that none of the digits are in the :used-digits set.
+3. Sort the valid combinations in a specific way—probably lexicographically.
+
+But how to generate these combinations efficiently?
+
+Hmm, for generating combinations, perhaps I can use a recursive approach or some combinatorial functions. Alternatively, I can use the Clojure's built-in functions to generate all possible combinations.
+
+Wait, but for a given size and sum, the possible combinations are limited. For example, for size 2 and sum 10, the possible combinations are 19, 28, 37, 46, 55 (but 55 is invalid because digits must be unique). So the valid ones are 19, 28, 37, 46.
+
+So the first step is to generate all possible combinations of size distinct digits that sum to the given sum.
+
+How can I generate this in Clojure?
+
+I think I can approach this by generating all possible permutations of size digits from 1 to 9, ensuring that each permutation has unique digits, and then filter those that sum to the required sum.
+
+Wait, but permutations would consider order, but in the examples, the order doesn't matter as the cage is a group of cells, and the combination is a set of digits regardless of order. But in the output, the combinations are sorted, like 124, which is in order. So perhaps the function should return the combinations as sorted lists, or as strings in a sorted manner.
+
+Wait, looking at the examples:
+
+In example 1, the output is 124, which is the digits in order. So each combination is a sorted list of digits.
+
+So the function should generate all possible combinations of size distinct digits, sum to the sum, and then return them as sorted lists, sorted in lexicographical order.
+
+So the plan is:
+
+- Generate all possible combinations of size distinct digits (from 1 to 9) that sum to sum.
+- For each combination, check that none of the digits are in the used-digits set.
+- Sort each combination in ascending order.
+- Collect all valid combinations, sort them lexicographically, and return as a list.
+
+Now, how to generate these combinations.
+
+One approach is to generate all possible combinations (without repetition) of size digits from 1 to 9, then filter those that sum to the required sum.
+
+But for larger sizes, this could be computationally intensive. But given that the maximum size of a cage in Killer Sudoku is 9, but in practice, it's much smaller, this approach should be manageable.
+
+So let's think about how to generate all possible combinations of size k from 1-9, without repetition, and sum to s.
+
+In Clojure, I can use the combination function from the clojure.math.combinatorics library. Wait, but I'm not sure if that's allowed. Alternatively, I can write a function to generate all possible combinations.
+
+Wait, but the starter code doesn't include any imports, so perhaps I should avoid relying on external libraries. So I need to generate combinations without using any external functions.
+
+Alternatively, perhaps the problem expects me to use the standard approach.
+
+So, let's think about writing a function that generates all possible combinations of size k, with distinct digits, that sum to s.
+
+I can write a recursive function that builds combinations step by step, ensuring that each step adds a digit larger than the last to avoid duplicates and ensure that the digits are in order. This way, each combination is generated in a sorted manner, which also helps in avoiding duplicates.
+
+Wait, but for example, for size 2 and sum 10, the combinations are 19, 28, 37, 46. So each combination is in increasing order.
+
+So, the approach is to generate all possible combinations in a sorted way, ensuring that each digit is larger than the previous, thus avoiding duplicates.
+
+So, the algorithm could be:
+
+Define a helper function that builds combinations step by step, starting from a certain digit, and ensuring that each next digit is larger than the previous. At each step, track the current sum and the current combination.
+
+Base case: when the combination has size k, check if the sum is equal to s. If yes, add it to the list.
+
+Recursive step: for each possible next digit (greater than the last digit in the current combination), add it to the combination and proceed.
+
+This way, we avoid generating permutations and only generate each combination once in sorted order.
+
+So, let's outline this:
+
+Function: generate-combinations (current-combination, start-digit, current-sum, k, s)
+
+If the length of current-combination is k:
+   if current-sum == s, return [current-combination]
+   else, return empty list
+
+Else:
+   for each digit d from start-digit to 9:
+       if current-sum + d > s, break (since adding larger digits will only increase the sum)
+       else, recursively call generate-combinations with (conj current-combination d), d+1, current-sum + d, k, s
+       collect all the results from these calls
+
+So, the initial call would be generate-combinations [], 1, 0, k, s.
+
+This will generate all combinations of size k, digits in increasing order, summing to s.
+
+Once I have all these combinations, I need to filter them based on the used-digits.
+
+Each combination must not contain any digit that is in the used-digits set.
+
+So, for each combination, check that none of its digits are in the used-digits.
+
+So, the steps are:
+
+1. Generate all possible combinations as described.
+2. For each combination, check if all digits are not in used-digits.
+3. Collect these valid combinations.
+4. Sort them lexicographically.
+
+Wait, but in the examples, the combinations are returned as sorted lists. So, for example, in example 2, the combinations are 19, 28, 37, 46. Each is a two-digit number, but in the output, they are sorted as 19, 28, etc.
+
+So, the function should return a list of lists, each sublist being a sorted combination.
+
+Wait, looking at the starter code, the function is called combinations and returns the valid combinations. So, for example, in example 1, it would return [[1 2 4]], in example 2, [[1 9], [2 8], [3 7], [4 6]], but wait, no, in example 2, the sum is 10, and the combinations are 19, 28, 37, 46. So the function returns a list of lists, each containing the digits in order.
+
+Wait, but in the problem statement, the output must be sorted. So, the function should return the combinations in lexicographical order.
+
+So, the plan is:
+
+- Generate all possible combinations of size k, digits in increasing order, sum s.
+- For each combination, check that none of the digits are in used-digits.
+- Collect these into a list.
+- Sort the list lexicographically.
+
+Wait, but the generated combinations are already in order, so the list of combinations is already in order. So perhaps the initial generation is in order, so the final list is already sorted.
+
+Wait, no. Because the initial generation is in order of the digits, but when you have multiple combinations, they are generated in the order of their starting digits. So for example, for k=2 and s=10, the first combination is 19, then 28, then 37, then 46. So the list is already in order.
+
+So, perhaps the generated list is already in the correct order, and no further sorting is needed. But to be safe, perhaps the function should sort the list before returning.
+
+But let's think about the helper function. It builds combinations in order, so the list is generated in the correct order.
+
+So, the steps are:
+
+1. Generate all possible combinations as described, in order.
+2. For each combination, check if any digit is in used-digits. If not, include it in the result.
+3. Return the list of valid combinations.
+
+So, now, how to implement this in Clojure.
+
+First, I'll write a helper function to generate the combinations.
+
+But in Clojure, I can write a recursive function.
+
+Wait, but in Clojure, functions are defined with defn, and I can have helper functions inside.
+
+So, in the combinations function, I can have a helper function that generates the combinations.
+
+Alternatively, I can implement it iteratively, but recursion is more straightforward.
+
+So, let's outline the code.
+
+The cage parameter is a map with :size, :sum, and :used-digits.
+
+So, in the function:
+
+(defn combinations [cage]
+  (let [size (:size cage)
+        sum (:sum cage)
+        used-digits (:used-digits cage)]
+    ;; generate all possible combinations of size digits, sum to sum, digits in increasing order
+    ;; filter out those that have any digit in used-digits
+    ;; return the list, sorted
+    ))
+
+So, the first step is to generate all possible combinations.
+
+Implementing the helper function:
+
+We can write a function that takes the current combination, the start digit, current sum, and returns the list of valid combinations.
+
+Wait, perhaps using a loop or a recursive approach.
+
+Let me think about writing a recursive function.
+
+Define a function that takes the current combination, the next possible digit (start), and the current sum.
+
+Base case: if the current combination has size elements, check if sum equals the target. If yes, return the combination as a valid one.
+
+Else, for each digit from start to 9:
+
+   if current sum + digit > target sum, break (since adding larger digits will only increase the sum beyond target)
+   else, add digit to the combination, and recursively call the function with the new combination, next start (digit + 1), and new sum.
+
+So, in Clojure, this can be implemented as a helper function inside combinations.
+
+Let me try to write this.
+
+So, inside the combinations function:
+
+(defn combinations [cage]
+  (let [size (:size cage)
+        sum (:sum cage)
+        used-digits (:used-digits cage)]
+    (let [generate (fn [current start current-sum]
+                     (if (= (count current) size)
+                       (if (= current-sum sum)
+                         [current]
+                         [])
+                       (loop [d start, result []]
+                         (if (> d 9)
+                           result
+                           (if (> (+ current-sum d) sum)
+                             (recur (inc d) result)
+                             (let [new-current (conj current d)
+                                   new-sum (+ current-sum d)]
+                               (recur (inc d) (concat result (generate new-current (inc d) new-sum))))))))))]
+      (let [all-combinations (generate [] 1 0)]
+        (filter (fn [comb] (every? (fn [d] (not (contains? used-digits d))) comb)) all-combinations))))))
+
+Wait, but I think I made a mistake in the helper function. The helper function is supposed to generate all combinations of size digits, in increasing order, that sum to sum.
+
+Wait, perhaps the helper function is not correctly implemented. Let me think again.
+
+Wait, the helper function is called with current combination, start digit, and current sum.
+
+In each step, for each digit d starting from start, add d to the current combination, and proceed with d+1 as the next start.
+
+Wait, but in the code above, the helper function is a loop that for each d from start to 9, adds d to current, and then calls generate with new-current, next start (d+1), and new sum.
+
+Wait, but in the code I wrote, the helper function is a loop that for each d, adds d to current, and then recursively calls generate with new-current, d+1, and new-sum.
+
+Wait, but in the code, the helper function is written as a loop, but perhaps it's better to write it as a recursive function.
+
+Alternatively, perhaps I should write it as a recursive function.
+
+Let me try to rewrite the helper function.
+
+Define a helper function that takes current combination, start digit, current sum.
+
+If the current combination has size elements:
+
+   if current sum equals sum, return [current]
+
+Else:
+
+   for each d from start to 9:
+
+       if current sum + d > sum, break
+
+       else, recursively call the helper with current + [d], d+1, current sum + d
+
+       collect all the results.
+
+So, in Clojure, this can be implemented as:
+
+(defn helper [current start sum]
+  (if (= (count current) size)
+    (if (= sum target-sum)
+      [current]
+      [])
+    (loop [d start, acc []]
+      (if (> d 9)
+        acc
+        (if (> (+ sum d) target-sum)
+          (recur (inc d) acc)
+          (let [new-current (conj current d)
+                new-sum (+ sum d)]
+            (recur (inc d) (concat acc (helper new-current (inc d) new-sum))))))))))
+
+Wait, but in the code, target-sum is not defined. So perhaps the helper function should take target-sum as a parameter.
+
+Alternatively, since the helper is inside the combinations function, it can access the variables from the outer scope.
+
+So, in the combinations function:
+
+We have size, sum, used-digits.
+
+So, the helper function can access these variables.
+
+So, the helper function can be written as:
+
+(defn helper [current start current-sum]
+  (if (= (count current) size)
+    (if (= current-sum sum)
+      [current]
+      [])
+    (loop [d start, acc []]
+      (if (> d 9)
+        acc
+        (if (> (+ current-sum d) sum)
+          (recur (inc d) acc)
+          (let [new-current (conj current d)
+                new-sum (+ current-sum d)]
+            (recur (inc d) (concat acc (helper new-current (inc d) new-sum))))))))))
+
+Wait, but in this code, for each d, we add d to current, then call helper with new-current, d+1, new-sum.
+
+But in the loop, for each d, we are adding to the accumulator the results of helper.
+
+Wait, but the helper function is called recursively, and for each d, the helper returns a list of combinations.
+
+So, the loop is collecting all the possible combinations by iterating d from start to 9, and for each d, adding the combinations generated by helper.
+
+Wait, but perhaps this is not the most efficient way, but for the problem's constraints, it's manageable.
+
+Now, putting it all together.
+
+So, in the combinations function:
+
+We generate all possible combinations using the helper function, then filter out those that have any digit in used-digits.
+
+Wait, but used-digits is a set. So, for each combination, check that none of its digits are in used-digits.
+
+So, the code would be:
+
+(filter (fn [comb] (every? (fn [d] (not (contains? used-digits d))) comb)) all-combinations)
+
+So, putting it all together:
+
+The code inside combinations is:
+
+(let [size (:size cage)
+      sum (:sum cage)
+      used-digits (:used-digits cage)]
+  (let [helper (fn [current start current-sum]
+                 (if (= (count current) size)
+                   (if (= current-sum sum)
+                     [current]
+                     [])
+                   (loop [d start, acc []]
+                     (if (> d 9)
+                       acc
+                       (if (> (+ current-sum d) sum)
+                         (recur (inc d) acc)
+                         (let [new-current (conj current d)
+                               new-sum (+ current-sum d)]
+                           (recur (inc d) (concat acc (helper new-current (inc d) new-sum))))))))))]
+    (let [all-combinations (helper [] 1 0)]
+      (filter (fn [comb] (every? (fn [d] (not (contains? used-digits d))) comb)) all-combinations))))
+
+Wait, but in the helper function, the initial call is helper [] 1 0.
+
+Yes.
+
+But wait, what if the cage has a size of 0? Well, according to the problem statement, the cage has a size, which is the number of cells in the cage, so it's at least 1.
+
+So, the code should handle that.
+
+Testing this code with the examples.
+
+Example 1: cage with size 3, sum 7, used-digits empty.
+
+The helper function should generate all combinations of 3 distinct digits in increasing order that sum to 7.
+
+Possible combinations:
+
+1,2,4 → sum 7.
+
+Are there any others?
+
+1+2+4=7.
+
+What about 1+3+3? No, because digits must be unique.
+
+So, only one combination.
+
+So, the function returns [[1 2 4]].
+
+Which matches the example.
+
+Example 2: cage with size 2, sum 10, used-digits empty.
+
+The helper function generates all 2-digit combinations in increasing order that sum to 10.
+
+Which are 19, 28, 37, 46.
+
+So, the function returns [[1 9], [2 8], [3 7], [4 6]].
+
+Which matches the example.
+
+Example 3: cage with size 2, sum 10, used-digits #{1,4}.
+
+So, the helper function generates the same four combinations as in example 2.
+
+Then, the filter removes any combination that contains 1 or 4.
+
+So, 19 is invalid (contains 1), 46 is invalid (contains 4). So, the valid combinations are 28 and 37.
+
+So, the function returns [[2 8], [3 7]].
+
+Which matches the example.
+
+So, the code seems to handle these cases.
+
+But wait, in the helper function, when the current combination is built, it's in increasing order. So, the generated combinations are already in order, and the list of combinations is in the correct order.
+
+So, the function returns the combinations in the correct order, and no further sorting is needed.
+
+Wait, but in the problem statement, the output must be sorted. So, perhaps the function should return the combinations in sorted order.
+
+In the examples, the combinations are returned in the order of their digits, which is the same as the order in which they are generated.
+
+So, perhaps the code is correct.
+
+But wait, what if the helper function returns the combinations in a different order? For example, for a cage with size 3 and sum 10, the combinations could be 127, 136, 145, 235.
+
+But the helper function would generate them in the order 127, 136, 145, 235.
+
+So, the list is already in order.
+
+Thus, the function returns the combinations in the correct order.
+
+So, the code should be correct.
+
+But let's test another case.
+
+Suppose cage is size 2, sum 5, used-digits empty.
+
+Possible combinations: 14, 23.
+
+So, the function should return [[1 4], [2 3]].
+
+Yes.
+
+Another test case: cage size 1, sum 5, used-digits empty.
+
+Only one combination: [5].
+
+Yes.
+
+What about cage size 4, sum 10.
+
+Possible combinations: 1,2,3,4 → sum 10.
+
+Is there any other combination?
+
+1+2+3+4=10.
+
+So, only one combination.
+
+So, the function returns [[1 2 3 4]].
+
+Yes.
+
+Another test case: cage size 2, sum 3.
+
+Possible combinations: 12.
+
+So, the function returns [[1 2]].
+
+Yes.
+
+So, the code seems to handle these cases.
+
+Now, what about the used-digits?
+
+Suppose cage size 2, sum 10, used-digits #{9}.
+
+So, the helper function generates 19, 28, 37, 46.
+
+But 19 is invalid because 9 is in used-digits.
+
+So, the valid combinations are 28, 37, 46.
+
+Wait, no, 19 is invalid because 9 is in used-digits. So, the function should return [[2 8], [3 7], [4 6]].
+
+Yes.
+
+So, the code correctly filters out the combinations that include any digit in used-digits.
+
+Thus, the code should be correct.
+
+Now, let's think about the code structure.
+
+In the combinations function, the helper is a nested function.
+
+But in Clojure, functions can be nested, so this should be fine.
+
+But wait, in the helper function, the variables size and sum are taken from the outer scope.
+
+Yes.
+
+So, the code should work.
+
+But perhaps the helper function can be written more efficiently.
+
+Alternatively, perhaps using a different approach, like using the combinations function from a library, but since the starter code doesn't include any, I have to implement it myself.
+
+So, the code should be correct.
+
+Now, let's write the code.
+
+Wait, but in the helper function, the loop is written as a loop with d starting from start, and for each d, if current-sum + d > sum, break.
+
+Else, add d to current, and recursively call helper with new-current, d+1, new-sum.
+
+But in the code I wrote earlier, the helper function is a loop that for each d, adds to the accumulator the result of helper.
+
+Wait, perhaps the helper function is not correctly implemented.
+
+Wait, in the helper function, the loop is:
+
+loop [d start, acc []]
+
+for each d from start to 9:
+
+   if current-sum + d > sum → break
+
+   else:
+
+      new-current = current + [d]
+
+      new-sum = current-sum + d
+
+      call helper with new-current, d+1, new-sum
+
+      collect the results into acc.
+
+So, the helper function is supposed to return all possible combinations starting with current, with digits >= start, and summing to sum.
+
+But in the code, the helper function is called recursively, and the results are concatenated into the accumulator.
+
+Wait, perhaps the helper function is correct.
+
+But perhaps the code can be written more cleanly.
+
+Alternatively, perhaps the helper function can be written as a recursive function without using a loop.
+
+Wait, perhaps the helper function can be written as:
+
+(defn helper [current start current-sum]
+  (if (= (count current) size)
+    (if (= current-sum sum)
+      [current]
+      [])
+    (for [d (range start 10)
+          :when (<= (+ current-sum d) sum)]
+      (concat (helper (conj current d) (inc d) (+ current-sum d))))))
+
+Wait, but this would generate a list of lists, but each step would be a list of combinations.
+
+Wait, but the for loop would collect all the results from each d.
+
+But I'm not sure if this would correctly generate all combinations.
+
+Alternatively, perhaps the helper function can be written using a for loop that iterates d from start to 9, and for each d, if current-sum + d <= sum, then recursively call helper with new parameters, and collect the results.
+
+But in Clojure, the for loop returns a lazy sequence, which may not be the most efficient way, but for the problem's constraints, it's acceptable.
+
+So, perhaps the helper function can be rewritten as:
+
+(defn helper [current start current-sum]
+  (if (= (count current) size)
+    (if (= current-sum sum)
+      [current]
+      [])
+    (apply concat
+           (for [d (range start 10)
+                 :when (<= (+ current-sum d) sum)]
+             (helper (conj current d) (inc d) (+ current-sum d))))))
+
+Yes, this seems better.
+
+So, the helper function is a recursive function that for each d from start to 9, if adding d doesn't exceed the sum, then recursively calls helper with the new current, d+1 as the next start, and new sum.
+
+The apply concat is used to flatten the results, as each recursive call returns a list of combinations, and we need to collect all of them into a single list.
+
+So, this version of the helper function is more concise and easier to read.
+
+So, the code inside the combinations function becomes:
+
+(let [size (:size cage)
+      sum (:sum cage)
+      used-digits (:used-digits cage)]
+  (let [helper (fn [current start current-sum]
+                 (if (= (count current) size)
+                   (if (= current-sum sum)
+                     [current]
+                     [])
+                   (apply concat
+                          (for [d (range start 10)
+                                :when (<= (+ current-sum d) sum)]
+                            (helper (conj current d) (inc d) (+ current-sum d))))))]
+    (let [all-combinations (helper [] 1 0)]
+      (filter (fn [comb] (every? (fn [d] (not (contains? used-digits d))) comb)) all-combinations))))
+
+Yes, this should work.
+
+Testing this code with the examples.
+
+In example 1, cage size 3, sum 7.
+
+The helper function starts with current empty, start 1, sum 0.
+
+It iterates d from 1 to 9.
+
+For d=1:
+
+current becomes [1], start 2, sum 1.
+
+Then, in the next level, d ranges from 2 to 9.
+
+For d=2:
+
+current becomes [1,2], start 3, sum 3.
+
+Next level, d ranges from 3 to 9.
+
+For d=4:
+
+current becomes [1,2,4], sum 7. Since size is 3, it returns [[1 2 4]].
+
+Other d's in this level would have sum + d >7, so they are skipped.
+
+So, the helper function returns [[1 2 4]].
+
+Thus, the code works.
+
+Another test case: cage size 2, sum 10.
+
+The helper function starts with current empty, start 1, sum 0.
+
+d=1: current [1], start 2, sum 1.
+
+In next level, d ranges from 2 to 9.
+
+d=9: sum 1+9=10. So, returns [[1 9]].
+
+d=2: sum 1+2=3. Next level, d ranges from 3 to 9.
+
+Looking for sum 10-3=7.
+
+d=8: 3+8=11>7? No, 3+8=11>7? Wait, current sum is 3, adding 8 gives 11, which is larger than 10. So, this is skipped.
+
+Wait, no, in the helper function, the condition is (<= (+ current-sum d) sum). So, in this case, current-sum is 3, d=8: 3+8=11>10 → condition is false, so it's skipped.
+
+Wait, but 3+8=11>10, so it's not added.
+
+Wait, but in the example 2, the sum is 10, and the combination 28 is valid.
+
+So, perhaps the helper function is not generating it.
+
+Wait, perhaps I made a mistake in the helper function.
+
+Wait, in the helper function, for the current [2], start is 3, sum is 2.
+
+Then, d ranges from 3 to 9.
+
+For d=8: 2+8=10 → sum is 10. So, current becomes [2,8], which is a valid combination.
+
+So, the helper function should generate [2 8].
+
+But according to the code, when current is [2], sum is 2.
+
+d=8: 2+8=10 <=10 → yes.
+
+So, helper is called with [2,8], start 9, sum 10.
+
+Since size is 2, it returns [[2 8]].
+
+So, the code should generate all four combinations.
+
+Wait, perhaps I made a mistake in the earlier analysis.
+
+So, the helper function is correct.
+
+Thus, the code should work.
+
+So, the final code is as written.
+
+</think>
+To solve this problem, we need to determine all valid combinations of digits for a given cage in a Killer Sudoku puzzle. The solution must adhere to the rules of Killer Sudoku, where each digit in a cage must be unique and their sum must match the given cage sum. Additionally, we must consider any constraints from the Sudoku grid, such as digits already present in the same row, column, or box.
+
+### Approach
+1. **Generate Combinations**: We generate all possible combinations of digits of a given size that sum up to the specified cage sum. Each combination must consist of unique digits in increasing order to avoid duplicates and ensure correct ordering.
+2. **Filter Valid Combinations**: After generating all possible combinations, we filter out those that include any digits already present in the same row, column, or box (as specified by the `used-digits` set).
+3. **Return Sorted Combinations**: The valid combinations are returned in lexicographical order.
+
+### Solution Code
+```clojure
+(ns killer-sudoku-helper)
+
+(defn combinations
+  "Returns the valid combinations for a given cage."
+  [cage]
+  (let [size (:size cage)
+        sum (:sum cage)
+        used-digits (:used-digits cage)]
+    (let [helper (fn [current start current-sum]
+                   (if (= (count current) size)
+                     (if (= current-sum sum)
+                       [current]
+                       [])
+                     (apply concat
+                            (for [d (range start 10)
+                                  :when (<= (+ current-sum d) sum)]
+                              (helper (conj current d) (inc d) (+ current-sum d))))))]
+      (let [all-combinations (helper [] 1 0)]
+        (filter (fn [comb] (every? (fn [d] (not (contains? used-digits d))) comb)) all-combinations)))))
+```
+
+### Explanation
+1. **Helper Function**: The `helper` function is a recursive function that generates all valid combinations of digits. It starts with an empty combination and iteratively adds digits from the current starting point, ensuring that each new digit is larger than the previous to maintain order and avoid duplicates.
+2. **Combination Generation**: For each digit added to the current combination, the function checks if the sum of the current combination plus the new digit exceeds the cage sum. If it does, the digit is skipped. Otherwise, the function recursively continues to build the combination.
+3. **Filtering**: After generating all possible combinations, we filter out those that include any digits from the `used-digits` set, ensuring that the solution adheres to the constraints of the Sudoku grid.
+4. **Return Order**: The valid combinations are returned in lexicographical order, as they are generated in increasing order of digits.
+
+This approach efficiently generates and filters combinations, ensuring that the solution is both correct and optimal for the given constraints.

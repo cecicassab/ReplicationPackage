@@ -1,0 +1,794 @@
+<think>
+Okay, I need to solve this problem where I have to implement the next generation of Conway's Game of Life in Elixir. The function is called tick and takes a matrix as input, which is a list of lists containing 0s and 1s. I have to apply the rules to each cell and return the next state.
+
+Hmm, let's think about the rules again. Each cell looks at its eight neighbors. The rules are:
+
+1. Any live cell with two or three live neighbors lives on.
+2. Any dead cell with exactly three live neighbors becomes alive.
+3. All other cells die or stay dead.
+
+So for each cell in the matrix, I need to count how many of its eight neighbors are alive. Then, based on that count and the current state, decide if it's alive or dead in the next generation.
+
+First, I need to figure out how to process each cell. Since the matrix is a list of lists, I can iterate over each row and each cell in the row. But for each cell, I need to look at all eight surrounding cells. That includes cells that might be out of bounds, like the first row or last column. So I have to handle those cases carefully to avoid index errors.
+
+Wait, how do I handle the edges? For example, a cell in the top-left corner has only three neighbors. So when checking neighbors, I need to make sure that I don't go out of the matrix's bounds. So for each cell at (i,j), I'll check all eight possible directions, but only count those that are within the matrix.
+
+So the plan is:
+
+1. For each cell (i,j), count the number of live neighbors.
+2. Based on the count and the current state, determine the next state.
+
+But how do I efficiently compute the neighbors? Maybe for each cell, I can generate all possible neighbor coordinates and then check if they are within the matrix's dimensions.
+
+Let me think about the steps in code.
+
+First, I'll get the number of rows and columns. The matrix is a list of lists, so rows = length(matrix), and columns = length(matrix[0]) assuming matrix is non-empty.
+
+Wait, but what if the matrix is empty? Well, according to the problem statement, it's a matrix of 1s and 0s, so I guess it's non-empty.
+
+So rows = length(matrix), cols = length(matrix[0]).
+
+Then, for each cell (i,j), I'll loop through all eight possible neighbor positions. The neighbors are at (i-1,j-1), (i-1,j), (i-1,j+1), (i,j-1), (i,j+1), (i+1,j-1), (i+1,j), (i+1,j+1).
+
+For each of these, I need to check if the row and column are within 0 <= row < rows and 0 <= col < cols. If yes, then add the value of that cell to the neighbor count.
+
+Once I have the count, apply the rules.
+
+So for each cell, current_state = matrix[i][j].
+
+count = number of live neighbors.
+
+If current_state is 1 (alive):
+   if count is 2 or 3, next state is 1.
+   else, 0.
+
+If current_state is 0 (dead):
+   if count is exactly 3, next state is 1.
+   else, 0.
+
+So I can create a new matrix where each cell is computed based on these rules.
+
+But how to implement this in Elixir.
+
+Let me think about the structure.
+
+The function tick takes the matrix. So first, I need to process each row and each cell in the row.
+
+I can create a new matrix by mapping each row, and within each row, mapping each cell.
+
+But in Elixir, lists are immutable, so I can't modify them in place. So I need to build a new list.
+
+So the steps in code:
+
+1. Get the number of rows and columns.
+
+rows = length(matrix)
+if rows == 0, return matrix
+cols = length(matrix[0])
+
+2. For each row index i from 0 to rows-1:
+   For each column index j from 0 to cols-1:
+      count = count_live_neighbors(matrix, i, j, rows, cols)
+      current = matrix[i][j]
+      next_state = determine_next_state(current, count)
+      add next_state to the new row.
+
+So I'll need helper functions: count_live_neighbors and determine_next_state.
+
+Wait, but in Elixir, functions are defined inside the module, so I can define these helper functions inside the tick function or as private functions.
+
+Alternatively, I can compute everything inline.
+
+But for clarity, perhaps it's better to have helper functions.
+
+So let's outline the helper functions.
+
+count_live_neighbors(matrix, i, j, rows, cols) do:
+   count = 0
+   for each of the 8 possible neighbor positions:
+      if the position is within the matrix, add the value to count.
+   return count
+
+determine_next_state(current, count) do:
+   if current == 1:
+      if count == 2 or count ==3, return 1
+      else, return 0
+   else:
+      if count ==3, return 1
+      else, return 0
+
+Wait, but in Elixir, functions can't be defined inside other functions. So I need to define these as private functions inside the module.
+
+Alternatively, I can compute everything within the mapping functions.
+
+Hmm, perhaps it's better to compute the count within the mapping.
+
+So, in the tick function:
+
+We can process each cell as follows:
+
+new_matrix = Enum.map(matrix, fn row ->
+  Enum.map(row, fn cell ->
+    # compute the next state based on cell and neighbors
+  end)
+end)
+
+But to compute the neighbors, I need the position (i,j) of the cell. So perhaps I need to track the row index and column index.
+
+Wait, but in Elixir, when mapping over a list, you can get the index using Enum.with_index.
+
+So perhaps:
+
+new_matrix = Enum.map_with_index(matrix, fn row, i ->
+  Enum.map_with_index(row, fn cell, j ->
+    # compute next state for cell at (i,j)
+  end)
+end)
+
+Yes, that makes sense.
+
+So inside the inner map, for each cell at (i,j), compute the count.
+
+So, for each (i,j), loop through all 8 possible neighbor positions.
+
+So, for each di in [-1, 0, 1], and dj in [-1, 0, 1], except when di and dj are both 0 (since that's the cell itself).
+
+Wait, no. Because the current cell is (i,j), and the neighbors are all cells where either di or dj is not zero. So for each of the 8 directions, we have di and dj as -1, 0, or +1, except both zero.
+
+So, for each di in -1, 0, 1:
+   for each dj in -1, 0, 1:
+      if di == 0 and dj == 0, skip
+      else, check if (i+di) is between 0 and rows-1, and (j+dj) is between 0 and cols-1.
+
+So in code:
+
+count = 0
+for di <- [-1, 0, 1] do
+  for dj <- [-1, 0, 1] do
+    if di == 0 and dj == 0 do
+      next
+    else
+      ni = i + di
+      nj = j + dj
+      if ni >= 0 and ni < rows and nj >=0 and nj < cols do
+        count += matrix[ni][nj]
+      end
+    end
+  end
+end
+
+Wait, but in Elixir, you can't modify variables in loops like that. So perhaps I need to accumulate the count using a function or a reduce.
+
+Alternatively, I can generate all 8 possible neighbor positions, filter those that are within bounds, and sum their values.
+
+So perhaps:
+
+neighbors = for di <- [-1, 0, 1], dj <- [-1, 0, 1], do: {di, dj}
+neighbors = List.delete(neighbors, {0,0}) # remove the current cell
+
+Then, for each {di, dj} in neighbors:
+   ni = i + di
+   nj = j + dj
+   if ni is within 0..rows-1 and nj is within 0..cols-1, then add matrix[ni][nj] to count.
+
+So in code:
+
+count = 0
+for {di, dj} <- neighbors do
+  ni = i + di
+  nj = j + dj
+  if ni >= 0 and ni < rows and nj >= 0 and nj < cols do
+    count += matrix[ni][nj]
+  end
+end
+
+But in Elixir, you can't do +=, so perhaps use a reduce.
+
+Alternatively, collect all valid neighbor cells and sum them.
+
+So perhaps:
+
+valid_neighbors = for {di, dj} <- neighbors,
+                      ni = i + di,
+                      nj = j + dj,
+                      ni >= 0 and ni < rows,
+                      nj >= 0 and nj < cols,
+                      do: matrix[ni][nj]
+count = Enum.sum(valid_neighbors)
+
+Yes, that's a cleaner way.
+
+So putting it all together:
+
+In the inner map, for each cell at (i,j):
+
+neighbors = for di <- [-1, 0, 1], dj <- [-1, 0, 1], do: {di, dj}
+neighbors = List.delete(neighbors, {0,0})
+
+valid_neighbors = for {di, dj} <- neighbors,
+                      ni = i + di,
+                      nj = j + dj,
+                      ni >= 0 and ni < rows,
+                      nj >= 0 and nj < cols,
+                      do: matrix[ni][nj]
+
+count = Enum.sum(valid_neighbors)
+
+current = cell
+
+Then determine next state.
+
+So, current is 1 or 0.
+
+If current is 1:
+   if count is 2 or 3, next is 1
+   else, 0
+Else:
+   if count is 3, next is 1
+   else, 0
+
+So in code:
+
+if current == 1 do
+  if count in [2,3], do: 1, else: 0
+else
+  if count == 3, do: 1, else: 0
+end
+
+Putting it all together.
+
+Now, let's think about the code structure.
+
+The function tick will:
+
+1. Get the rows and cols.
+
+rows = length(matrix)
+if rows == 0, return []
+cols = length(matrix[0])
+
+2. For each row index i, and each column index j, compute the next state.
+
+So, in code:
+
+def tick(matrix) do
+  rows = length(matrix)
+  if rows == 0, do: []
+  cols = length(matrix[0])
+  Enum.map_with_index(matrix, fn row, i ->
+    Enum.map_with_index(row, fn cell, j ->
+      # compute count
+      neighbors = for di <- [-1, 0, 1], dj <- [-1, 0, 1], do: {di, dj}
+      neighbors = List.delete(neighbors, {0, 0})
+      valid_neighbors = for {di, dj} <- neighbors,
+                            ni = i + di,
+                            nj = j + dj,
+                            ni >= 0 and ni < rows,
+                            nj >= 0 and nj < cols,
+                            do: matrix[ni][nj]
+      count = Enum.sum(valid_neighbors)
+      current = cell
+      if current == 1 do
+        if count == 2 or count == 3, do: 1, else: 0
+      else
+        if count == 3, do: 1, else: 0
+      end
+    end)
+  end)
+end
+
+Wait, but in Elixir, the Enum.map_with_index function is used correctly here. So for each row, we get the index i, and for each cell in the row, the index j.
+
+But wait, in Elixir, the Enum.map_with_index function returns a list where each element is the transformed element, along with its index. Wait no, no. The function is called as Enum.map_with_index(list, fun), where fun is called with element and index. So in this case, for each row in matrix, we get row and i (the row index). Then, for each cell in row, we get cell and j (the column index).
+
+Yes, that's correct.
+
+Testing this code.
+
+Let me think about a sample input.
+
+Sample Input 1:
+
+matrix = [
+  [0,1,0],
+  [0,0,1],
+  [1,1,1],
+  [0,0,0]
+]
+
+Wait, perhaps a simpler test case.
+
+Test Case 1:
+
+matrix = [
+  [0, 1, 0],
+  [0, 0, 1],
+  [1, 1, 1],
+  [0, 0, 0]
+]
+
+Wait, perhaps a known test case.
+
+Another test case: a blinker.
+
+Blinker is a 3x3 grid with a horizontal line of 3 live cells. It oscillates between horizontal and vertical.
+
+Initial state:
+
+0 1 0
+0 1 0
+0 1 0
+
+After one tick, it becomes:
+
+0 0 0
+1 1 1
+0 0 0
+
+So let's see.
+
+In code, for each cell in the initial state.
+
+For example, the center cell (1,1) has 2 live neighbors (above and below). So it stays alive.
+
+Wait, no. Wait, in the initial state, the center cell is 1. Its neighbors are the cells above, below, left, right, and diagonals.
+
+Wait, in the initial state, the cells are:
+
+Row 0: 0 1 0
+Row 1: 0 1 0
+Row 2: 0 1 0
+
+So for cell (0,1):
+
+Neighbors are:
+
+(0-1,1-1) = (-1,0) invalid
+(0-1,1) = (-1,1) invalid
+(0-1,1+1) = (-1,2) invalid
+(0,1-1) = (0,0) which is 0
+(0,1+1) = (0,2) which is 0
+(0+1,1-1) = (1,0) which is 0
+(0+1,1) = (1,1) which is 1
+(0+1,1+1) = (1,2) which is 0
+
+So count is 1.
+
+So current is 1, count is 1. So next state is 0.
+
+Similarly, for cell (1,1):
+
+Neighbors are:
+
+(0,0) 0
+(0,1) 1
+(0,2) 0
+(1,0) 0
+(1,2) 0
+(2,0) 0
+(2,1) 1
+(2,2) 0
+
+So count is 2.
+
+So current is 1, count is 2: next state is 1.
+
+Wait, but according to the rules, a live cell with two live neighbors lives on. So yes.
+
+Wait, but in the initial state, the cell (1,1) has two live neighbors (above and below). So it stays alive.
+
+But in the next generation, the blinker becomes vertical.
+
+Wait, perhaps I should test the code with this case.
+
+But perhaps it's better to proceed and see if the code correctly handles this.
+
+Another thing to consider: the matrix is a list of lists, so in Elixir, each row is a list. So when accessing matrix[ni][nj], it's correct.
+
+Wait, in Elixir, matrix is a list of lists. So matrix[i] is the ith row, which is a list. Then, matrix[i][j] is the jth element of that row.
+
+Yes.
+
+So the code should handle that.
+
+Another test case: a single live cell.
+
+matrix = [[1]]
+
+Then, all neighbors are out of bounds. So count is 0.
+
+Current is 1, count is 0: next state is 0.
+
+So the output is [[0]].
+
+Another test case: a 2x2 matrix with all live cells.
+
+matrix = [
+  [1,1],
+  [1,1]
+]
+
+Each cell has 3 live neighbors.
+
+For example, cell (0,0):
+
+Neighbors are (0,1), (1,0), (1,1). All are 1. So count is 3.
+
+Current is 1: count is 3 → next state is 1.
+
+Similarly for all cells. So the next state is same as current.
+
+Wait, no. Wait, for cell (0,0):
+
+Neighbors are (0,1), (1,0), (1,1). So count is 3.
+
+So current is 1, count is 3 → next state is 1.
+
+So the next state is same as current.
+
+So the code should return the same matrix.
+
+Another test case: a dead cell with exactly three live neighbors.
+
+matrix = [
+  [0,1,0],
+  [0,1,0],
+  [0,0,0]
+]
+
+The center cell is 1, and the cell (2,1) is 0.
+
+For cell (2,1):
+
+Neighbors are:
+
+(1,0): 0
+(1,1): 1
+(1,2): 0
+(2,0): 0
+(2,2): 0
+(3,0): out of bounds
+(3,1): out of bounds
+(3,2): out of bounds.
+
+Wait, no. Wait, the matrix has 3 rows (indices 0,1,2). So for cell (2,1), i=2, j=1.
+
+Neighbors:
+
+i-1=1, j-1=0 → (1,0) → 0
+i-1=1, j=1 → (1,1) → 1
+i-1=1, j+1=2 → (1,2) → 0
+i=2, j-1=0 → (2,0) → 0
+i=2, j+1=2 → (2,2) → 0
+i+1=3 → out of bounds, so no.
+
+So count is 1.
+
+So current is 0, count is 1 → next state is 0.
+
+Wait, but perhaps I made a mistake in the test case.
+
+Wait, perhaps I should have a dead cell with exactly three live neighbors.
+
+Let me think of a 3x3 matrix where the center is dead, and three of its neighbors are alive.
+
+For example:
+
+matrix = [
+  [1, 0, 1],
+  [0, 0, 0],
+  [1, 0, 1]
+]
+
+Wait, no. Let's think of a cell that has exactly three live neighbors.
+
+Wait, perhaps:
+
+matrix = [
+  [0, 1, 0],
+  [1, 0, 1],
+  [0, 1, 0]
+]
+
+In this case, the center cell (1,1) is dead. Its neighbors are:
+
+(0,0): 0
+(0,1):1
+(0,2):0
+(1,0):1
+(1,2):1
+(2,0):0
+(2,1):1
+(2,2):0
+
+So count is 4. So current is 0, count is 4 → next state is 0.
+
+Hmm, perhaps I need a different setup.
+
+Alternatively, perhaps a 3x3 matrix where the center is dead, and three of its neighbors are alive.
+
+Like:
+
+matrix = [
+  [0, 1, 0],
+  [1, 0, 0],
+  [0, 0, 0]
+]
+
+In this case, cell (1,1) is dead. Its neighbors are:
+
+(0,0):0
+(0,1):1
+(0,2):0
+(1,0):1
+(1,2):0
+(2,0):0
+(2,1):0
+(2,2):0
+
+So count is 2. So current is 0, count is 2 → next state is 0.
+
+Not what I want.
+
+Wait, perhaps:
+
+matrix = [
+  [1, 1, 0],
+  [1, 0, 0],
+  [0, 0, 0]
+]
+
+Cell (1,1) is dead.
+
+Neighbors:
+
+(0,0):1
+(0,1):1
+(0,2):0
+(1,0):1
+(1,2):0
+(2,0):0
+(2,1):0
+(2,2):0
+
+Count is 3. So current is 0, count is 3 → next state is 1.
+
+So in the next generation, cell (1,1) becomes alive.
+
+So the code should reflect that.
+
+So in this case, the code should correctly compute the count as 3 for cell (1,1), and set it to 1.
+
+So the code seems to handle that.
+
+Another thing to consider: performance. For large matrices, this approach could be slow because for each cell, it's checking 8 neighbors, each requiring a matrix lookup. But given that the problem is for a programming challenge, perhaps it's acceptable.
+
+Now, let's think about the code.
+
+In the code, for each cell, we generate all 8 possible neighbor positions, then filter out those that are out of bounds, and sum their values.
+
+Yes.
+
+So the code should correctly compute the next state.
+
+Potential issues:
+
+- Handling the matrix correctly, especially when rows have varying lengths. But according to the problem statement, the matrix is a list of lists of 0s and 1s, so I assume all rows are of the same length.
+
+- Edge cases, like single-row or single-column matrices.
+
+Testing a single-row matrix:
+
+matrix = [[1, 0, 1]]
+
+Each cell has two neighbors (left and right, except for the ends).
+
+For cell (0,0):
+
+Neighbors are (0,1) and (0, -1) (invalid). So count is 1.
+
+Current is 1, count is 1 → next state is 0.
+
+For cell (0,1):
+
+Neighbors are (0,0) and (0,2). Both are 1 and 1. So count is 2.
+
+Current is 0 → count is 2 → next state is 0.
+
+For cell (0,2):
+
+Neighbors are (0,1) and (0,3) (invalid). So count is 1.
+
+Current is 1 → count is 1 → next state is 0.
+
+So the next state is [[0,0,0]].
+
+Which is correct.
+
+Another test case: a single cell.
+
+matrix = [[1]]
+
+Neighbors: none. So count is 0.
+
+Current is 1 → count is 0 → next state is 0.
+
+So the code returns [[0]].
+
+Another test case: a 2x2 matrix where all are alive.
+
+matrix = [[1,1], [1,1]]
+
+Each cell has 3 live neighbors.
+
+For example, cell (0,0):
+
+Neighbors are (0,1), (1,0), (1,1) → all 1s. Count is 3.
+
+Current is 1 → count is 3 → next state is 1.
+
+So all cells remain alive.
+
+So the code returns the same matrix.
+
+Another test case: a 3x3 matrix with a cross.
+
+matrix = [
+  [0,1,0],
+  [1,1,1],
+  [0,1,0]
+]
+
+Each cell in the center row and column is alive.
+
+For cell (1,1):
+
+Neighbors are all 8 surrounding cells. Let's see:
+
+(0,0):0
+(0,1):1
+(0,2):0
+(1,0):1
+(1,2):1
+(2,0):0
+(2,1):1
+(2,2):0
+
+Count is 4.
+
+Current is 1 → count is 4 → next state is 0.
+
+So the center cell dies.
+
+But what about the other cells?
+
+For example, cell (0,1):
+
+Neighbors are:
+
+(0,0):0
+(0,2):0
+(1,0):1
+(1,1):1
+(1,2):1
+(-1,0): invalid
+(-1,1): invalid
+(-1,2): invalid.
+
+Wait, no. For cell (0,1), i=0, j=1.
+
+Neighbors:
+
+i-1 = -1 → invalid for all dj.
+
+So only the cells where i+di >=0.
+
+So neighbors are:
+
+(0-1, 1-1) → (-1,0) invalid
+(0-1,1) → (-1,1) invalid
+(0-1,1+1) → (-1,2) invalid
+(0,1-1) → (0,0) → 0
+(0,1+1) → (0,2) → 0
+(0+1,1-1) → (1,0) →1
+(0+1,1) → (1,1) →1
+(0+1,1+1) → (1,2) →1
+
+So count is 3.
+
+Current is 1 → count is 3 → next state is 1.
+
+So cell (0,1) remains alive.
+
+Similarly, cell (1,0):
+
+Neighbors are:
+
+(0,-1) invalid
+(0,0) →0
+(0,1) →1
+(1,-1) invalid
+(1,1) →1
+(2,-1) invalid
+(2,0) →0
+(2,1) →1
+
+So count is 3.
+
+Current is 1 → next state is 1.
+
+So after the tick, the center cell dies, but the others remain alive.
+
+So the next state would have a ring of live cells around the center.
+
+But perhaps I'm getting ahead of myself.
+
+In any case, the code seems to handle all these cases.
+
+So I think the code is correct.
+
+</think>
+To solve this problem, we need to simulate the next generation of Conway's Game of Life on a given matrix of cells. Each cell can either be alive (1) or dead (0), and the next state of each cell is determined by the number of its live neighbors according to specific rules.
+
+### Approach
+1. **Problem Analysis**: Each cell in the matrix interacts with its eight neighbors (horizontally, vertically, and diagonally adjacent cells). The rules for the next state of each cell are:
+   - Any live cell with two or three live neighbors lives on.
+   - Any dead cell with exactly three live neighbors becomes alive.
+   - All other cells die or stay dead.
+
+2. **Intuition**: For each cell, we need to count the number of live neighbors. Based on this count and the current state of the cell, we determine the next state. This involves iterating over each cell, checking its neighbors, and applying the rules.
+
+3. **Algorithm**:
+   - For each cell, generate all possible neighbor positions.
+   - Filter out positions that are out of bounds.
+   - Count the number of live neighbors.
+   - Apply the rules to determine the next state of the cell.
+
+4. **Complexity**: The algorithm runs in O(n*m) time complexity, where n is the number of rows and m is the number of columns in the matrix. This is because each cell is processed once, and each cell checks a fixed number of neighbors (8).
+
+### Solution Code
+```elixir
+defmodule GameOfLife do
+  @doc """
+  Apply the rules of Conway's Game of Life to a grid of cells
+  """
+
+  @spec tick(matrix :: list(list(0 | 1))) :: list(list(0 | 1))
+  def tick(matrix) do
+    rows = length(matrix)
+    return [] if rows == 0
+    cols = length(matrix[0])
+    
+    Enum.map_with_index(matrix, fn row, i ->
+      Enum.map_with_index(row, fn cell, j ->
+        neighbors = for di <- [-1, 0, 1], dj <- [-1, 0, 1], do: {di, dj}
+        neighbors = List.delete(neighbors, {0, 0})
+        
+        valid_neighbors = for {di, dj} <- neighbors,
+                              ni = i + di,
+                              nj = j + dj,
+                              ni >= 0 and ni < rows,
+                              nj >= 0 and nj < cols,
+                              do: matrix[ni][nj]
+        
+        count = Enum.sum(valid_neighbors)
+        current = cell
+        
+        if current == 1 do
+          if count in [2, 3], do: 1, else: 0
+        else
+          if count == 3, do: 1, else: 0
+        end
+      end)
+    end)
+  end
+end
+```
+
+### Explanation
+- **Matrix Traversal**: The function `tick` processes each cell in the matrix using `Enum.map_with_index` to get both the row and column indices.
+- **Neighbor Calculation**: For each cell, all possible neighbor positions are generated. Positions that are out of bounds are filtered out.
+- **Live Neighbor Count**: The valid neighbors are summed to count the number of live neighbors.
+- **State Transition**: Based on the count of live neighbors and the current state of the cell, the next state is determined using the rules of Conway's Game of Life.
+
+This approach efficiently computes the next state of each cell by leveraging list comprehensions and functional programming constructs in Elixir, ensuring clarity and correctness.

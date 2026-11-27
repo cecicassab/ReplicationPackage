@@ -1,0 +1,800 @@
+<think>
+Okay, I need to solve this problem where I have to implement the square code cipher in Clojure. Let's see what the problem says.
+
+So, the task is to take an English text, normalize it, then arrange it into a rectangle, and then read the columns to get the ciphertext. Then, output it in specific chunks.
+
+First, I'll break down the steps.
+
+Step 1: Normalize the plaintext. That means removing all spaces and punctuation, and converting to lowercase. So, for example, the input "If man was..." becomes "ifmanwasmeanttostay...".
+
+How to do this in Clojure? Well, I can take the input string, downcase it, then remove all non-alphanumeric characters. Wait, but the problem says to remove spaces and punctuation. So, perhaps I can replace any character that's not a letter or digit with nothing. Or maybe just remove all non-letters, since the example shows only letters.
+
+Wait, looking at the example, the normalized text is all lowercase letters, no spaces or punctuation. So, I can process the input by downcasing it, then removing any characters that are not letters (a-z). So, in Clojure, I can use a regex to replace all non-letters with empty string.
+
+So, for normalize-plaintext function, the steps are:
+- Convert the input string to lowercase.
+- Remove all characters that are not a-z.
+
+Wait, but what about numbers? The problem says English text, so probably no numbers, but the problem statement doesn't mention them. So, perhaps just letters.
+
+So, the function normalize-plaintext will take a string, process it as described.
+
+Next, the square-size function. It needs to determine the number of rows (r) and columns (c) for the rectangle.
+
+The conditions are:
+- r * c >= length of message
+- c >= r
+- c - r <= 1
+
+We need to find the smallest possible c that satisfies these.
+
+Hmm, how to compute r and c.
+
+Let me think about the example given. The normalized text is 54 characters. So, the square is as close as possible. So, the square root of 54 is about 7.35. So, r is 7, c is 8 because 7*8=56 >=54, and 8-7=1 which is <=1.
+
+Another example: if the length is 5, then sqrt(5) is ~2.236. So, possible r and c could be 2 and 3, since 2*3=6 >=5, and 3-2=1.
+
+Wait, but what if the length is a perfect square? Like 9. Then r and c would both be 3.
+
+So, the approach is to find the smallest c such that c >= r, c - r <=1, and r*c >= len.
+
+Wait, but how to find r and c. Let's think about the steps.
+
+Compute the square root of the length. Let's call it s.
+
+If s is an integer, then r = c = s.
+
+Else, r is the floor of s, and c is the ceiling of s. But wait, perhaps not. Because sometimes, r could be floor(s), and c could be floor(s)+1, but sometimes, the product may not be enough.
+
+Wait, let's think of the process:
+
+Compute the length of the normalized string, len.
+
+Compute r as the floor of sqrt(len). Then, compute c as the ceiling of sqrt(len). But if r * c is less than len, then we might need to adjust.
+
+Wait, perhaps a better approach is to find the smallest c such that c >= r, c - r <=1, and r*c >= len.
+
+So, the steps could be:
+
+1. Compute the square root of len, s.
+
+2. r is the floor of s.
+
+3. c is the ceiling of s.
+
+4. If r * c < len, then we need to increase r or c.
+
+Wait, perhaps not. Let's see.
+
+Wait, for len=54, s is ~7.35. So r=7, c=8. 7*8=56 >=54. So that's good.
+
+Another example: len=5. s=2.236. r=2, c=3. 2*3=6 >=5.
+
+Another example: len=6. s=2.449. r=2, c=3. 2*3=6 >=6.
+
+Another example: len=7. s=2.645. r=2, c=3. 2*3=6 <7. So that's not enough. So, in this case, we need to increase r or c.
+
+Wait, in this case, len=7. So, r=2, c=3 gives 6, which is less than 7. So, we need to find the next possible c.
+
+Wait, perhaps the correct approach is to find the smallest c such that c >= r, c - r <=1, and r*c >= len.
+
+So, let's think of it as:
+
+We need to find r and c where r <= c <= r+1, and r*c >= len.
+
+We can compute r as the floor of sqrt(len), then check if r*c >= len.
+
+Wait, perhaps the steps are:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of sqrt(len).
+
+If r * c >= len, then that's our r and c.
+
+Else, we need to increase r by 1.
+
+Wait, let's test this.
+
+Case 1: len=54.
+
+r=7, c=8. 7*8=56 >=54. So, correct.
+
+Case 2: len=7.
+
+r=2, c=3. 2*3=6 <7. So, we need to increase r to 3. Then c=3, 3*3=9 >=7. So, r=3, c=3.
+
+Wait, but in this case, c - r is 0, which is <=1.
+
+So, the process is:
+
+Compute r as floor(sqrt(len)), c as ceiling(sqrt(len)).
+
+If r*c >= len, then that's the pair.
+
+Else, set r = c, and c = r.
+
+Wait, perhaps not. Let's think of len=8.
+
+sqrt(8)=2.828, so r=2, c=3. 2*3=6 <8. So, need to increase r to 3, c=3. 3*3=9 >=8.
+
+So, in this case, r=3, c=3.
+
+Another example: len=10.
+
+sqrt(10)=3.162. r=3, c=4. 3*4=12 >=10. So, correct.
+
+Another example: len=12.
+
+sqrt(12)=3.464. r=3, c=4. 3*4=12 >=12. Correct.
+
+Another example: len=13.
+
+r=3, c=4. 3*4=12 <13. So, need to increase r to 4, c=4. 4*4=16 >=13.
+
+So, the algorithm is:
+
+Compute r as floor(sqrt(len)), c as ceiling(sqrt(len)).
+
+If r*c >= len, then (r,c) is the pair.
+
+Else, set r = c, and c = r.
+
+Wait, but in the case where len=7, the initial r=2, c=3 gives 6 <7. So, we need to set r=3, c=3.
+
+So, the steps are:
+
+Calculate r as the integer part of sqrt(len).
+
+Calculate c as the ceiling of sqrt(len).
+
+If r * c < len, then set r = c, and c = r.
+
+Wait, no. Because in len=7, r=2, c=3. 2*3=6 <7. So, we need to set r=3, c=3.
+
+So, perhaps the correct approach is:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of sqrt(len).
+
+If r * c < len, then set r = c, and c = r.
+
+Wait, but that would set r=3, c=3 for len=7.
+
+Yes.
+
+So, in code, how to compute this.
+
+In Clojure, I can compute the square root using Math/sqrt, then floor and ceiling.
+
+But since len can be zero, I need to handle that.
+
+Wait, but the problem says the input is English text, which may be empty? Or perhaps the function is called with an empty string.
+
+But for the square size, if len is zero, then r and c are zero.
+
+But perhaps the function is called with a non-empty string.
+
+So, in the square-size function, which returns [r c], I need to compute r and c as per the above logic.
+
+So, in code:
+
+defn square-size [s]
+
+Wait, the starter code says the function is square-size, but the starter code doesn't have any parameters. Wait, looking back:
+
+The starter code is:
+
+(ns crypto-square)
+
+(defn normalize-plaintext [] ;; <- arglist goes here
+  ;; your code goes here
+)
+
+(defn square-size [] ;; <- arglist goes here
+  ;; your code goes here
+)
+
+Wait, but that can't be right. Because the functions need to take arguments. So, perhaps the starter code is incomplete, and I need to fill in the parameters.
+
+Wait, the problem says: "CRITICAL: You MUST keep the exact function/class/method names and parameters from the starter code above."
+
+But the starter code shows functions with empty argument lists. That's probably a mistake. Because, for example, normalize-plaintext should take the plaintext as an argument.
+
+So, perhaps the starter code is just a placeholder, and I need to write the functions with the correct parameters.
+
+Wait, but the user says that the starter code is as given, and I must keep the exact function names and parameters.
+
+Wait, but in the starter code, all functions have empty argument lists. That can't be correct. Because, for example, normalize-plaintext must take a string as input.
+
+So, perhaps the starter code is incomplete, and I need to adjust the function signatures.
+
+Wait, but the user says: "CRITICAL: You MUST keep the exact function/class/method names and parameters from the starter code above."
+
+Hmm, that's a problem. Because the starter code shows functions with no parameters, but logically, they need parameters.
+
+Wait, perhaps the starter code is a mistake, and the functions are supposed to have certain parameters. For example, normalize-plaintext takes a string, square-size takes the normalized string, etc.
+
+But since the starter code is given as is, perhaps I need to adjust. Or perhaps the starter code is just a placeholder, and I can define the functions with the correct parameters.
+
+Wait, perhaps the functions are supposed to be called in a certain order, and perhaps the functions are part of a larger system. But given the starter code, perhaps I should proceed as if the functions are supposed to take the necessary parameters.
+
+Alternatively, perhaps the functions are supposed to be called in a certain way, but perhaps the starter code is just a template.
+
+Wait, perhaps the functions are supposed to be called with the plaintext as an argument.
+
+So, for example, normalize-plaintext takes the plaintext string, processes it, and returns the normalized string.
+
+Then, square-size takes the normalized string, computes r and c, returns them as a vector or something.
+
+So, perhaps the functions are:
+
+normalize-plaintext [plaintext]
+
+square-size [normalized]
+
+plaintext-segments [normalized r c]
+
+ciphertext [segments]
+
+normalize-ciphertext [ciphertext]
+
+But the starter code shows functions with no parameters. So, perhaps the starter code is incorrect, and I need to adjust.
+
+But the user says I must keep the exact function names and parameters. So, perhaps the functions are supposed to take no arguments, but that doesn't make sense.
+
+Alternatively, perhaps the functions are supposed to be called with the necessary parameters, but the starter code is just a placeholder.
+
+This is a bit confusing. But perhaps I should proceed as if the functions are supposed to take the necessary parameters.
+
+So, for example, the normalize-plaintext function takes the plaintext string as an argument.
+
+So, I'll proceed under that assumption.
+
+So, moving on.
+
+Once I have r and c, the next step is to break the normalized string into rows. Each row has c characters, except perhaps the last row, which may be shorter.
+
+Wait, no. Because the rectangle is r rows and c columns. So, the total number of characters is r*c. But the normalized string may be shorter than that. So, in that case, the last few rows may be padded with spaces to make up the total.
+
+Wait, no. Wait, the problem says that the rectangle is r x c, and the message is broken into rows. So, the normalized string is filled into the rectangle row-wise, left to right, top to bottom. If the message is shorter than r*c, then the remaining positions are filled with spaces.
+
+Wait, no. Wait, the problem says that the rectangle is r x c, and the message is broken into rows. So, the message is filled into the rectangle row-wise, and if the message is shorter than r*c, the remaining positions are filled with spaces.
+
+So, for example, in the sample, the normalized string is 54 characters. r=7, c=8. 7*8=56. So, two spaces are added at the end.
+
+So, the plaintext-segments function needs to split the normalized string into rows of c characters each, padding with spaces if necessary.
+
+So, the steps for plaintext-segments:
+
+1. Take the normalized string, r, c.
+
+2. Calculate the total length needed: r*c.
+
+3. If the normalized string's length is less than r*c, pad it with spaces to make it r*c.
+
+4. Split the string into r rows, each of length c.
+
+So, for example, in the sample, the normalized string is 54 characters. 7*8=56, so add two spaces.
+
+Then, split into 7 rows of 8 characters each.
+
+So, the function plaintext-segments will return a list of these rows.
+
+Once the plaintext is split into rows, the next step is to read down the columns, left to right, to form the ciphertext.
+
+So, for each column index from 0 to c-1, read the characters from each row at that index, and concatenate them.
+
+So, for the sample, the first column is 'i', 'm', 't', 'g', 'd', 'v', 's', which forms "imtgdvs".
+
+Then the next column is 'f', 'e', 'a', 'o', 'w', 'e', 'f' → "feaowef"? Wait, wait, the sample shows the ciphertext as "imtgdvsfearwermayoogoanouuiontnnlvtwttddesaohghnsseoau".
+
+Wait, perhaps I should think of it as taking each column in order, and for each row, take the character at that column index, and concatenate them.
+
+So, for each column index j from 0 to c-1:
+
+   for each row i from 0 to r-1:
+
+      take the j-th character of row i.
+
+   concatenate all these characters to form a string.
+
+Then, concatenate all these column strings to form the ciphertext.
+
+So, the ciphertext function takes the segments (rows) and returns the concatenated string.
+
+Once the ciphertext is formed, the next step is to split it into chunks that form a perfect rectangle of r x c. Wait, no. The output is the encoded text in chunks that fill perfect rectangles (r X c), with c chunks of r length, separated by spaces.
+
+Wait, the output is the ciphertext split into c chunks, each of length r, separated by spaces.
+
+Wait, no. Wait, the problem says: "Output the encoded text in chunks that fill perfect rectangles (r X c), with c chunks of r length, separated by spaces."
+
+Wait, that's a bit confusing. Let's look at the sample.
+
+In the sample, the ciphertext is "imtgdvsfearwermayoogoanouuiontnnlvtwttddesaohghnsseoau".
+
+The output is split into 8 chunks (c=8), each of 7 characters (r=7), except the last two which are 6 and 5? Wait, no.
+
+Wait, the sample output is:
+
+"imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau "
+
+Wait, each chunk is 7 characters except the last two, which have 6 and 5? Or perhaps the chunks are 7 characters, but the last few are padded with spaces.
+
+Wait, the sample output shows 8 chunks, each of 7 characters. Wait, let's count:
+
+"imtgdvs" →7
+
+"fearwer" →7
+
+"mayoogo" →7
+
+"anouuio" →7
+
+"ntnnlvt" →7
+
+"wttddes" →7
+
+"aohghn " →7 (including the space)
+
+"sseoau " →7 (including the space)
+
+Wait, but the ciphertext is 56 characters. 8 chunks of 7 each make 56.
+
+So, the ciphertext is 56 characters, split into 8 chunks of 7.
+
+So, the process is:
+
+Take the ciphertext, split it into c chunks, each of length r.
+
+If the ciphertext's length is not exactly r*c, then pad with spaces to make it so.
+
+Wait, but in the sample, the ciphertext is 56 characters, which is exactly 7*8.
+
+So, the function normalize-ciphertext is supposed to split the ciphertext into c chunks of r characters each, padding with spaces if necessary.
+
+So, the steps for normalize-ciphertext:
+
+1. Take the ciphertext string.
+
+2. Compute the required length: r * c.
+
+3. If the ciphertext's length is less than required, pad with spaces to reach that length.
+
+4. Split the ciphertext into c chunks, each of length r.
+
+5. Join these chunks with spaces between them.
+
+So, the function normalize-ciphertext will return the string with the chunks separated by spaces.
+
+Putting it all together:
+
+The functions are:
+
+normalize-plaintext: takes the plaintext string, returns the normalized string.
+
+square-size: takes the normalized string, returns [r c].
+
+plaintext-segments: takes the normalized string, r, c, returns a list of rows.
+
+ciphertext: takes the segments, returns the ciphertext string.
+
+normalize-ciphertext: takes the ciphertext string, r, c, returns the formatted string.
+
+Wait, but looking at the starter code, the functions are:
+
+normalize-plaintext, square-size, plaintext-segments, ciphertext, normalize-ciphertext.
+
+So, perhaps the functions are called in this order, each taking the necessary parameters.
+
+So, the overall process is:
+
+plaintext → normalize → get r and c → split into rows → read columns to get ciphertext → split into chunks.
+
+Now, let's think about each function.
+
+First, normalize-plaintext.
+
+Implementing this in Clojure:
+
+We can process the input string by downcasing it, then removing all non-letters.
+
+So, in code:
+
+(defn normalize-plaintext [s]
+  (-> s
+      (clojure.string/lower-case)
+      (clojure.string/replace #"[^a-z]" "")))
+
+Wait, but what about numbers? The problem says English text, so probably not. So, the regex [^a-z] will remove all characters except lowercase a-z.
+
+Wait, but the input is downcased first, so the regex is correct.
+
+So, that's the normalize-plaintext function.
+
+Next, square-size function.
+
+This function takes the normalized string, computes its length, then finds r and c.
+
+So, in code:
+
+(defn square-size [s]
+  (let [len (count s)]
+    (if (zero? len)
+      [0 0]
+      (let [s (Math/sqrt len)
+            r (int (Math/floor s))
+            c (int (Math/ceil s))]
+        (if (>= (* r c) len)
+          [r c]
+          [c c])))))
+
+Wait, let's test this.
+
+For len=54: s=7.348, r=7, c=8. 7*8=56 >=54 → [7 8].
+
+For len=7: s=2.645, r=2, c=3. 2*3=6 <7 → so we set r=3, c=3.
+
+For len=8: s=2.828, r=2, c=3. 2*3=6 <8 → set r=3, c=3.
+
+For len=10: s=3.162, r=3, c=4. 3*4=12 >=10 → [3 4].
+
+For len=12: s=3.464, r=3, c=4. 3*4=12 >=12 → [3 4].
+
+For len=13: s=3.605, r=3, c=4. 3*4=12 <13 → set r=4, c=4.
+
+Yes, that seems correct.
+
+Next, plaintext-segments.
+
+This function takes the normalized string, r, c, and returns a list of rows, each of length c, padding with spaces if necessary.
+
+So, in code:
+
+(defn plaintext-segments [s r c]
+  (let [total-length (* r c)
+        padded (if (< (count s) total-length)
+                 (str s (apply str (repeat (- total-length (count s)) \space)))
+                 s)]
+    (loop [i 0
+           result []]
+      (if (>= i (count padded))
+        result
+        (recur (+ i c)
+               (conj result (subs padded i (+ i c))))))))
+
+Wait, but in the sample, the last row is "sroots  " → two spaces. So, the padding is added at the end.
+
+Yes, this code will pad the string with spaces to reach r*c length, then split into chunks of c characters each.
+
+So, for the sample, the normalized string is 54, r=7, c=8. 7*8=56. So, two spaces are added.
+
+Then, the string is split into 7 rows of 8.
+
+So, the function returns a list of 7 strings, each 8 characters.
+
+Next, the ciphertext function.
+
+This function takes the segments (list of rows), and returns the ciphertext by reading down the columns.
+
+So, for each column index j from 0 to c-1:
+
+   for each row i from 0 to r-1:
+
+      take the j-th character of row i.
+
+   concatenate these to form a string.
+
+Then, concatenate all these column strings.
+
+So, in code:
+
+(defn ciphertext [segments]
+  (let [c (count (first segments))]
+    (apply str
+          (for [j (range c)]
+            (apply str
+                  (for [i (range (count segments))]
+                    (get (segments i) j)))))))
+
+Wait, but in Clojure, for a list of strings, each of length c, for each j in 0..c-1, collect the j-th character of each string, then concatenate.
+
+Yes.
+
+So, for the sample, each row is 8 characters. So, j runs from 0 to 7.
+
+For j=0, collect the 0th character of each row: 'i', 'm', 't', 'g', 'd', 'v', 's' → "imtgdvs".
+
+And so on.
+
+So, the ciphertext function will return the concatenated string.
+
+Finally, the normalize-ciphertext function.
+
+This function takes the ciphertext string, r, c, and splits it into c chunks of r characters each, padding with spaces if necessary, then joins them with spaces.
+
+So, in code:
+
+(defn normalize-ciphertext [s r c]
+  (let [total-length (* r c)
+        padded (if (< (count s) total-length)
+                 (str s (apply str (repeat (- total-length (count s)) \space)))
+                 s)]
+    (loop [i 0
+           result []]
+      (if (>= i (count padded))
+        (clojure.string/join " " result)
+        (recur (+ i r)
+               (conj result (subs padded i (+ i r))))))))
+
+Wait, but in the sample, the ciphertext is 56 characters, which is 7*8. So, it's split into 8 chunks of 7 each.
+
+So, the function returns the string with each chunk separated by a space.
+
+So, putting it all together.
+
+Now, let's think about the function calls.
+
+The overall process is:
+
+1. Normalize the plaintext.
+
+2. Compute r and c.
+
+3. Split into plaintext segments.
+
+4. Generate ciphertext.
+
+5. Normalize the ciphertext into chunks.
+
+But the functions are separate, so each function is called with the necessary parameters.
+
+So, in the code, each function is implemented as per above.
+
+Now, let's test the code with the sample.
+
+Sample input: "If man was meant to stay on the ground, god would have given us roots."
+
+Normalize: "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots" → length 54.
+
+square-size returns [7 8].
+
+plaintext-segments returns 7 rows of 8, with two spaces added.
+
+Then, ciphertext is generated by reading down each column.
+
+Then, normalize-ciphertext splits into 8 chunks of 7, each separated by space.
+
+Which matches the sample output.
+
+Another test case: empty string.
+
+normalize-plaintext returns empty string.
+
+square-size returns [0 0].
+
+plaintext-segments returns empty list.
+
+ciphertext returns empty string.
+
+normalize-ciphertext returns empty string.
+
+Another test case: len=5.
+
+r=2, c=3.
+
+plaintext is "abcde" → padded to 6 with one space.
+
+segments: ["abc", "de "]
+
+ciphertext: for j=0: a, d → "ad"; j=1: b, e → "be"; j=2: c, space → "c ".
+
+So, ciphertext is "adbec ".
+
+Wait, no. Wait, the segments are ["abc", "de "]. So, for j=0: a and d → "ad".
+
+j=1: b and e → "be".
+
+j=2: c and space → "c ".
+
+So, ciphertext is "adbec ".
+
+Wait, no, the ciphertext is "adbec " → length 6.
+
+Then, normalize-ciphertext splits into 3 chunks of 2 each: "ad", "be", "c ".
+
+So, the output is "ad be c ".
+
+Wait, but the ciphertext is 6 characters, which is 2*3=6. So, split into 3 chunks of 2: "ad", "be", "c ".
+
+So, the output is "ad be c ".
+
+Yes.
+
+So, the code should handle that.
+
+Now, let's think about edge cases.
+
+Case where len=1: normalized is "a".
+
+r=1, c=1.
+
+plaintext-segments: ["a"].
+
+ciphertext: "a".
+
+normalize-ciphertext: split into 1 chunk of 1 → "a".
+
+Another case: len=2.
+
+r=1, c=2.
+
+plaintext-segments: ["ab"].
+
+ciphertext: for j=0: a, j=1: b → "ab".
+
+normalize-ciphertext: split into 2 chunks of 1: "a b".
+
+So, output is "a b".
+
+Yes.
+
+Another case: len=3.
+
+r=2, c=2? Wait, no.
+
+Wait, len=3.
+
+sqrt(3)=1.732.
+
+r=1, c=2. 1*2=2 <3. So, set r=2, c=2.
+
+So, plaintext is "abc" → padded to 4 with one space: "abcd" (wait, no, len=3, so padded to 4 with one space → "abcd"? Wait, no, len=3, r=2, c=2: 2*2=4. So, pad with one space.
+
+So, plaintext is "abc ".
+
+Segments: ["ab", "c "].
+
+Ciphertext: j=0: a and c → "ac"; j=1: b and space → "b ".
+
+So, ciphertext is "acb ".
+
+Wait, no. Let's see:
+
+segments are ["ab", "c "].
+
+For j=0: first character of each row: a and c → "ac".
+
+j=1: second character of each row: b and space → "b ".
+
+So, ciphertext is "acb ".
+
+Wait, no, "ac" + "b " → "acb ".
+
+Then, normalize-ciphertext: split into 2 chunks of 2: "ac" and "b ".
+
+So, output is "ac b ".
+
+Wait, but the ciphertext is "acb " → length 4.
+
+So, split into 2 chunks of 2: "ac" and "b ".
+
+So, output is "ac b ".
+
+Yes.
+
+So, the code seems to handle that.
+
+Now, let's think about the code.
+
+Wait, in the square-size function, what if len is zero?
+
+In the code, I have:
+
+(if (zero? len)
+  [0 0]
+  ...)
+
+Yes.
+
+Now, in the plaintext-segments function, what if r is zero? Then, the loop won't run, and returns empty list.
+
+Which is correct.
+
+In the ciphertext function, if segments is empty, returns empty string.
+
+Which is correct.
+
+In the normalize-ciphertext function, if r and c are zero, returns empty string.
+
+Yes.
+
+So, the code should handle all cases.
+
+Now, let's write the code.
+
+But wait, the starter code shows functions with no parameters. So, perhaps the functions are supposed to take the necessary parameters.
+
+So, the functions are:
+
+normalize-plaintext: takes a string.
+
+square-size: takes the normalized string.
+
+plaintext-segments: takes the normalized string, r, c.
+
+ciphertext: takes the segments.
+
+normalize-ciphertext: takes the ciphertext string, r, c.
+
+So, the function signatures are:
+
+(defn normalize-plaintext [s])
+
+(defn square-size [s])
+
+(defn plaintext-segments [s r c])
+
+(defn ciphertext [segments])
+
+(defn normalize-ciphertext [s r c])
+
+So, the code will have these functions.
+
+Putting it all together:
+
+The code is as follows.
+
+</think>
+```clojure
+(ns crypto-square)
+
+(defn normalize-plaintext [s]
+  (-> s
+      (clojure.string/lower-case)
+      (clojure.string/replace #"[^a-z]" "")))
+
+(defn square-size [s]
+  (let [len (count s)]
+    (if (zero? len)
+      [0 0]
+      (let [s (Math/sqrt len)
+            r (int (Math/floor s))
+            c (int (Math/ceil s))]
+        (if (>= (* r c) len)
+          [r c]
+          [c c])))))
+
+(defn plaintext-segments [s r c]
+  (let [total-length (* r c)
+        padded (if (< (count s) total-length)
+                 (str s (apply str (repeat (- total-length (count s)) \space)))
+                 s)]
+    (loop [i 0
+           result []]
+      (if (>= i (count padded))
+        result
+        (recur (+ i c)
+               (conj result (subs padded i (+ i c))))))))
+
+(defn ciphertext [segments]
+  (let [c (count (first segments))]
+    (apply str
+          (for [j (range c)]
+            (apply str
+                  (for [i (range (count segments))]
+                    (get (segments i) j)))))))
+
+(defn normalize-ciphertext [s r c]
+  (let [total-length (* r c)
+        padded (if (< (count s) total-length)
+                 (str s (apply str (repeat (- total-length (count s)) \space)))
+                 s)]
+    (loop [i 0
+           result []]
+      (if (>= i (count padded))
+        (clojure.string/join " " result)
+        (recur (+ i r)
+               (conj result (subs padded i (+ i r))))))))
+```

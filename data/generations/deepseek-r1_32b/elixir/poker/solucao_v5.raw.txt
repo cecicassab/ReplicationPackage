@@ -1,0 +1,965 @@
+<think>
+Okay, I need to solve this problem where I have to find the best poker hand from a list of hands. The function is called best_hand and it takes a list of hands, each hand being a list of strings representing cards. I have to return the highest scoring hand(s), and if there's a tie, return all tied hands in the order they were received.
+
+First, I should think about how to evaluate each poker hand. Each hand has five cards, and each card has a rank and a suit. The ranks go from 2 to A, with A being the highest, except in the case of a straight where A can be low (like A-2-3-4-5).
+
+So, the plan is: for each hand, determine its type (like straight flush, four of a kind, etc.), then compare the hands based on their types and the specific card values.
+
+Let me outline the steps:
+
+1. For each hand, parse the cards into their ranks and suits.
+2. For each hand, determine its poker hand rank (e.g., straight flush, flush, etc.) and the key values that determine its strength within that rank.
+3. Compare all hands based on their ranks and the key values. The highest rank wins. If two hands have the same rank, compare their key values to determine which is stronger.
+4. Collect all hands that have the maximum score and return them in the order they appeared.
+
+So, the first thing I need is a way to evaluate a single hand. Let's think about how to represent each hand's evaluation.
+
+Each evaluation can be a tuple that represents the hand's strength. The tuple can have a primary value indicating the hand's rank (like 8 for straight flush, 7 for four of a kind, etc.), followed by the relevant card values that determine the strength within that rank.
+
+For example:
+- High card: (0, [high cards in descending order])
+- Pair: (1, pair rank, then other cards)
+- Two pairs: (2, higher pair, lower pair, remaining card)
+- Three of a kind: (3, triplet rank, then other cards)
+- Straight: (4, highest card)
+- Flush: (5, all cards in descending order)
+- Full house: (6, triplet rank, then pair rank)
+- Four of a kind: (7, quad rank, then kicker)
+- Straight flush: (8, highest card)
+
+Wait, but according to standard poker rankings, the order is from highest to lowest: straight flush (8), four of a kind (7), full house (6), flush (5), straight (4), three of a kind (3), two pairs (2), one pair (1), high card (0). So the tuple's first element should reflect this hierarchy.
+
+So, for each hand, I'll generate a tuple that starts with the hand's rank, followed by the necessary tiebreakers.
+
+Now, how to parse each card. Each card is a string like "4S" or "AH". The first part is the rank, the second is the suit.
+
+I'll need a function to convert the rank string to a numerical value. For example, '2' is 2, '3' is 3, ..., '10' is 10, 'J' is 11, 'Q' is 12, 'K' is 13, 'A' is 14. But wait, in the case of a straight like A-2-3-4-5, the Ace is treated as 1. So I need to handle that case.
+
+So, for each card, extract the rank part, convert it to a numerical value. For 'A', it's 14 normally, but in a low straight, it's treated as 1.
+
+Wait, but when evaluating a straight, I need to check if the sequence is A-2-3-4-5, which is a straight with high card 5. So, in that case, the numerical values would be [1,2,3,4,5], but when sorted, it's 1,2,3,4,5. The high card is 5.
+
+So, during the evaluation of a straight, I need to check if the sequence is A-2-3-4-5 and treat it as a straight with high card 5.
+
+So, the steps for evaluating a hand:
+
+1. Extract ranks and suits.
+2. Count the occurrences of each rank to find pairs, three of a kind, etc.
+3. Determine if it's a flush (all suits same).
+4. Determine if it's a straight (five consecutive ranks, or A-2-3-4-5).
+5. Based on these, determine the hand's rank.
+
+Let's think about the functions needed.
+
+First, a helper function to convert a card string to its numerical rank.
+
+For example, "4S" becomes 4, "AH" becomes 14, "2C" becomes 2, "10D" becomes 10, etc.
+
+So, I can write a function like:
+
+defp rank_value(card) do
+  r = String.first(card)
+  case r do
+    "2" -> 2
+    "3" -> 3
+    "4" -> 4
+    "5" -> 5
+    "6" -> 6
+    "7" -> 7
+    "8" -> 8
+    "9" -> 9
+    "10" -> 10  # Wait, but the string is "10", so the first two characters are '10'?
+    # Wait, no. For "10C", the first two characters are '10', so the rank is '10'.
+    # So, perhaps the function should extract the entire rank part, which can be 1 or 2 characters.
+    # So, perhaps the function should take the card string, and extract the rank part.
+
+Wait, perhaps a better approach is to split the card into rank and suit. For example, "10C" has rank '10' and suit 'C'. So, for a card string, the rank is the part before the suit.
+
+So, perhaps a helper function to extract the rank and suit:
+
+defp parse_card(card) do
+  # Split into rank and suit
+  # The suit is the last character
+  suit = String.last(card)
+  rank = String.slice(card, 0, String.length(card) - 1)
+  {rank, suit}
+end
+
+Then, convert the rank to a numerical value.
+
+defp rank_to_value(rank) do
+  case rank do
+    "2" -> 2
+    "3" -> 3
+    "4" -> 4
+    "5" -> 5
+    "6" -> 6
+    "7" -> 7
+    "8" -> 8
+    "9" -> 9
+    "10" -> 10
+    "J" -> 11
+    "Q" -> 12
+    "K" -> 13
+    "A" -> 14
+  end
+end
+
+Wait, but in the case of a straight like A-2-3-4-5, the Ace is treated as 1. So, perhaps during the straight check, I need to adjust the ranks.
+
+So, the plan is:
+
+For a given hand, extract the numerical ranks, then check for straight.
+
+But for the straight check, if the ranks are [2,3,4,5,14], then it's a straight (A-2-3-4-5) with high card 5.
+
+So, perhaps when checking for a straight, I can sort the ranks, and see if they form a consecutive sequence, or if they are A-2-3-4-5.
+
+So, the steps for evaluating a hand:
+
+1. Parse each card into rank and suit.
+2. Convert ranks to numerical values.
+3. Check for flush: all suits same?
+4. Check for straight: sorted ranks are consecutive, or A-2-3-4-5.
+5. Count the occurrences of each rank to find pairs, three of a kind, etc.
+
+Let me think about how to implement the straight check.
+
+For example, sorted_ranks = [2,3,4,5,6] → straight, high 6.
+
+sorted_ranks = [10, J, Q, K, A] → straight, high A.
+
+sorted_ranks = [A,2,3,4,5] → straight, high 5.
+
+So, in code:
+
+defp straight?(ranks) do
+  sorted = Enum.sort(ranks)
+  # Check if the sequence is consecutive
+  if Enum.each_cons(sorted, 2) |> Enum.all?(fn [x,y] -> y == x + 1 end) do
+    true
+  else
+    # Check for A-2-3-4-5 case
+    sorted == [2,3,4,5,14]
+  end
+end
+
+Wait, but in the case of [2,3,4,5,14], the sorted is [2,3,4,5,14], which is not consecutive. So, the first condition would be false, but the second condition would be true.
+
+So, the function would return true for that case.
+
+But wait, the sorted list for A-2-3-4-5 is [2,3,4,5,14], which is not consecutive. So, the first condition would fail, but the second condition would check if the sorted is [2,3,4,5,14], which is true.
+
+So, that's correct.
+
+But wait, what about a hand like [10, J, Q, K, A]? The sorted is [10,11,12,13,14], which is consecutive. So, the first condition would be true.
+
+So, the straight? function would correctly identify that.
+
+So, the function would return true for both cases.
+
+Now, the next step is to determine the hand's rank.
+
+Let's outline the steps for evaluating a hand:
+
+1. Extract the ranks and suits.
+2. Convert ranks to numerical values.
+3. Check for flush: all suits same?
+4. Check for straight: as above.
+5. Count the occurrences of each rank to find pairs, etc.
+
+So, for the counts, I can create a frequency map.
+
+For example, in a full house, the counts would be {3, 2}.
+
+So, in code:
+
+counts = Enum.frequencies(ranks)
+sorted_counts = Enum.sort_by(counts, fn {k, v} -> {-v, k} end)
+
+Wait, but for the counts, I need to know how many of each rank. For example, in a four of a kind, one rank appears four times, another once.
+
+So, the counts could be something like [4,1], or [3,2] for a full house.
+
+So, the sorted_counts would be sorted in descending order of frequency, then by rank.
+
+Wait, perhaps I should sort the counts in a way that higher frequencies come first, and for same frequencies, higher ranks come first.
+
+So, for example, in a full house, the counts are 3 and 2. So, the sorted_counts would be [3,2].
+
+In a two pair, the counts are 2,2,1. So, sorted_counts would be [2,2,1].
+
+In a pair, counts are 2,1,1,1.
+
+So, the sorted_counts can be used to determine the hand type.
+
+So, let's think about the possible hand types and their conditions:
+
+- Straight flush: straight and flush. So, if straight? is true and flush? is true.
+
+- Four of a kind: counts has a 4.
+
+- Full house: counts has a 3 and a 2.
+
+- Flush: all suits same, but not a straight flush.
+
+- Straight: straight but not a straight flush.
+
+- Three of a kind: counts has a 3, but not a full house.
+
+- Two pairs: counts has two 2s.
+
+- One pair: counts has one 2.
+
+- High card: none of the above.
+
+So, the evaluation order is important. For example, a straight flush is higher than four of a kind.
+
+So, the evaluation function should first check for straight flush, then four of a kind, etc.
+
+So, the plan is:
+
+For a given hand, determine which of these conditions it meets, starting from the highest rank.
+
+Once the hand's type is determined, create a tuple that represents its strength.
+
+Now, let's think about how to represent the strength tuple.
+
+For example:
+
+- High card: (0, [ranks sorted descending])
+- One pair: (1, pair_rank, [other ranks sorted descending])
+- Two pairs: (2, higher_pair_rank, lower_pair_rank, kicker)
+- Three of a kind: (3, triplet_rank, [other ranks sorted descending])
+- Straight: (4, highest_rank)
+- Flush: (5, [ranks sorted descending])
+- Full house: (6, triplet_rank, pair_rank)
+- Four of a kind: (7, quad_rank, kicker)
+- Straight flush: (8, highest_rank)
+
+Wait, but for a straight, the highest_rank is the highest card in the straight. For A-2-3-4-5, it's 5.
+
+So, in the tuple, for a straight, the highest_rank is 5 in that case.
+
+So, for each hand, the evaluation function will return a tuple that can be compared with others.
+
+Once all hands are evaluated, we can compare their tuples to determine which is the best.
+
+So, the next step is to implement this evaluation function.
+
+Let's outline the steps in code.
+
+First, for a given hand, extract the ranks and suits.
+
+Then, compute the numerical values.
+
+Then, check for flush and straight.
+
+Then, compute the counts.
+
+Based on these, determine the hand type and create the tuple.
+
+So, let's think about the code structure.
+
+In the Poker module, I'll write a function evaluate_hand(hand) that returns the tuple.
+
+So, in the best_hand function, I'll map each hand to its evaluation tuple, then find the maximum tuple, then collect all hands that have that maximum.
+
+So, the steps in best_hand:
+
+1. For each hand in hands, compute its evaluation tuple.
+
+2. Find the maximum evaluation tuple.
+
+3. Collect all hands that have this maximum tuple.
+
+4. Return them in the order they appeared.
+
+So, the key is to correctly implement the evaluation function.
+
+Now, let's think about how to implement the evaluation function.
+
+First, parse each card into rank and suit.
+
+Then, convert the ranks to numerical values.
+
+Then, check for flush: all suits same.
+
+Then, check for straight.
+
+Then, compute the counts.
+
+Then, determine the hand type.
+
+So, let's code this step by step.
+
+First, parse each card:
+
+defp parse_hand(hand) do
+  Enum.map(hand, fn card ->
+    {rank, suit} = parse_card(card)
+    {rank_to_value(rank), suit}
+  end)
+end
+
+Wait, but in the code, I need to extract the numerical value and the suit.
+
+So, for each card in the hand, we have a tuple {value, suit}.
+
+Then, extract the values and suits:
+
+values = Enum.map(hand, fn {v, _} -> v end)
+suits = Enum.map(hand, fn {_, s} -> s end)
+
+Then, check for flush: all suits same.
+
+flush = Enum.uniq(suits) |> Enum.count() == 1
+
+Then, check for straight.
+
+sorted_values = Enum.sort(values)
+straight = straight?(sorted_values)
+
+Then, compute counts.
+
+counts = Enum.frequencies(values)
+# Sort the counts in descending order of frequency, then by rank.
+sorted_counts = Enum.sort_by(counts, fn {k, v} -> {-v, -k} end)
+
+Wait, no. Because for the counts, we need to sort the ranks in descending order of their frequency, and for same frequencies, higher ranks come first.
+
+So, for example, in a full house, the counts are 3 and 2. So, the triplet comes first.
+
+In a two pair, the two pairs are sorted by their ranks.
+
+So, the sorted_counts can be generated by first sorting the keys by frequency in descending order, and then by rank in descending order.
+
+So, in code:
+
+count_pairs = Enum.map(counts, fn {k, v} -> {v, k} end)
+sorted_counts = Enum.sort(count_pairs, fn a, b ->
+  if a[0] != b[0], do: b[0] - a[0], else: b[1] - a[1]
+end)
+
+Wait, but in Elixir, the sort function can be done with a custom comparator.
+
+Alternatively, perhaps it's easier to sort the counts in a way that higher frequency comes first, and for same frequencies, higher rank comes first.
+
+So, for each {rank, count}, we can sort by count descending, then rank descending.
+
+So, in code:
+
+count_pairs = Enum.map(counts, fn {k, v} -> {v, k} end)
+sorted_counts = Enum.sort(count_pairs, fn a, b ->
+  if a[0] != b[0], do: b[0] - a[0], else: b[1] - a[1]
+end)
+
+Wait, but in Elixir, the sort function is in ascending order, so to get descending order, we can compare b to a.
+
+So, for example, to sort in descending order of count, and then descending order of rank.
+
+So, the sorted_counts will be a list of {count, rank} tuples, sorted first by count descending, then by rank descending.
+
+So, for a full house, the sorted_counts would be [{3, triplet_rank}, {2, pair_rank}].
+
+For two pairs, it would be [{2, higher_pair}, {2, lower_pair}, {1, kicker}].
+
+Now, based on the sorted_counts and the straight and flush flags, determine the hand type.
+
+Let's outline the conditions:
+
+if flush and straight:
+
+  if the straight is a high straight (like 10-J-Q-K-A), then it's a straight flush with high A.
+
+  else, it's a straight flush with high card as per the straight.
+
+  So, the tuple would be (8, high_card).
+
+else if any count is 4:
+
+  four of a kind: (7, quad_rank, kicker)
+
+else if sorted_counts starts with {3, ...} and the next count is 2:
+
+  full house: (6, triplet_rank, pair_rank)
+
+else if flush:
+
+  flush: (5, [ranks sorted descending])
+
+else if straight:
+
+  straight: (4, high_card)
+
+else if any count is 3:
+
+  three of a kind: (3, triplet_rank, [other ranks sorted descending])
+
+else if two pairs (sorted_counts starts with two 2s):
+
+  two pairs: (2, higher_pair, lower_pair, kicker)
+
+else if one pair:
+
+  (1, pair_rank, [other ranks sorted descending])
+
+else:
+
+  high card: (0, [ranks sorted descending])
+
+Wait, but for the high card, the tuple is (0, [ranks sorted descending]).
+
+So, the evaluation function needs to create this tuple.
+
+Now, let's think about how to extract the necessary information for each case.
+
+For example, in the case of a straight flush:
+
+We need to determine the high card. For the straight, the high card is the last element of the sorted_values, except in the case of A-2-3-4-5, where the high card is 5.
+
+Wait, no. Because in the straight? function, the sorted_values are [2,3,4,5,14] for A-2-3-4-5, which is considered a straight with high card 5.
+
+So, in that case, the high card is 5.
+
+So, in the evaluation function, when it's a straight, the high card is:
+
+if sorted_values == [2,3,4,5,14], then high_card = 5.
+
+else, high_card = List.last(sorted_values).
+
+So, in code:
+
+if flush and straight do
+  if sorted_values == [2,3,4,5,14] do
+    high = 5
+  else
+    high = List.last(sorted_values)
+  end
+  {8, high}
+end
+
+Wait, but in the case of a straight flush, the high card is the highest card in the straight.
+
+So, that's correct.
+
+Now, for four of a kind:
+
+We look for the count of 4. The quad_rank is the rank that appears four times. The kicker is the remaining card.
+
+So, in the sorted_counts, the first element is {4, quad_rank}, and the next is {1, kicker}.
+
+So, the tuple is (7, quad_rank, kicker).
+
+For full house:
+
+The sorted_counts are {3, triplet_rank}, {2, pair_rank}.
+
+So, the tuple is (6, triplet_rank, pair_rank).
+
+For flush:
+
+We need to return the ranks sorted in descending order.
+
+So, the tuple is (5, [ranks sorted descending]).
+
+But wait, in the case of a flush, all five cards are in the same suit, but not in a straight.
+
+So, the ranks are sorted in descending order, and that's the tiebreaker.
+
+For straight:
+
+The tuple is (4, high_card).
+
+For three of a kind:
+
+The triplet_rank is the rank that appears three times. The other two cards are sorted in descending order.
+
+So, the tuple is (3, triplet_rank, [other ranks sorted descending]).
+
+For two pairs:
+
+The two pairs are the two highest pairs, then the kicker.
+
+So, the tuple is (2, higher_pair, lower_pair, kicker).
+
+For one pair:
+
+The pair_rank is the rank of the pair, then the other three cards sorted descending.
+
+So, the tuple is (1, pair_rank, [other ranks sorted descending]).
+
+For high card:
+
+The tuple is (0, [ranks sorted descending]).
+
+Now, the next step is to implement this logic in code.
+
+So, in the evaluate_hand function:
+
+defp evaluate_hand(hand) do
+  # Parse each card into {value, suit}
+  parsed = Enum.map(hand, fn card ->
+    {rank, suit} = parse_card(card)
+    {rank_to_value(rank), suit}
+  end)
+
+  values = Enum.map(parsed, fn {v, _} -> v end)
+  suits = Enum.map(parsed, fn {_, s} -> s end)
+
+  flush = Enum.uniq(suits) |> Enum.count() == 1
+
+  sorted_values = Enum.sort(values)
+  straight = straight?(sorted_values)
+
+  counts = Enum.frequencies(values)
+  count_pairs = Enum.map(counts, fn {k, v} -> {v, k} end)
+  sorted_counts = Enum.sort(count_pairs, fn a, b ->
+    if a[0] != b[0], do: b[0] - a[0], else: b[1] - a[1]
+  end)
+
+  # Now determine the hand type
+  if flush and straight do
+    if sorted_values == [2,3,4,5,14] do
+      high = 5
+    else
+      high = List.last(sorted_values)
+    end
+    {8, high}
+  else
+    case sorted_counts do
+      [{4, quad}, {1, kicker}] ->
+        {7, quad, kicker}
+      [{3, trip}, {2, pair}] ->
+        {6, trip, pair}
+      [{5, _}] ->
+        # Wait, no, because flush is already handled above.
+        # Wait, no, because if it's a flush, the code above would have handled it.
+        # So, this case shouldn't happen here.
+        # So, perhaps I can ignore this.
+        # Or perhaps it's a flush, but the code above would have handled it.
+        # So, perhaps this case is not possible here.
+        # So, perhaps I can proceed.
+      [{3, trip}, {1, _}, {1, _}] ->
+        # Three of a kind
+        others = Enum.filter(values, fn v -> v != trip end) |> Enum.sort(:desc)
+        {3, trip, others}
+      [{2, pair1}, {2, pair2}, {1, kicker}] ->
+        # Two pairs
+        # Ensure pair1 is higher than pair2
+        if pair1 < pair2 do
+          pair1, pair2 = pair2, pair1
+        end
+        {2, pair1, pair2, kicker}
+      [{2, pair}, {1, _}, {1, _}, {1, _}] ->
+        # One pair
+        others = Enum.filter(values, fn v -> v != pair end) |> Enum.sort(:desc)
+        {1, pair, others}
+      _ ->
+        # High card
+        high = Enum.sort(values, :desc)
+        {0, high}
+    end
+  end
+end
+
+Wait, but I think I missed some cases. For example, the case where it's a flush but not a straight flush.
+
+So, after checking for straight flush, the next condition is to check for four of a kind.
+
+Wait, no. The code above is structured as:
+
+if flush and straight, then handle straight flush.
+
+else, proceed to check for four of a kind, etc.
+
+So, in the else clause, the code checks the sorted_counts.
+
+So, in the else clause, the code is:
+
+case sorted_counts do
+  [{4, quad}, {1, kicker}] -> four of a kind
+  [{3, trip}, {2, pair}] -> full house
+  ... etc.
+
+Wait, but what about the case where it's a flush but not a straight flush? Because in that case, the code would have gone into the else clause, and the sorted_counts would be something else.
+
+Wait, no. Because in the else clause, the code is checking for four of a kind, full house, etc. But a flush is a separate case.
+
+Ah, right. So, the code above is incorrect because it doesn't handle the flush case in the else clause.
+
+So, the structure should be:
+
+if flush and straight:
+
+  handle straight flush
+
+else:
+
+  if four of a kind:
+
+    handle four of a kind
+
+  else if full house:
+
+    handle full house
+
+  else if flush:
+
+    handle flush
+
+  else if straight:
+
+    handle straight
+
+  else if three of a kind:
+
+    handle three of a kind
+
+  else if two pairs:
+
+    handle two pairs
+
+  else if one pair:
+
+    handle one pair
+
+  else:
+
+    high card
+
+So, the code structure needs to be adjusted.
+
+So, perhaps the code should be:
+
+if flush and straight do
+  # straight flush
+else
+  if any count is 4 do
+    # four of a kind
+  else if counts have 3 and 2 do
+    # full house
+  else if flush do
+    # flush
+  else if straight do
+    # straight
+  else if counts have 3 do
+    # three of a kind
+  else if counts have two 2s do
+    # two pairs
+  else if counts have one 2 do
+    # one pair
+  else
+    # high card
+end
+
+So, in code, perhaps:
+
+if flush and straight do
+  # handle straight flush
+else
+  case sorted_counts do
+    [{4, quad}, {1, kicker}] ->
+      {7, quad, kicker}
+    [{3, trip}, {2, pair}] ->
+      {6, trip, pair}
+    # Now, check for flush
+    # How? Because in the else clause, we can't directly check for flush here.
+    # So, perhaps the code needs to be restructured.
+
+Wait, perhaps the code should be restructured to check for each condition in order.
+
+So, perhaps:
+
+if flush and straight do
+  # straight flush
+else
+  if Enum.any?(sorted_counts, fn {v, _} -> v == 4 end) do
+    # four of a kind
+  else
+    if sorted_counts == [{3, _}, {2, _}] do
+      # full house
+    else
+      if flush do
+        # flush
+      else
+        if straight do
+          # straight
+        else
+          if Enum.any?(sorted_counts, fn {v, _} -> v == 3 end) do
+            # three of a kind
+          else
+            if Enum.count(sorted_counts, fn {v, _} -> v == 2 end) >= 2 do
+              # two pairs
+            else
+              if Enum.any?(sorted_counts, fn {v, _} -> v == 2 end) do
+                # one pair
+              else
+                # high card
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+This seems complicated, but perhaps manageable.
+
+Alternatively, perhaps it's better to structure the code with a series of if-else conditions, checking for each hand type in order of their rank.
+
+So, the code would look like:
+
+if flush and straight do
+  # straight flush
+else
+  if four_of_a_kind? do
+    # four of a kind
+  else
+    if full_house? do
+      # full house
+    else
+      if flush do
+        # flush
+      else
+        if straight do
+          # straight
+        else
+          if three_of_a_kind? do
+            # three of a kind
+          else
+            if two_pairs? do
+              # two pairs
+            else
+              if one_pair? do
+                # one pair
+              else
+                # high card
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+So, in code:
+
+if flush and straight do
+  # handle straight flush
+else
+  if Enum.any?(sorted_counts, fn {v, _} -> v == 4 end) do
+    # four of a kind
+    quad_rank = Enum.find(sorted_counts, fn {v, r} -> v == 4 end)[:r]
+    kicker = Enum.find(sorted_counts, fn {v, r} -> v == 1 end)[:r]
+    {7, quad_rank, kicker}
+  else
+    if sorted_counts == [{3, trip}, {2, pair}] do
+      {6, trip, pair}
+    else
+      if flush do
+        # flush
+        high_cards = Enum.sort(values, :desc)
+        {5, high_cards}
+      else
+        if straight do
+          # straight
+          if sorted_values == [2,3,4,5,14] do
+            high = 5
+          else
+            high = List.last(sorted_values)
+          end
+          {4, high}
+        else
+          if Enum.any?(sorted_counts, fn {v, _} -> v == 3 end) do
+            # three of a kind
+            trip_rank = Enum.find(sorted_counts, fn {v, r} -> v == 3 end)[:r]
+            others = Enum.filter(values, fn v -> v != trip_rank end) |> Enum.sort(:desc)
+            {3, trip_rank, others}
+          else
+            if Enum.count(sorted_counts, fn {v, _} -> v == 2 end) >= 2 do
+              # two pairs
+              pairs = Enum.take_while(sorted_counts, fn {v, _} -> v == 2 end) |> Enum.map(fn {_, r} -> r end)
+              # Ensure pairs are sorted descending
+              pairs = Enum.sort(pairs, :desc)
+              # The first two are the pairs, the third is the kicker
+              pair1 = List.first(pairs)
+              pair2 = List.second(pairs)
+              kicker = Enum.find(values, fn v -> v != pair1 and v != pair2 end)
+              {2, pair1, pair2, kicker}
+            else
+              if Enum.any?(sorted_counts, fn {v, _} -> v == 2 end) do
+                # one pair
+                pair_rank = Enum.find(sorted_counts, fn {v, r} -> v == 2 end)[:r]
+                others = Enum.filter(values, fn v -> v != pair_rank end) |> Enum.sort(:desc)
+                {1, pair_rank, others}
+              else
+                # high card
+                high = Enum.sort(values, :desc)
+                {0, high}
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+Wait, but this is getting quite complex. Perhaps there's a better way.
+
+Alternatively, perhaps the code can be structured with a series of if-else conditions, each checking for a specific hand type in order of their rank.
+
+So, the code would look like:
+
+if flush and straight do
+  # straight flush
+  ...
+else if four_of_a_kind do
+  # four of a kind
+else if full_house do
+  # full house
+else if flush do
+  # flush
+else if straight do
+  # straight
+else if three_of_a_kind do
+  # three of a kind
+else if two_pairs do
+  # two pairs
+else if one_pair do
+  # one pair
+else
+  # high card
+end
+
+So, in code:
+
+if flush and straight do
+  # handle straight flush
+else
+  if four_of_a_kind? do
+    # four of a kind
+  else
+    if full_house? do
+      # full house
+    else
+      if flush do
+        # flush
+      else
+        if straight do
+          # straight
+        else
+          if three_of_a_kind? do
+            # three of a kind
+          else
+            if two_pairs? do
+              # two pairs
+            else
+              if one_pair? do
+                # one pair
+              else
+                # high card
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+But how to implement four_of_a_kind? etc.
+
+Alternatively, perhaps it's better to structure the code with a series of if conditions, each checking for a specific hand type in order of their rank.
+
+So, in code:
+
+if flush and straight do
+  # straight flush
+  if sorted_values == [2,3,4,5,14] do
+    high = 5
+  else
+    high = List.last(sorted_values)
+  end
+  {8, high}
+else
+  if Enum.any?(sorted_counts, fn {v, _} -> v == 4 end) do
+    # four of a kind
+    quad_rank = Enum.find(sorted_counts, fn {v, r} -> v == 4 end)[:r]
+    kicker = Enum.find(values, fn v -> v != quad_rank end)
+    {7, quad_rank, kicker}
+  else
+    if sorted_counts == [{3, trip}, {2, pair}] do
+      # full house
+      {6, trip, pair}
+    else
+      if flush do
+        # flush
+        high_cards = Enum.sort(values, :desc)
+        {5, high_cards}
+      else
+        if straight do
+          # straight
+          if sorted_values == [2,3,4,5,14] do
+            high = 5
+          else
+            high = List.last(sorted_values)
+          end
+          {4, high}
+        else
+          if Enum.any?(sorted_counts, fn {v, _} -> v == 3 end) do
+            # three of a kind
+            trip_rank = Enum.find(sorted_counts, fn {v, r} -> v == 3 end)[:r]
+            others = Enum.filter(values, fn v -> v != trip_rank end) |> Enum.sort(:desc)
+            {3, trip_rank, others}
+          else
+            if Enum.count(sorted_counts, fn {v, _} -> v == 2 end) >= 2 do
+              # two pairs
+              pairs = Enum.take_while(sorted_counts, fn {v, _} -> v == 2 end) |> Enum.map(fn {_, r} -> r end)
+              # Ensure pairs are sorted descending
+              pairs = Enum.sort(pairs, :desc)
+              pair1 = List.first(pairs)
+              pair2 = List.second(pairs)
+              kicker = Enum.find(values, fn v -> v != pair1 and v != pair2 end)
+              {2, pair1, pair2, kicker}
+            else
+              if Enum.any?(sorted_counts, fn {v, _} -> v == 2 end) do
+                # one pair
+                pair_rank = Enum.find(sorted_counts, fn {v, r} -> v == 2 end)[:r]
+                others = Enum.filter(values, fn v -> v != pair_rank end) |> Enum.sort(:desc)
+                {1, pair_rank, others}
+              else
+                # high card
+                high = Enum.sort(values, :desc)
+                {0, high}
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+This seems to cover all the cases.
+
+Now, the next step is to implement the helper functions: parse_card, rank_to_value, and straight?.
+
+parse_card(card) should split the card into rank and suit. For example, "2H" becomes {"2", "H"}.
+
+rank_to_value(rank) converts the rank to its numerical value. For example, "2" becomes 2, "J" becomes 11, "A" becomes 14.
+
+straight?(sorted_values) checks if the sorted_values form a straight. It should return true if the values are consecutive, or if they are [2,3,4,5,14] (A-2-3-4-5).
+
+So, let's implement these functions.
+
+parse_card function:
+
+defp parse_card(card) do
+  # The card is a string like "2H", "AS", "10D", etc.
+  # The first part is the rank, the last character is the suit.
+  # For "10", the first two characters are the rank
+</think>

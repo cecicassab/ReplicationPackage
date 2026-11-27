@@ -1,0 +1,405 @@
+<think>
+Okay, I need to solve this problem where I have to implement the Game of Life rules in Java. The function is called tick and takes a 2D int array as input and returns the next generation. Hmm, let's think about how to approach this.
+
+First, I remember that each cell's next state depends on its current state and the number of live neighbors. So for each cell in the matrix, I need to count how many of its eight surrounding cells are alive.
+
+Wait, but how do I handle the edges? Like, cells on the borders don't have eight neighbors. Oh right, I have to make sure that when checking the neighbors, I don't go out of bounds. So for each cell (i,j), I need to look at all eight possible directions, but only if those positions are within the matrix's dimensions.
+
+So the plan is: create a new matrix to store the next state. For each cell in the original matrix, count the live neighbors, then apply the rules to determine if it's alive or dead in the next generation.
+
+But wait, if I modify the original matrix while processing, it might affect the neighbor counts for other cells. So I should create a copy of the matrix to work on, or perhaps create a new matrix for the next state without altering the original.
+
+Yes, that's right. So I'll create a new matrix of the same size as the input. For each cell (i,j), I'll calculate the number of live neighbors in the original matrix, then decide the next state.
+
+Let me outline the steps:
+
+1. Determine the dimensions of the input matrix. Let's say rows = matrix.length, cols = matrix[0].length.
+
+2. Create a new matrix (nextGen) of the same size, initialized to 0.
+
+3. For each cell (i,j) in the original matrix:
+   a. Count the number of live neighbors (cells with value 1) in the 8 surrounding cells.
+   b. Apply the rules:
+      - If current cell is alive (1):
+          if neighbors are 2 or 3, it stays alive.
+          else, it dies (0).
+      - If current cell is dead (0):
+          if neighbors are exactly 3, it becomes alive (1).
+          else, remains dead (0).
+   c. Set nextGen[i][j] based on the above.
+
+4. Return nextGen.
+
+Now, how to count the live neighbors? For each cell (i,j), I'll loop through all eight possible directions. For each direction, check if the new row and column are within the matrix bounds. If yes, add the value of that cell to the neighbor count.
+
+Wait, but in Java, the matrix is accessed as matrix[i][j], so for each cell (i,j), the neighbors are:
+
+(i-1, j-1), (i-1,j), (i-1,j+1),
+(i, j-1),          (i,j+1),
+(i+1,j-1), (i+1,j), (i+1,j+1)
+
+So for each of these eight positions, I need to check if they are within 0 <= x < rows and 0 <= y < cols.
+
+So for each cell, I'll loop through all eight possible neighbor positions, and for each, if it's a valid position, add the value to the count.
+
+Let me think about how to implement this. Maybe create a list of all eight possible relative positions, like deltas. For example, for each delta in deltas, check if i + di is within 0 to rows-1, and j + dj is within 0 to cols-1.
+
+So the deltas would be:
+
+{-1, -1}, {-1, 0}, {-1, 1},
+{0, -1},          {0, 1},
+{1, -1}, {1, 0}, {1, 1}
+
+So for each cell (i,j), loop through these eight deltas, and for each, check if i+di is between 0 and rows-1, and j+dj is between 0 and cols-1. If yes, add matrix[i+di][j+dj] to the count.
+
+That makes sense.
+
+So now, in code:
+
+In the tick method, first get the rows and cols.
+
+int rows = matrix.length;
+if (rows == 0) return new int[0][];
+int cols = matrix[0].length;
+
+Then create nextGen as a new int[rows][cols].
+
+Then loop through each i from 0 to rows-1, and j from 0 to cols-1.
+
+For each (i,j), count the live neighbors.
+
+How to count:
+
+int liveNeighbors = 0;
+for each delta in deltas:
+   int x = i + delta[0];
+   int y = j + delta[1];
+   if (x >=0 && x < rows && y >=0 && y < cols) {
+       liveNeighbors += matrix[x][y];
+   }
+
+Wait, but matrix[x][y] is 0 or 1, so adding them gives the correct count.
+
+Once I have liveNeighbors, apply the rules.
+
+So:
+
+int current = matrix[i][j];
+if (current == 1) {
+   if (liveNeighbors == 2 || liveNeighbors ==3) {
+       nextGen[i][j] = 1;
+   } else {
+       nextGen[i][j] = 0;
+   }
+} else { // current is 0
+   if (liveNeighbors ==3) {
+       nextGen[i][j] =1;
+   } else {
+       nextGen[i][j] =0;
+   }
+}
+
+Wait, but wait: in the original matrix, the cell's state is current, but the neighbor counts are based on the original state, not the next. So this is correct.
+
+So putting it all together.
+
+Now, what about the deltas? I can create an array of int arrays:
+
+int[][] deltas = {{-1,-1}, {-1,0}, {-1,1}, {0,-1}, {0,1}, {1,-1}, {1,0}, {1,1}};
+
+So in the code, for each cell, loop through each delta in deltas.
+
+Now, what about empty matrix? Like, if the input is empty, return empty.
+
+So in the code:
+
+public int[][] tick(int[][] matrix) {
+    int rows = matrix.length;
+    if (rows == 0) {
+        return new int[0][];
+    }
+    int cols = matrix[0].length;
+    int[][] nextGen = new int[rows][cols];
+    int[][] deltas = {{-1,-1}, {-1,0}, {-1,1}, {0,-1}, {0,1}, {1,-1}, {1,0}, {1,1}};
+    for (int i=0; i<rows; i++) {
+        for (int j=0; j<cols; j++) {
+            int liveNeighbors = 0;
+            for (int[] delta : deltas) {
+                int x = i + delta[0];
+                int y = j + delta[1];
+                if (x >=0 && x < rows && y >=0 && y < cols) {
+                    liveNeighbors += matrix[x][y];
+                }
+            }
+            int current = matrix[i][j];
+            if (current == 1) {
+                if (liveNeighbors == 2 || liveNeighbors ==3) {
+                    nextGen[i][j] =1;
+                } else {
+                    nextGen[i][j] =0;
+                }
+            } else {
+                if (liveNeighbors ==3) {
+                    nextGen[i][j] =1;
+                } else {
+                    nextGen[i][j] =0;
+                }
+            }
+        }
+    }
+    return nextGen;
+}
+
+Wait, but what about the case where the matrix is not rectangular? Like, some rows have different lengths. But the problem says it's a matrix, so I think it's safe to assume all rows are of the same length.
+
+Testing this code: let's see some examples.
+
+For example, a single cell. If it's 1, then liveNeighbors is 0, so it dies. If it's 0, remains 0.
+
+Another example: a 3x3 matrix with all 1s. Then each cell has 8 live neighbors. So for each cell, if it's 1, and liveNeighbors is 8, which is more than 3, so it dies. So nextGen is all 0s.
+
+Wait, but wait: in a 3x3 matrix, the center cell has 8 neighbors, but the corner cells have 3 neighbors. So for example, the cell (0,0) has neighbors (0,1), (1,0), (1,1). So if all are 1, then liveNeighbors is 3. So for a cell that is 1, it will stay alive if it has 2 or 3 neighbors. So in this case, the corner cells have 3 live neighbors, so they stay alive. The edge cells (like (0,1)) have 5 live neighbors, so they die. The center cell has 8, so it dies.
+
+Wait, no. Let me think: in a 3x3 matrix of all 1s, each cell's liveNeighbors is:
+
+Corner cells (like (0,0)): have 3 live neighbors.
+
+Edge cells (like (0,1)): have 5 live neighbors.
+
+Center cell (1,1): 8 live neighbors.
+
+So for each cell:
+
+- Corner cells: current is 1, liveNeighbors is 3 → stays alive.
+
+- Edge cells: current is 1, liveNeighbors is 5 → dies.
+
+- Center cell: current is 1, liveNeighbors is 8 → dies.
+
+So the nextGen would have 4 cells alive (the four corners) and the rest dead.
+
+Wait, but in the code, for each cell, we process based on the original matrix. So the code is correct.
+
+Another test case: a blinker.
+
+Original state:
+
+0 1 0
+
+0 1 0
+
+0 1 0
+
+Next state should be:
+
+0 0 0
+
+1 1 1
+
+0 0 0
+
+Let me see what the code does.
+
+For each cell in the original:
+
+Take the middle cell (1,1). It has 2 live neighbors (the cells above and below). So it's alive, and has 2 neighbors → stays alive.
+
+Wait, no. Wait, in the original, each cell in the middle column is 1. So for cell (1,1), the liveNeighbors are:
+
+Looking at all eight directions.
+
+Wait, in the original matrix, the cells are:
+
+Row 0: 0 1 0
+
+Row 1: 0 1 0
+
+Row 2: 0 1 0
+
+So for cell (1,1), the live neighbors are:
+
+(0,0): 0
+
+(0,1):1
+
+(0,2):0
+
+(1,0):0
+
+(1,2):0
+
+(2,0):0
+
+(2,1):1
+
+(2,2):0
+
+So liveNeighbors is 2 (from (0,1) and (2,1)).
+
+So current is 1, liveNeighbors is 2 → stays alive.
+
+But according to the blinker's next state, the middle row becomes all 1s. Hmm, perhaps I should think about each cell in the original.
+
+Wait, perhaps I should take a specific example.
+
+Let me take the original matrix as:
+
+0 1 0
+
+0 1 0
+
+0 1 0
+
+So rows=3, cols=3.
+
+For cell (0,0):
+
+Neighbors are (0,1), (1,0), (1,1). All are 1 except (0,1) is 1, (1,0) is 0, (1,1) is 1. So liveNeighbors is 2.
+
+Current is 0. So if liveNeighbors is 3, it becomes 1. Else, remains 0. So 2 → remains 0.
+
+Wait, no. Wait, cell (0,0) is 0. So to become alive, it needs exactly 3 live neighbors. But in this case, it has 2. So remains 0.
+
+Similarly, cell (0,1) is 1. Its liveNeighbors:
+
+Looking at all eight directions:
+
+(0,0):0
+
+(0,2):0
+
+(1,0):0
+
+(1,1):1
+
+(1,2):0
+
+(-1,0): invalid
+
+(-1,1): invalid
+
+(-1,2): invalid
+
+Wait, no. Wait, for cell (0,1), the deltas are:
+
+-1,-1 → (-1,0) → invalid.
+
+-1,0 → (-1,1) → invalid.
+
+-1,1 → (-1,2) → invalid.
+
+0,-1 → (0,0) → 0.
+
+0,1 → (0,2) → 0.
+
+1,-1 → (1,0) → 0.
+
+1,0 → (1,1) → 1.
+
+1,1 → (1,2) → 0.
+
+So liveNeighbors is 1.
+
+So current is 1, liveNeighbors is 1 → dies.
+
+So in the nextGen, cell (0,1) is 0.
+
+Wait, but according to the blinker's next state, the middle row becomes all 1s. So perhaps I'm misunderstanding the example.
+
+Wait, maybe the original state is a vertical line, and the next state is a horizontal line.
+
+Wait, perhaps I should think of the original as:
+
+0 0 0
+
+1 1 1
+
+0 0 0
+
+Then the next state is a vertical line.
+
+But perhaps I'm getting confused. Maybe it's better to proceed with the code as written, and test it.
+
+But perhaps the code is correct.
+
+Another thing to consider: the matrix is passed as an int array, which is mutable. But in the code, we are not modifying the original matrix, as we are creating a new nextGen matrix.
+
+So the code should be correct.
+
+Wait, but in Java, when you create a new int array, it's initialized with zeros, which is correct.
+
+So I think the code should handle all cases correctly.
+
+So the code is as written above.
+
+</think>
+To solve this problem, we need to simulate the next generation of a cellular automaton based on the rules of Conway's Game of Life. Each cell in a grid can be either alive (1) or dead (0), and its next state is determined by the number of its live neighbors.
+
+### Approach
+1. **Problem Analysis**: Each cell's next state depends on its current state and the number of live neighbors. The rules are:
+   - Any live cell with two or three live neighbors lives on.
+   - Any dead cell with exactly three live neighbors becomes a live cell.
+   - All other cells die or stay dead.
+
+2. **Intuition**: For each cell, we need to count its live neighbors. This involves checking all eight possible neighboring cells (horizontally, vertically, and diagonally adjacent). Special care must be taken to handle edge cases where cells are at the borders of the grid to avoid out-of-bounds errors.
+
+3. **Algorithm**:
+   - Create a new matrix to store the next generation's state.
+   - For each cell in the original matrix, count the live neighbors.
+   - Apply the rules of the Game of Life to determine the cell's next state.
+   - Return the new matrix representing the next generation.
+
+4. **Complexity**: The algorithm runs in O(rows * cols) time complexity, where rows and cols are the dimensions of the input matrix. This is because each cell is processed once, and each cell's neighbors are checked in constant time.
+
+### Solution Code
+```java
+class GameOfLife {
+    public int[][] tick(int[][] matrix) {
+        int rows = matrix.length;
+        if (rows == 0) {
+            return new int[0][];
+        }
+        int cols = matrix[0].length;
+        int[][] nextGen = new int[rows][cols];
+        int[][] deltas = {{-1, -1}, {-1, 0}, {-1, 1},
+                          {0, -1},          {0, 1},
+                          {1, -1},  {1, 0}, {1, 1}};
+        
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                int liveNeighbors = 0;
+                for (int[] delta : deltas) {
+                    int x = i + delta[0];
+                    int y = j + delta[1];
+                    if (x >= 0 && x < rows && y >= 0 && y < cols) {
+                        liveNeighbors += matrix[x][y];
+                    }
+                }
+                int current = matrix[i][j];
+                if (current == 1) {
+                    if (liveNeighbors == 2 || liveNeighbors == 3) {
+                        nextGen[i][j] = 1;
+                    } else {
+                        nextGen[i][j] = 0;
+                    }
+                } else {
+                    if (liveNeighbors == 3) {
+                        nextGen[i][j] = 1;
+                    } else {
+                        nextGen[i][j] = 0;
+                    }
+                }
+            }
+        }
+        return nextGen;
+    }
+}
+```
+
+### Explanation
+- **Matrix Initialization**: The function starts by checking if the input matrix is empty and initializes the next generation matrix.
+- **Neighbor Counting**: For each cell, it counts the live neighbors by iterating over all eight possible directions, ensuring each neighbor is within the grid bounds.
+- **State Update**: Based on the count of live neighbors and the current state of the cell, the next state is determined using the rules of the Game of Life.
+- **Return Result**: The updated matrix representing the next generation is returned.
+
+This approach efficiently computes the next state of each cell while adhering to the rules, ensuring correctness and handling edge cases appropriately.

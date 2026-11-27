@@ -1,0 +1,597 @@
+<think>
+Okay, I need to implement several list operations in Clojure without using built-in functions. The functions I have to write are append, concatenate, select-if, length, apply-to-each, foldl, foldr, and reverse-order. All inputs and outputs are vectors, so I have to make sure my functions handle vectors correctly.
+
+Let's start with the append function. Append takes two vectors and adds all items from the second to the end of the first. So, for example, append [1 2] [3 4] should return [1 2 3 4]. How can I do this without using into or concat? Well, I can create a new vector by combining the two. Maybe I can use the concat function, but wait, the note says not to use existing functions. Oh right, the note says to avoid using functions like concat. So I need to implement this manually.
+
+Hmm, perhaps I can loop through each element of the second vector and add them to the first. But in Clojure, vectors are immutable, so I can't modify them. So I need to build a new vector. Maybe I can use a loop or recursion. Let's think recursively. The base case is when the second vector is empty, return the first. Otherwise, take the first element of the second vector and add it to the first, then recurse with the rest.
+
+Wait, but appending all elements of the second vector to the first. So perhaps I can create a new vector by starting with the first vector and then adding each element of the second vector one by one. So for each element in coll2, I add it to the end of coll1. But how to do this without using into or concat.
+
+Alternatively, I can create a new vector by combining the two. Since vectors are just sequences, I can use the concat function, but wait, the note says not to use concat. So I have to implement this without using it. So I need to write a function that takes two vectors and returns a new vector with all elements of the first followed by the second.
+
+Wait, but in Clojure, the concat function returns a lazy sequence, but the problem expects a vector. So perhaps I can write a helper function that appends elements one by one.
+
+Wait, but for append, the starter code says to return a vector. So perhaps I can create a new vector by taking all elements of coll1 and then all elements of coll2.
+
+So, for append, I can do something like (into coll1 coll2), but that's using into which is forbidden. So I need another approach.
+
+Another idea: create a new vector by using the first vector and then adding each element of the second vector. So, for example, for each element in coll2, I can add it to the end of coll1. But since vectors are immutable, each addition creates a new vector. So for a vector of size n, this would take O(n^2) time, which is inefficient, but for the purposes of this exercise, it's acceptable.
+
+So, for append, I can start with coll1, then loop through each element in coll2, and for each, add it to the end. So in code:
+
+(defn append [coll1 coll2]
+  (loop [result coll1, elements coll2]
+    (if (empty? elements)
+      result
+      (recur (conj result (first elements)) (rest elements)))))
+
+Wait, but conj adds elements to the end of a vector. So yes, this should work. Let's test this logic. For example, if coll1 is [1 2], coll2 is [3 4], the loop starts with result [1 2], elements [3 4]. Then, first element is 3, add to result, now result is [1 2 3], elements becomes [4]. Next iteration, add 4, result becomes [1 2 3 4], elements is empty, so return result. That works.
+
+Next, the concatenate function. It takes a vector of vectors and combines them into one flattened vector. For example, concatenate [[1 2] [3 4]] should return [1 2 3 4]. How to do this without using concat or flatten.
+
+I can think of this as recursively appending each sublist to the result. So, for each vector in colls, append it to the result. So, the initial result is empty, then for each coll in colls, append coll to the result.
+
+Wait, but in the append function, we can only append two vectors. So for a list of multiple vectors, we can loop through each and append them one by one.
+
+So, for example, for [[1 2], [3 4], [5 6]], we start with an empty vector, then append [1 2], then append [3 4], then append [5 6], resulting in [1 2 3 4 5 6].
+
+So, the concatenate function can be implemented by using the append function in a loop. So, the initial result is empty, then for each coll in colls, result = append result coll.
+
+But wait, the initial result is empty, and for each coll in colls, we append it. So, in code:
+
+(defn concatenate [colls]
+  (reduce append [] colls))
+
+Wait, but the note says not to use reduce. Oh right, because the functions like reduce are forbidden. So I can't use reduce. So I have to implement this without using reduce.
+
+So, perhaps I can use a loop. Initialize the result as empty, then for each vector in colls, append it to the result.
+
+So, in code:
+
+(defn concatenate [colls]
+  (loop [result [], remaining colls]
+    (if (empty? remaining)
+      result
+      (recur (append result (first remaining)) (rest remaining)))))
+
+Wait, but this uses the append function which we've already written. So that's acceptable.
+
+But wait, what if colls is empty? Then the loop returns empty, which is correct.
+
+Now, the select-if function. It's like filter, taking a predicate and a vector, returning a new vector with elements that satisfy the predicate.
+
+So, for example, select-if even? [1 2 3 4] should return [2 4].
+
+How to implement this without using filter or any built-in functions.
+
+We can loop through each element, check if it satisfies the predicate, and collect those that do.
+
+So, in code:
+
+(defn select-if [pred coll]
+  (loop [result [], remaining coll]
+    (if (empty? remaining)
+      result
+      (let [current (first remaining)]
+        (if (pred current)
+          (recur (conj result current) (rest remaining))
+          (recur result (rest remaining)))))))
+
+Yes, that should work. For each element, if it satisfies the predicate, add it to the result, else skip.
+
+Next, the length function. It returns the number of items in the vector.
+
+So, for [1 2 3], it returns 3.
+
+We can implement this by looping through each element, incrementing a counter each time.
+
+So, in code:
+
+(defn length [coll]
+  (loop [count 0, remaining coll]
+    (if (empty? remaining)
+      count
+      (recur (inc count) (rest remaining)))))
+
+Yes, that's straightforward.
+
+Now, the apply-to-each function, which is like map. It applies a function to each element of the vector and returns a new vector of the results.
+
+So, for example, apply-to-each inc [1 2 3] returns [2 3 4].
+
+We can implement this by looping through each element, applying the function, and collecting the results.
+
+So, in code:
+
+(defn apply-to-each [f coll]
+  (loop [result [], remaining coll]
+    (if (empty? remaining)
+      result
+      (recur (conj result (f (first remaining))) (rest remaining)))))
+
+Yes, that should work.
+
+Next, foldl. It's a left fold, which is similar to reduce. It takes a function, a vector, and an initial accumulator, and applies the function to the accumulator and each element in order, left to right.
+
+For example, foldl + [1 2 3] 0 would be 0 +1 +2 +3 =6.
+
+So, the function is applied as f(acc, element), and the result becomes the new accumulator.
+
+So, in code, we can loop through each element, applying the function to the accumulator and the current element, and updating the accumulator.
+
+So, in code:
+
+(defn foldl [f coll acc]
+  (loop [current-acc acc, remaining coll]
+    (if (empty? remaining)
+      current-acc
+      (recur (f current-acc (first remaining)) (rest remaining)))))
+
+Wait, but the order is important. For example, for a list [a, b, c], the foldl would compute f(f(f(acc, a), b), c).
+
+Yes, that's correct.
+
+Now, foldr is a right fold. It applies the function from the right, meaning the order is f(a, f(b, f(c, acc))).
+
+So, for [a b c], the computation is f(a, f(b, f(c, acc))).
+
+Implementing this is a bit trickier because we have to process the elements in reverse order.
+
+One approach is to reverse the list, then perform a left fold, but that's not efficient. Alternatively, we can process the list recursively, building up the function applications in reverse.
+
+But since we can't use built-in functions like reverse, perhaps we can process the list in reverse order.
+
+Wait, but the reverse function is also forbidden. So, how to process the elements from the end.
+
+Hmm, perhaps we can use a helper function that processes the list in reverse order.
+
+Alternatively, for foldr, we can think recursively: the result is f(first element, foldr(rest, acc)).
+
+Wait, no. Because in a right fold, the function is applied as f(element, accumulator), but the accumulator is built from the right.
+
+Wait, for example, for [a b c], the foldr would be f(a, f(b, f(c, acc))).
+
+So, the function is applied starting from the end.
+
+So, to implement this, perhaps we can process the list in reverse order, but without using reverse.
+
+Wait, but how to do that.
+
+Another approach is to use a helper function that builds up the function calls in reverse.
+
+Alternatively, we can use a loop that starts from the end of the vector.
+
+But vectors in Clojure are accessed by index, so perhaps we can loop from the end.
+
+Wait, but for a vector, the last element is at index (count coll - 1). So, perhaps we can loop from the end, processing each element and applying the function.
+
+But that's a bit more involved.
+
+Alternatively, perhaps we can use a recursive approach. For the empty list, return the accumulator. For a non-empty list, take the first element, and apply the function to it and the result of folding the rest.
+
+Wait, no. Because that would be a left fold. For a right fold, the function should be applied in the reverse order.
+
+Wait, perhaps the correct approach is to process the elements in reverse order.
+
+So, for example, for [a b c], the foldr would be f(a, f(b, f(c, acc))).
+
+So, the order of processing is a, then b, then c, but each step is nested inside the function.
+
+Wait, but that's the same as the left fold. No, wait, no. Because in left fold, the order is f(f(f(acc, a), b), c). In right fold, it's f(a, f(b, f(c, acc))).
+
+So, the order of processing is the same, but the way the function is applied is different.
+
+So, to implement foldr, perhaps we can process the list in reverse order, and then perform a left fold.
+
+Wait, but that would require reversing the list, which is not allowed.
+
+Alternatively, perhaps we can use a helper function that builds the function applications in reverse.
+
+Wait, perhaps the way to do it is to process the list recursively, but in each step, apply the function to the current element and the result of folding the rest.
+
+Wait, that's the same as the left fold. Hmm.
+
+Wait, no. Because for the right fold, the function is applied as f(element, accumulator), but the accumulator is built from the right.
+
+So, perhaps the correct way is to process the elements in reverse order, but without using reverse.
+
+Wait, perhaps we can loop through the elements in reverse order.
+
+But how to do that without using reverse.
+
+Wait, perhaps we can get the elements in reverse order by using a loop that starts from the end.
+
+So, for a vector, we can get the elements in reverse order by starting from the last index and moving backward.
+
+So, for example, for [a b c], the indexes are 0, 1, 2. So, we can loop from 2 down to 0.
+
+So, in code:
+
+(defn foldr [f coll acc]
+  (loop [index (dec (count coll)), current-acc acc]
+    (if (neg? index)
+      current-acc
+      (recur (dec index) (f (nth coll index) current-acc)))))
+
+Wait, let's test this logic. For [a b c], the indexes are 0,1,2.
+
+Loop starts with index 2, current-acc is acc.
+
+Apply f(c, acc) → new current-acc is f(c, acc).
+
+Then index 1: apply f(b, current-acc) → f(b, f(c, acc)).
+
+Then index 0: apply f(a, current-acc) → f(a, f(b, f(c, acc))).
+
+Then index becomes -1, return current-acc.
+
+Yes, that's correct.
+
+So, this should implement foldr correctly.
+
+But wait, what if the vector is empty? Then count is 0, dec is -1, so the loop doesn't run, returns acc. Which is correct.
+
+Yes, that should work.
+
+Now, the reverse-order function. It takes a vector and returns a new vector with elements in reverse order.
+
+So, for [1 2 3], returns [3 2 1].
+
+How to implement this without using reverse.
+
+We can loop through the vector, and for each element, add it to the front of the result.
+
+Wait, but adding to the front of a vector is O(n) time each, which is inefficient, but for the exercise, it's acceptable.
+
+So, in code:
+
+(defn reverse-order [coll]
+  (loop [result [], remaining coll]
+    (if (empty? remaining)
+      result
+      (recur (conj result (first remaining)) (rest remaining)))))
+
+Wait, no. Because conj adds to the end. So, for example, if remaining is [1 2 3], first element is 1, added to result, which is empty → [1]. Then remaining is [2 3], add 2 → [1 2], then add 3 → [1 2 3]. So the result is the same as the original. That's not correct.
+
+Wait, I need to add elements to the front of the result. So, for each element, I need to create a new vector where the element is added to the front.
+
+But in Clojure, vectors are immutable, so adding to the front is O(n) time. So, perhaps I can build the reversed vector by adding each element to the front.
+
+So, for example, starting with empty, then adding 3, then 2, then 1.
+
+Wait, but how to process the elements in reverse order.
+
+Wait, perhaps I can process the elements in reverse order, adding each to the end of the result.
+
+Wait, but that's the same as the original order.
+
+Hmm, perhaps I can loop through the elements, and for each, add it to the front of the result.
+
+Wait, but in Clojure, adding to the front of a vector is not efficient, but for the purposes of this exercise, it's acceptable.
+
+So, the code would be:
+
+(defn reverse-order [coll]
+  (loop [result [], remaining coll]
+    (if (empty? remaining)
+      result
+      (recur (conj result (first remaining)) (rest remaining)))))
+
+Wait, no, that's the same as the original. So that's not correct.
+
+Wait, I think I'm getting this wrong. Let's think: to reverse a vector, I need to collect the elements in reverse order.
+
+So, for [1 2 3], the reversed is [3 2 1].
+
+So, the approach is to process the elements in reverse order and add them to the result.
+
+But how to process them in reverse order without using reverse.
+
+One way is to loop from the end of the vector.
+
+So, for a vector of size n, loop from index n-1 down to 0, and collect each element.
+
+So, in code:
+
+(defn reverse-order [coll]
+  (loop [index (dec (count coll)), result []]
+    (if (neg? index)
+      result
+      (recur (dec index) (conj result (nth coll index))))))
+
+Yes, that should work. For example, for [1 2 3], indexes 2,1,0.
+
+At index 2: add 3 to result → [3].
+
+Index 1: add 2 → [3 2].
+
+Index 0: add 1 → [3 2 1].
+
+Then index becomes -1, return [3 2 1].
+
+Yes, that's correct.
+
+So, that's the plan for each function.
+
+Now, let's write the code for each function.
+
+Append:
+
+We can use a loop that appends each element of coll2 to coll1.
+
+But wait, in the initial code I thought of using a loop with conj, but that's O(n^2) time. But for the purposes of this exercise, it's acceptable.
+
+So, the code is as I wrote earlier.
+
+Concatenate:
+
+We can loop through each vector in colls and append them to the result.
+
+But since we can't use reduce, we have to implement it with a loop.
+
+So, the code is as I wrote earlier.
+
+Select-if:
+
+Loop through each element, check predicate, collect if true.
+
+Length:
+
+Loop through each element, count them.
+
+Apply-to-each:
+
+Loop through each element, apply function, collect results.
+
+Foldl:
+
+Loop through each element, apply function to accumulator and element.
+
+Foldr:
+
+Loop from the end, apply function to element and accumulator.
+
+Reverse-order:
+
+Loop from the end, collect elements in reverse order.
+
+Now, let's write all the functions.
+
+Wait, but for the functions, I have to make sure that they return vectors.
+
+Yes, because all the functions are building vectors step by step.
+
+So, the code for each function is as follows.
+
+Append:
+
+(defn append [coll1 coll2]
+  (loop [result coll1, elements coll2]
+    (if (empty? elements)
+      result
+      (recur (conj result (first elements)) (rest elements)))))
+
+Concatenate:
+
+(defn concatenate [colls]
+  (loop [result [], remaining colls]
+    (if (empty? remaining)
+      result
+      (recur (append result (first remaining)) (rest remaining)))))
+
+Wait, but what if colls is empty? Then the loop returns empty, which is correct.
+
+Select-if:
+
+(defn select-if [pred coll]
+  (loop [result [], remaining coll]
+    (if (empty? remaining)
+      result
+      (let [current (first remaining)]
+        (if (pred current)
+          (recur (conj result current) (rest remaining))
+          (recur result (rest remaining)))))))
+
+Length:
+
+(defn length [coll]
+  (loop [count 0, remaining coll]
+    (if (empty? remaining)
+      count
+      (recur (inc count) (rest remaining)))))
+
+Apply-to-each:
+
+(defn apply-to-each [f coll]
+  (loop [result [], remaining coll]
+    (if (empty? remaining)
+      result
+      (recur (conj result (f (first remaining))) (rest remaining)))))
+
+Foldl:
+
+(defn foldl [f coll acc]
+  (loop [current-acc acc, remaining coll]
+    (if (empty? remaining)
+      current-acc
+      (recur (f current-acc (first remaining)) (rest remaining)))))
+
+Foldr:
+
+(defn foldr [f coll acc]
+  (loop [index (dec (count coll)), current-acc acc]
+    (if (neg? index)
+      current-acc
+      (recur (dec index) (f (nth coll index) current-acc)))))
+
+Reverse-order:
+
+(defn reverse-order [coll]
+  (loop [index (dec (count coll)), result []]
+    (if (neg? index)
+      result
+      (recur (dec index) (conj result (nth coll index))))))
+
+Wait, but what about empty vectors? For example, reverse-order [] should return [].
+
+Yes, because count is 0, dec is -1, so the loop returns result, which is empty.
+
+Yes.
+
+Now, let's test each function.
+
+For append:
+
+append [1 2] [3 4] → [1 2 3 4].
+
+Yes.
+
+For concatenate:
+
+concatenate [[1 2] [3 4]] → [1 2 3 4].
+
+Yes.
+
+For select-if:
+
+select-if even? [1 2 3 4] → [2 4].
+
+Yes.
+
+Length:
+
+length [1 2 3] → 3.
+
+Yes.
+
+Apply-to-each:
+
+apply-to-each inc [1 2 3] → [2 3 4].
+
+Yes.
+
+Foldl:
+
+foldl + [1 2 3] 0 → 6.
+
+Yes.
+
+Foldr:
+
+foldr + [1 2 3] 0 → 6.
+
+Wait, because it's 1 + (2 + (3 + 0)) → 6.
+
+Yes.
+
+Reverse-order:
+
+reverse-order [1 2 3] → [3 2 1].
+
+Yes.
+
+So, all functions should work as expected.
+
+</think>
+To solve this problem, we need to implement several basic list operations in Clojure without using built-in functions. The operations include appending two lists, concatenating multiple lists, filtering elements based on a predicate, calculating the length of a list, mapping a function over a list, folding a list from the left and right, and reversing a list. 
+
+### Approach
+1. **Append**: This function takes two vectors and returns a new vector with all elements of the second vector appended to the first.
+2. **Concatenate**: This function takes a vector of vectors and returns a single flattened vector containing all elements.
+3. **Select-if**: This function filters elements of a vector based on a given predicate.
+4. **Length**: This function returns the number of elements in a vector.
+5. **Apply-to-each**: This function applies a given function to each element of a vector and returns the results as a new vector.
+6. **Foldl**: This function folds a vector from the left using a given function and initial accumulator.
+7. **Foldr**: This function folds a vector from the right using a given function and initial accumulator.
+8. **Reverse-order**: This function returns a new vector with elements in reverse order.
+
+Each function is implemented using loops and recursion to avoid using built-in functions, ensuring adherence to the functional paradigm.
+
+### Solution Code
+```clojure
+(ns list-ops)
+
+(defn append 
+  "Given two vectors, it adds all the items in the second vector to the
+  end of the first vector."
+  [coll1 coll2]
+  (loop [result coll1, elements coll2]
+    (if (empty? elements)
+      result
+      (recur (conj result (first elements)) (rest elements)))))
+
+(defn concatenate 
+  "Given a vector of vectors, it combines all the vectors into one flattened
+  vector."
+  [colls]
+  (loop [result [], remaining colls]
+    (if (empty? remaining)
+      result
+      (recur (append result (first remaining)) (rest remaining)))))
+
+(defn select-if
+  "Given a predicate and a vector, it returns the vector of all items for
+  which predicate(item) is true."
+  [pred coll]
+  (loop [result [], remaining coll]
+    (if (empty? remaining)
+      result
+      (let [current (first remaining)]
+        (if (pred current)
+          (recur (conj result current) (rest remaining))
+          (recur result (rest remaining)))))))
+
+(defn length 
+  "Given a vector, it returns the number of items within it."
+  [coll]
+  (loop [count 0, remaining coll]
+    (if (empty? remaining)
+      count
+      (recur (inc count) (rest remaining)))))
+
+(defn apply-to-each 
+  "Given a function and a vector, it returns the vector of the results of
+  applying function(item) on all items."
+  [f coll]
+  (loop [result [], remaining coll]
+    (if (empty? remaining)
+      result
+      (recur (conj result (f (first remaining))) (rest remaining)))))
+
+(defn foldl 
+  "Given a function, a vector, and initial accumulator, it folds (reduces)
+  each item into the accumulator from the left."
+  [f coll acc]
+  (loop [current-acc acc, remaining coll]
+    (if (empty? remaining)
+      current-acc
+      (recur (f current-acc (first remaining)) (rest remaining)))))
+
+(defn foldr
+  "Given a function, a vector, and an initial accumulator, it folds (reduces)
+  each item into the accumulator from the right."
+  [f coll acc]
+  (loop [index (dec (count coll)), current-acc acc]
+    (if (neg? index)
+      current-acc
+      (recur (dec index) (f (nth coll index) current-acc)))))
+
+(defn reverse-order 
+  "Given a vector, it returns a vector with all the original items, but in
+  reverse order."
+  [coll]
+  (loop [index (dec (count coll)), result []]
+    (if (neg? index)
+      result
+      (recur (dec index) (conj result (nth coll index))))))
+```
+
+### Explanation
+1. **Append**: Uses a loop to iterate over each element of the second vector and appends it to the first vector.
+2. **Concatenate**: Uses a loop to iterate over each vector in the input and appends each to the result.
+3. **Select-if**: Uses a loop to check each element against the predicate and collects those that satisfy the condition.
+4. **Length**: Uses a loop to count each element in the vector.
+5. **Apply-to-each**: Uses a loop to apply the function to each element and collect the results.
+6. **Foldl**: Uses a loop to apply the function to each element from left to right, updating the accumulator.
+7. **Foldr**: Uses a loop starting from the end of the vector to apply the function from right to left.
+8. **Reverse-order**: Uses a loop starting from the end of the vector to collect elements in reverse order.

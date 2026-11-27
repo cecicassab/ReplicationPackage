@@ -1,0 +1,538 @@
+<think>
+Okay, I need to solve this knapsack problem in Clojure. Let's think about how to approach it. The problem is the classic 0/1 knapsack problem where each item can be taken or not, and we want to maximize the value without exceeding the maximum weight.
+
+Hmm, the starter code is a function called maximum-value that takes maximum-weight and items. So I need to implement this function.
+
+First, I should understand the input. The items are a list of maps, each with :weight and :value. For example, the sample input has four items. The maximum weight is 10, and the optimal selection is items 2 and 4, giving a total value of 90.
+
+So the approach is to find a subset of items whose total weight is <= maximum-weight and whose total value is as large as possible.
+
+The standard way to solve this is using dynamic programming. The idea is to build a table where dp[i][w] represents the maximum value achievable with the first i items and a maximum weight of w.
+
+But since Clojure is a functional language, I need to think about how to implement this efficiently. Maybe using a memoization approach or a bottom-up DP.
+
+Let me think about the DP approach. The state can be represented as a 2D array, but in Clojure, it's easier to work with vectors or maps. Alternatively, since for each item, we only need the previous row, we can optimize space by using a 1D array.
+
+Wait, the 0/1 knapsack problem can be solved with a 1D array. Let's see: we can initialize a dp array where dp[w] represents the maximum value achievable with weight w. We iterate through each item and for each, we update the dp array from the end to the beginning to avoid using the same item multiple times.
+
+So the steps are:
+
+1. Initialize a dp array of size (max-weight + 1) with all zeros.
+2. For each item in items:
+   a. For w from max-weight down to item's weight:
+      i. If dp[w - item.weight] + item.value > dp[w], then update dp[w] to this value.
+3. The maximum value is the maximum value in dp.
+
+Wait, but in the 0/1 knapsack, the order of processing is important. So for each item, we process the weights in reverse to ensure each item is considered only once.
+
+So in Clojure, I can represent the dp as a vector. Let's outline the steps.
+
+First, extract the items' weights and values. Then, for each item, loop through the dp array from the end down to the item's weight.
+
+Let's think about the initial state. The dp starts as a vector of zeros with length (max-weight + 1). For each item, we loop w from max-weight down to the item's weight. For each w, we check if taking the item would give a higher value than not taking it.
+
+Wait, but in the 0/1 knapsack, each item can be taken at most once. So the 1D approach works because when processing each item, we go backwards, so each item is only considered once per weight.
+
+So in code:
+
+Initialize dp as a vector of zeros with size (max-weight + 1).
+
+For each item in items:
+   weight = item's weight
+   value = item's value
+   for w from max-weight down to weight:
+       if dp[w - weight] + value > dp[w]:
+           dp[w] = dp[w - weight] + value
+
+At the end, the maximum value is the maximum in dp.
+
+Wait, but in the sample input, the maximum weight is 10. Let's see:
+
+Sample items:
+Item 1: weight 5, value 10
+Item 2: weight 4, value 40
+Item 3: weight 6, value 30
+Item 4: weight 4, value 50
+
+Processing each item:
+
+Start with dp = [0, 0, ..., 0] (11 elements).
+
+Process item 1 (5,10):
+For w from 10 down to 5:
+   dp[w] = max(dp[w], dp[w-5] +10)
+So for w=5: dp[5] becomes 10.
+w=6: dp[6] is max(0, dp[1] +10=10) → 10.
+Wait, but in the initial state, all are zero. So after processing item 1, dp[5] is 10, dp[6] is 10, etc.
+
+Then process item 2 (4,40):
+For w from 10 down to 4:
+   For each w, check if dp[w-4] +40 is better than current dp[w].
+
+For w=4: dp[4] becomes 40.
+w=5: dp[5] is max(10, dp[1] +40=40) → 40.
+w=6: max(10, dp[2] +40=40) →40.
+w=7: max(10, dp[3] +40=40) →40.
+w=8: max(10, dp[4] +40=80) →80.
+w=9: max(10, dp[5] +40=50) →50.
+w=10: max(10, dp[6] +40=50) →50.
+
+Wait, but after processing item 2, the dp for w=4 is 40, which is better than the previous 0.
+
+Then process item 3 (6,30):
+For w from 10 down to 6:
+   For each w, check if dp[w-6] +30 is better.
+
+w=6: current dp[6] is 40. dp[0] +30=30 → no change.
+w=7: current is 40. dp[1] +30=30 → no change.
+w=8: current is 80. dp[2] +30=30 → no change.
+w=9: current is 50. dp[3] +30=30 → no change.
+w=10: current is 50. dp[4] +30=70 → which is better than 50. So dp[10] becomes 70.
+
+Then process item4 (4,50):
+For w from 10 down to 4.
+
+w=4: current is 40. dp[0] +50=50 → better. So dp[4] becomes 50.
+w=5: current is 40. dp[1] +50=50 → better. So dp[5] becomes 50.
+w=6: current is 40. dp[2] +50=50 → better. So dp[6] becomes 50.
+w=7: current is 40. dp[3] +50=50 → better. So dp[7] becomes 50.
+w=8: current is 80. dp[4] is 50 → 50+50=100. So dp[8] becomes 100.
+w=9: current is 50. dp[5] is 50 → 50+50=100. So dp[9] becomes 100.
+w=10: current is 70. dp[6] is 50 →50+50=100. So dp[10] becomes 100.
+
+Wait, but in the sample, the correct answer is 90. Hmm, that suggests that my approach is incorrect. Or perhaps I made a mistake in the calculation.
+
+Wait, wait. Let me re-calculate.
+
+Wait, the sample expects the maximum value to be 90, which is items 2 and 4: 40 +50=90, total weight 8.
+
+But according to my DP steps, after processing all items, the dp[10] is 100. That's a problem.
+
+Wait, what's wrong here. Let me re-examine the steps.
+
+Wait, perhaps I made a mistake in the processing of item4.
+
+Let me re-calculate:
+
+After processing item3, the dp is:
+
+dp[4] =40, dp[5]=40, dp[6]=40, dp[7]=40, dp[8]=80, dp[9]=50, dp[10]=70.
+
+Then processing item4 (4,50):
+
+For w from 10 down to 4.
+
+w=10: can we take item4? So check if dp[10-4] +50 is better than current dp[10]. dp[6] is 40 →40+50=90. Current dp[10] is 70. So dp[10] becomes 90.
+
+w=9: dp[9-4=5] is 40 →40+50=90. Current dp[9] is 50 → so update to 90.
+
+w=8: dp[8-4=4] is 40 →40+50=90. Current dp[8] is 80 → update to 90.
+
+w=7: dp[3] is 0 →50. Current dp[7] is 40 → update to 50.
+
+w=6: dp[2] is 0 →50. Current dp[6] is 40 → update to 50.
+
+w=5: dp[1] is 0 →50. Current dp[5] is 40 → update to 50.
+
+w=4: dp[0] is 0 →50. Current dp[4] is 40 → update to 50.
+
+So after processing item4, the dp array is:
+
+dp[0] =0
+
+dp[1]=0
+
+dp[2]=0
+
+dp[3]=0
+
+dp[4]=50
+
+dp[5]=50
+
+dp[6]=50
+
+dp[7]=50
+
+dp[8]=90
+
+dp[9]=90
+
+dp[10]=90.
+
+So the maximum value is 90, which is correct.
+
+Ah, I see. So in my earlier calculation, I made a mistake when processing item4. So the approach is correct.
+
+So the plan is to implement this DP approach.
+
+Now, in Clojure, how to represent the dp array.
+
+We can create a vector of size (max-weight +1), initialized to 0.
+
+Then, for each item, loop from max-weight down to the item's weight, and update the dp.
+
+So the code steps:
+
+1. Check if maximum-weight is 0, return 0.
+
+2. Initialize dp as a vector of (max-weight +1) zeros.
+
+3. For each item in items:
+   a. Get the weight and value of the item.
+   b. If the weight is greater than maximum-weight, skip this item.
+   c. Else, loop w from maximum-weight down to weight:
+       i. If dp[w - weight] + value > dp[w], then set dp[w] to this value.
+
+4. The maximum value is the maximum value in dp.
+
+Wait, but in the sample, the maximum is 90, which is the value at dp[10], but also at dp[8] and dp[9]. So taking the maximum of the entire dp array is correct.
+
+So in code:
+
+In Clojure, the function will be:
+
+(defn maximum-value
+  [maximum-weight items]
+  (let [dp (vec (repeat (inc maximum-weight) 0))]
+    (doseq [item items]
+      (let [weight (:weight item)
+            value (:value item)]
+        (when (<= weight maximum-weight)
+          (doseq [w (range maximum-weight (dec weight) -1)]
+            (let [current (+ (dp (dec (- w weight))) value)]
+              (when (> current (dp w))
+                (aset dp w current)))))))
+    (apply max dp)))
+
+Wait, wait. Let me think about the loop.
+
+In Clojure, the range function is (range start end step). So for w from maximum-weight down to weight, inclusive.
+
+Wait, the range is (range maximum-weight (weight -1) -1). Because in Clojure, the end is exclusive.
+
+Wait, for example, to loop from 10 down to 4, the range should be (range 10 3 -1), which gives 10,9,8,7,6,5,4.
+
+So in code, for each item, for w in (range maximum-weight (dec weight) -1).
+
+Wait, let's see:
+
+If weight is 4, then (dec weight) is 3. So the range is 10 down to 4, inclusive.
+
+Yes.
+
+So in the code, for each item, we get weight and value. Then, for w in (range maximum-weight (dec weight) -1), we compute the new value as dp[w - weight] + value, and if it's larger than current dp[w], we update.
+
+Wait, but in Clojure, vectors are accessed with (dp w), but when using aset, which is for mutable vectors. Wait, but in Clojure, vectors are immutable. So using aset would modify the vector in place.
+
+Wait, but in the code above, dp is a vector, and aset is used to modify it. So the code should work.
+
+Wait, but in the code, I have:
+
+(aset dp w current)
+
+Which is correct because aset sets the value at position w to current.
+
+So the code should correctly update the dp array.
+
+Testing this code with the sample input:
+
+Sample input:
+
+Items: [
+  { "weight": 5, "value": 10 },
+  { "weight": 4, "value": 40 },
+  { "weight": 6, "value": 30 },
+  { "weight": 4, "value": 50 }
+]
+
+max-weight is 10.
+
+So the code initializes dp as [0,0,...0] (11 elements).
+
+Processing each item:
+
+First item: weight 5, value 10.
+
+Loop w from 10 down to 5.
+
+For each w, compute dp[w-5] +10.
+
+At w=5: dp[0] is 0 →10. So set dp[5] to 10.
+
+w=6: dp[1] is 0 →10. So set dp[6] to 10.
+
+And so on.
+
+Then the second item: weight 4, value40.
+
+Loop w from 10 down to4.
+
+At w=4: dp[0] +40=40 → set dp[4] to40.
+
+w=5: dp[1] +40=40 → set dp[5] to40.
+
+w=6: dp[2] +40=40 → set dp[6] to40.
+
+And so on.
+
+Third item: weight6, value30.
+
+Loop w from10 down to6.
+
+w=6: dp[0] +30=30 < current dp[6] (40) → no change.
+
+w=7: dp[1] +30=30 <40 → no change.
+
+w=8: dp[2] +30=30 <40 → no change.
+
+w=9: dp[3] +30=30 <40 → no change.
+
+w=10: dp[4] is40 →40+30=70. Current dp[10] is 0 → set to70.
+
+Then fourth item: weight4, value50.
+
+Loop w from10 down to4.
+
+w=10: dp[6] is40 →40+50=90>70 → set to90.
+
+w=9: dp[5] is40 →40+50=90>50 → set to90.
+
+w=8: dp[4] is40 →40+50=90>80 → set to90.
+
+w=7: dp[3] is0 →50>50? Wait, current dp[7] is40. 0+50=50>40 → set to50.
+
+w=6: dp[2] is0 →50>40 → set to50.
+
+w=5: dp[1] is0 →50>40 → set to50.
+
+w=4: dp[0] is0 →50>40 → set to50.
+
+So after all items, dp is:
+
+[0,0,0,0,50,50,50,50,90,90,90]
+
+The maximum is 90.
+
+So the code should return 90.
+
+Another test case: what if the maximum weight is zero? Then the function returns 0.
+
+What if an item's weight is zero? Well, according to the problem statement, all values are strictly positive, but weights can be zero? Wait, the problem says all values are strictly positive, but what about weights? The problem says each item has a weight and value, but doesn't specify that weights are positive. So perhaps we need to handle items with weight zero.
+
+Wait, but in the 0/1 knapsack problem, items with weight zero can be taken as many times as possible, but in this problem, each item can be taken only once. So if an item has weight zero and positive value, it's better to take it if possible.
+
+But in the code, when processing an item with weight zero, the loop (range maximum-weight (dec weight) -1) would be (range 10 -1 -1), which is 10 down to -1, which is not correct. Because (dec weight) is -1, so the range is from 10 down to -1, which is all the way to 0.
+
+Wait, but for weight zero, (dec weight) is -1, so the range is (range 10 -1 -1), which is 10,9,...,0.
+
+So for each w from 10 down to 0, we check if dp[w - 0] + value is better than dp[w]. Since w-0 is w, so dp[w] + value is compared to dp[w]. So if value is positive, then dp[w] will be updated to dp[w] + value.
+
+But since each item can be taken only once, this approach would allow taking the item multiple times, which is incorrect.
+
+Wait, that's a problem. Because for items with weight zero, the code as written would allow adding their value multiple times, which is not allowed in the 0/1 knapsack.
+
+So the code needs to handle items with weight zero correctly.
+
+Hmm, how to handle this.
+
+Wait, in the 0/1 knapsack problem, each item can be taken at most once. So for items with weight zero, we can take them only once. So the approach is to consider whether including the item (once) increases the value.
+
+But in the current code, for weight zero, the loop runs from maximum-weight down to 0, and for each w, it tries to add the item's value. But since w - weight is w, it's comparing dp[w] + value to dp[w], which would be adding the value each time. So for each w, it would set dp[w] to dp[w] + value, but since the loop is from high to low, this would allow adding the value multiple times.
+
+Wait, no. Because in the loop, for each w, we are considering whether to take the item. But for weight zero, the item can be taken only once. So the code as written would allow taking it multiple times, which is incorrect.
+
+So this is a bug in the code.
+
+So how to fix this?
+
+We need to ensure that each item is considered only once, regardless of its weight.
+
+So perhaps, for items with weight zero, we need to handle them specially.
+
+Wait, but in the 0/1 knapsack problem, the standard approach with the 1D array works because for each item, you process the weights in reverse order, so each item is considered once.
+
+But for weight zero, the loop runs from max-weight down to zero, which is all possible weights. So for each w, you can add the value of the item if it's better.
+
+But this would allow taking the item multiple times, which is not allowed.
+
+So the problem is that the code as written allows items with weight zero to be taken multiple times, which is incorrect.
+
+So how to handle this?
+
+Hmm, perhaps the code should not process items with weight zero in the same way. Because for weight zero, the standard approach would allow taking the item multiple times, which is not allowed.
+
+So perhaps, for items with weight zero, we can check if taking it (once) would improve the value.
+
+Wait, but how?
+
+Alternatively, perhaps the code should process items with weight zero in a different way.
+
+Wait, perhaps the code should first process all items with weight greater than zero, and then handle items with weight zero separately.
+
+Because for items with weight zero, they can be taken only once, regardless of the weight.
+
+So for each such item, we can check if adding it (once) would improve the maximum value.
+
+So the approach would be:
+
+1. Separate the items into two groups: those with weight >0 and those with weight 0.
+
+2. Process the weight>0 items as before.
+
+3. For the weight=0 items, for each, check if adding it (once) would improve the maximum value.
+
+But how?
+
+Because for weight zero, the item can be added to any weight, but only once.
+
+So for each weight=0 item, the maximum value can be increased by its value, but only once.
+
+So perhaps, after processing all weight>0 items, we can collect all weight=0 items, and for each, if adding it (once) increases the maximum value, we add it.
+
+But since the items are processed in order, perhaps the maximum value is the maximum of the current maximum plus the sum of the values of the weight=0 items that can be taken (but each only once).
+
+Wait, but since the weight is zero, they don't affect the weight. So the maximum value can be increased by the sum of all weight=0 items, but each can be taken at most once.
+
+Wait, no. Because each can be taken once, but the order in which we process them matters.
+
+Wait, no. Because for weight=0 items, taking them doesn't affect the weight, so all of them can be taken as long as their value is positive.
+
+Wait, but the problem says each item can be taken only once.
+
+So for weight=0 items, if their value is positive, we should take them all.
+
+Because taking them doesn't affect the weight, so adding all of them is better.
+
+So the approach is:
+
+- For each weight=0 item, if its value is positive, include it.
+
+So in code, after processing all weight>0 items, we can collect all weight=0 items, sum their values if they are positive, and add that to the maximum value.
+
+Wait, but the maximum value is the maximum of the dp array, which is the maximum value achievable with weight up to maximum-weight.
+
+But adding a weight=0 item with value v would increase the maximum value by v, as it can be added to any existing selection.
+
+So perhaps, after processing all weight>0 items, we can compute the maximum value as the maximum of the dp array plus the sum of all weight=0 items with positive value.
+
+Wait, but that's not correct because some weight=0 items may have negative values, but the problem states that all values are strictly positive. So all weight=0 items can be taken.
+
+So the code can be modified as follows:
+
+- Separate items into weight>0 and weight=0.
+
+- Process the weight>0 items as before.
+
+- Sum the values of all weight=0 items, and add that sum to the maximum value in the dp array.
+
+So the maximum value is (max dp) + sum of weight=0 items' values.
+
+So in code:
+
+(defn maximum-value
+  [maximum-weight items]
+  (let [weight-zero-items (filter #(= 0 (:weight %)) items)
+        sum-zero (reduce + (map :value weight-zero-items))
+        other-items (filter #(> (:weight %) 0) items)]
+    (if (zero? maximum-weight)
+      sum-zero
+      (let [dp (vec (repeat (inc maximum-weight) 0))]
+        (doseq [item other-items]
+          (let [weight (:weight item)
+                value (:value item)]
+            (when (<= weight maximum-weight)
+              (doseq [w (range maximum-weight (dec weight) -1)]
+                (let [current (+ (dp (dec (- w weight))) value)]
+                  (when (> current (dp w))
+                    (aset dp w current)))))))
+        (+ sum-zero (apply max dp))))))
+
+Wait, but what if maximum-weight is zero? Then, the sum-zero is the sum of all weight-zero items, which is correct.
+
+Yes.
+
+So this modification handles the weight-zero items correctly.
+
+Another test case: items with weight zero.
+
+For example:
+
+Items: [ {weight:0, value:5}, {weight:0, value:3} ]
+
+max-weight: 10.
+
+The maximum value is 5+3=8.
+
+The code should return 8.
+
+Another test case: items with weight zero and some with positive weight.
+
+Items: [ {weight:0, value:5}, {weight:4, value:40}, {weight:0, value:3} ]
+
+max-weight:4.
+
+The maximum value is 5+3 +40=48.
+
+Which is correct.
+
+So the code should handle this.
+
+So the code now correctly handles weight-zero items.
+
+Another edge case: maximum-weight is zero, and items have weight zero.
+
+So the code returns the sum of their values.
+
+Another edge case: maximum-weight is zero, and items have positive weight. Then, the maximum value is the sum of weight-zero items.
+
+Yes.
+
+So the code should handle all these cases.
+
+So the final code is as above.
+
+</think>
+To solve this problem, we need to determine the maximum value of items that can be packed into a knapsack without exceeding its weight capacity. This is a classic 0/1 knapsack problem where each item can either be included or excluded from the knapsack.
+
+### Approach
+The approach to solve this problem involves using dynamic programming (DP) to efficiently compute the maximum value. Here's a detailed breakdown of the approach:
+
+1. **Dynamic Programming Table Initialization**: We initialize a DP array where `dp[w]` represents the maximum value achievable with a weight capacity of `w`. The array is initialized to zeros and has a length of `max-weight + 1`.
+
+2. **Processing Items**: We process each item to update the DP array. For each item, we iterate from the maximum weight down to the item's weight. This ensures that each item is considered only once, adhering to the 0/1 knapsack constraint.
+
+3. **Handling Zero-Weight Items**: Items with zero weight are handled separately because they can be included in the knapsack without affecting the weight capacity. We sum their values and add this sum to the maximum value obtained from the DP array.
+
+### Solution Code
+```clojure
+(ns knapsack)
+
+(defn maximum-value
+  "Calculates the maximum value that can be packed."
+  [maximum-weight items]
+  (let [weight-zero-items (filter #(= 0 (:weight %)) items)
+        sum-zero (reduce + (map :value weight-zero-items))
+        other-items (filter #(> (:weight %) 0) items)]
+    (if (zero? maximum-weight)
+      sum-zero
+      (let [dp (vec (repeat (inc maximum-weight) 0))]
+        (doseq [item other-items]
+          (let [weight (:weight item)
+                value (:value item)]
+            (when (<= weight maximum-weight)
+              (doseq [w (range maximum-weight (dec weight) -1)]
+                (let [current (+ (dp (dec (- w weight))) value)]
+                  (when (> current (dp w))
+                    (aset dp w current)))))))
+        (+ sum-zero (apply max dp)))))
+```
+
+### Explanation
+1. **Initialization**: The DP array is initialized to zeros, representing the maximum value achievable for each weight capacity from 0 to `maximum-weight`.
+
+2. **Processing Each Item**: For each item, we update the DP array from the maximum weight down to the item's weight. This ensures that each item is only considered once, preventing multiple inclusions of the same item.
+
+3. **Zero-Weight Items**: These items are processed separately because they do not affect the weight capacity. Their values are summed and added to the maximum value obtained from the DP array.
+
+This approach efficiently computes the maximum value using dynamic programming, ensuring optimal performance and correctness for the given problem constraints.

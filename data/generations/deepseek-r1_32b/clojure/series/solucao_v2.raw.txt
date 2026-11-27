@@ -1,0 +1,193 @@
+<think>
+Okay, I need to solve this problem where I have to write a Clojure function called slices that takes a string s and an integer n, and returns all the contiguous substrings of length n in the order they appear. Hmm.
+
+Let me think about the examples given. For "49142" and n=3, the output is ["491", "914", "142"]. So each substring is consecutive and of length 3. Similarly, for n=4, it's ["4914", "9142"]. So the function needs to slide a window of size n across the string and collect each substring.
+
+Wait, but what if n is larger than the length of the string? Like in the note, if n is 6 and the string is 5 digits, then the function should return whatever, but probably an empty list or maybe throw an error. But the problem says "you deserve whatever you get," so perhaps we just return an empty list in that case.
+
+So first, I need to check if n is larger than the length of s. If so, return an empty list. Otherwise, proceed.
+
+How do I get all the possible starting indices? Well, for a string of length L, the starting index can be from 0 to L - n. Because starting at 0, the substring is s[0..n-1], then 1 to n, etc., until the last possible substring starts at L - n.
+
+So for example, for "49142" which is length 5, n=3: 5-3=2, so starting indices are 0,1,2. So 3 substrings.
+
+So the steps are:
+
+1. Check if n is 0 or negative? Probably, but the problem says n is a length, so maybe n is positive. But in code, perhaps we should handle cases where n is 0 or larger than the string length.
+
+Wait, the problem says "contiguous substrings of length n". So if n is 0, perhaps it's invalid. But the starter code's function is called with n as a parameter, so perhaps the function should handle cases where n is 0 or larger than the string length.
+
+So first, in the function, I should check if n is greater than the length of s. If so, return an empty list.
+
+Wait, but what if n is 0? The problem says nothing about that. So perhaps in that case, return an empty list as well.
+
+So first, in the function, I'll get the length of s. Let's say len = (count s). If n is 0 or len < n, return an empty list.
+
+Otherwise, for each i from 0 to len - n, inclusive, take the substring from i to i + n.
+
+How to do that in Clojure.
+
+In Clojure, to get a substring, we can use the substring method, which is (subs s start end). Wait, no, in Clojure, the function is (subs s start-index end-index). So for example, (subs "hello" 0 3) returns "hel".
+
+So for each i in 0, 1, ..., len - n, we take (subs s i (+ i n)).
+
+So the plan is:
+
+- Check if n is 0 or len < n: return empty list.
+- Else, for i from 0 to len - n, inclusive, collect (subs s i (+ i n)).
+
+So how to implement this in Clojure.
+
+The function slices is given s and n.
+
+First, get the length of s: (count s) gives the number of characters.
+
+Then, if n is 0 or len < n, return empty list.
+
+Else, generate a list of starting indices from 0 to len - n.
+
+For each index i, take the substring from i to i + n.
+
+So in code:
+
+(defn slices [s n]
+  (let [len (count s)]
+    (if (or (<= n 0) (> n len))
+      []
+      (for [i (range 0 (- len n) 1)]
+        (subs s i (+ i n))))))
+
+Wait, wait. Wait, the range in Clojure is (range start end step). So for example, (range 0 3) gives 0,1,2. So for len - n, the last index is len - n. Because for i in 0 to len -n, inclusive.
+
+Wait, let's see: len is the length of s. The maximum starting index is len - n. Because starting at len -n, the substring is s[len -n ... len -n + n -1] = s[len -n ... len -1], which is correct.
+
+So the range should be from 0 to (len - n) inclusive.
+
+So in Clojure, (range 0 (len -n + 1))?
+
+Wait, no. Because (range a b) includes a, a+1, ..., b-1. So to include len -n, the end should be len -n + 1.
+
+Wait, for example, len is 5, n is 3: len -n is 2. So the starting indices are 0,1,2. So the range should be 0 to 3 (exclusive), so (range 0 3) gives 0,1,2.
+
+So in general, the end is len -n + 1.
+
+So in code:
+
+(range 0 (+ 1 (- len n)))
+
+Wait, no. Because len -n is the maximum index. So the end is len -n + 1.
+
+So in code:
+
+(range 0 (inc (- len n)))
+
+Yes, because (inc x) is x+1.
+
+So for len=5, n=3: (inc (- 5 3)) is 3. So range 0 to 3 gives 0,1,2.
+
+So the for loop is:
+
+(for [i (range 0 (inc (- len n)))] ... )
+
+Wait, no. Because (range 0 (inc (- len n))) would be 0 to (len -n +1), but that's not correct.
+
+Wait, no. Let me think again.
+
+Wait, len is 5, n is 3: len -n is 2. So the starting indices are 0,1,2. So the end of the range is 3 (exclusive). So (range 0 3) gives 0,1,2.
+
+So in code, the end is (len -n) + 1.
+
+So in code, (range 0 (inc (- len n)))?
+
+Wait, no. Because (inc (- len n)) is (len -n +1). So for len=5, n=3: 5-3=2, inc is 3. So range 0 to 3, which is correct.
+
+Yes.
+
+So the for loop would be:
+
+(for [i (range 0 (inc (- len n)))] (subs s i (+ i n)))
+
+Wait, but wait: in Clojure, the step is 1 by default. So the step is correct.
+
+So putting it all together.
+
+Wait, but what about when n is 0? Because in the function, if n is 0, we return an empty list.
+
+So the code would be:
+
+(defn slices [s n]
+  (let [len (count s)]
+    (if (or (<= n 0) (> n len))
+      []
+      (for [i (range 0 (inc (- len n)))]
+        (subs s i (+ i n))))))
+
+Wait, but let's test this.
+
+Test case 1: s = "49142", n=3.
+
+len is 5.
+
+n is 3, which is <=5.
+
+range is 0 to (5-3 +1) = 3. So 0,1,2.
+
+Each i: 0,1,2.
+
+subs s 0 3: "491"
+
+i=1: 1 to 4: "914"
+
+i=2: 2 to 5: "142"
+
+Which is correct.
+
+Another test case: n=4.
+
+len is 5.
+
+range is 0 to (5-4 +1) = 2. So 0,1.
+
+i=0: 0 to 4: "4914"
+
+i=1: 1 to 5: "9142"
+
+Which is correct.
+
+Another test case: n=6, len=5. So function returns empty list.
+
+Another test case: n=0, returns empty list.
+
+What about n=1? Then, each character is a substring.
+
+s = "abc", n=1: ["a", "b", "c"].
+
+Yes.
+
+Another test case: s is empty string? Well, if s is empty, then len is 0. So if n is 0, returns empty. If n is 1, returns empty.
+
+So the code seems to handle that.
+
+Wait, but what if n is 0 and len is 0? Well, the condition is (<= n 0) or (> n len). So if n is 0, it's included in the first condition, so returns empty.
+
+So I think this code should handle all cases.
+
+Wait, but in Clojure, the function (subs s i (+ i n)) when i is beyond the string length? No, because in the for loop, i is only up to len -n, so i +n is len, which is the end of the string.
+
+So the code should be correct.
+
+So the final code is as written.
+
+</think>
+```clojure
+(ns series)
+
+(defn slices
+  "Returns all contiguous substrings of length n from the string s."
+  [s n]
+  (let [len (count s)]
+    (if (or (<= n 0) (> n len))
+      []
+      (for [i (range 0 (inc (- len n)))]
+        (subs s i (+ i n)))))
+```

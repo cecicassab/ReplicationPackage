@@ -1,0 +1,848 @@
+<think>
+Okay, I need to solve this problem where I have to implement the square code cipher in F#. Let's see what the problem says.
+
+So, the task is to take an input string, normalize it, then arrange it into a rectangle as square as possible, and then read the columns to form the cipher text. Finally, output it in chunks with padding if necessary.
+
+First, I'll break down the steps.
+
+Step 1: Normalize the input. That means removing all spaces and punctuation, and converting to lowercase. So, I need to process the input string, keep only the letters, and make them lowercase.
+
+Wait, how to do that in F#. Maybe I can filter each character, checking if it's a letter. So, for each character in the input, if it's a letter, convert to lowercase and include it. Otherwise, skip it.
+
+So, for example, the input "If man was..." becomes "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots".
+
+Step 2: Determine the rectangle dimensions. The rectangle should be as square as possible. The rules are: find c (columns) and r (rows) such that r*c >= length of message, c >= r, and c - r <= 1. Also, c is the smallest possible integer satisfying these.
+
+Hmm, how to find r and c. Let's think about the length of the normalized string. Let's call it len.
+
+We need to find r and c where r <= c <= r+1, and r*c >= len, and c is as small as possible.
+
+Wait, but the problem says to find the smallest c such that r*c >= len, c >= r, and c - r <=1. So, perhaps r is the floor of the square root of len, and c is the ceiling. Or maybe not exactly, because sometimes len might not fit exactly.
+
+Wait, for example, if len is 54, the square root is about 7.348. So r is 7, c is 8, because 7*8=56 >=54, and 8-7=1.
+
+Another example: len=10. Square root is ~3.16. So r=3, c=4, since 3*4=12 >=10, and 4-3=1.
+
+Another case: len=12. Square root is 3.464. So r=3, c=4? Because 3*4=12, which is equal to len. So yes.
+
+Wait, but what if len is 15. Square root is ~3.87. So r=3, c=5? Because 3*5=15. But wait, 3*5 is 15, which is equal to len. So that's acceptable.
+
+Wait, but the condition is c >= r and c - r <=1. So in this case, 5-3=2, which is more than 1. So that's not allowed. So that approach is wrong.
+
+Wait, so I need to find r and c such that r <= c <= r+1, and r*c >= len. So for len=15, what's the possible r and c?
+
+Let's see: possible r is 3, then c can be 3 or 4.
+
+3*3=9 <15, so no. 3*4=12 <15. So no. So r must be 4. Then c can be 4 or 5.
+
+4*4=16 >=15. So r=4, c=4.
+
+Wait, but 4*4=16 is more than 15. So that's acceptable.
+
+Wait, but for len=15, the rectangle would be 4x4, which holds 16 characters. So the message is 15, so one space is added as padding.
+
+So the process is: find the smallest r such that r <= c <= r+1, and r*c >= len, and c is the smallest possible.
+
+Wait, perhaps the correct approach is to compute r as the floor of the square root of len, and then c as the ceiling. But if r*c is less than len, then we need to adjust.
+
+Alternatively, perhaps r is the integer part of the square root, and c is the ceiling of len / r. But I'm not sure.
+
+Wait, let's think of len=54. sqrt(54)=~7.348. So r=7, c=8.
+
+Another example: len=10. sqrt(10)=3.16. r=3, c=4.
+
+len=12: sqrt is 3.464. r=3, c=4.
+
+len=15: sqrt is ~3.87. r=3, c=5? No, because 3*5=15, but c - r is 2, which is more than 1. So that's not allowed. So in that case, r must be 4, c=4, because 4*4=16 >=15.
+
+So the approach is: find the smallest r such that r <= c <= r+1, and r*c >= len, and c is the smallest possible.
+
+So, perhaps the steps are:
+
+1. Compute the square root of len, take the floor as r.
+
+2. If r * (r+1) >= len, then c = r+1.
+
+3. Else, check if r*(r+1) is >= len. If not, then r is increased by 1, and c is r.
+
+Wait, perhaps a better way is to compute r as the floor of the square root, then compute c as the ceiling of len / r. But if c exceeds r+1, then we have to adjust.
+
+Alternatively, perhaps the correct way is to find r as the integer part of the square root, and then compute c as the ceiling of len / r. But if c exceeds r+1, then r is increased by 1, and c is recalculated.
+
+Wait, perhaps the correct approach is:
+
+Compute r as the floor of the square root of len.
+
+If r * r >= len, then c = r.
+
+Else, if r*(r+1) >= len, then c = r+1.
+
+Else, r is increased by 1, and c is r.
+
+Wait, let's test this.
+
+For len=54:
+
+r = 7 (floor of 7.348). 7*7=49 <54. So check 7*8=56 >=54. So c=8.
+
+For len=10:
+
+r=3. 3*3=9 <10. 3*4=12 >=10. So c=4.
+
+For len=15:
+
+r=3. 3*3=9 <15. 3*4=12 <15. So we need to increase r to 4. 4*4=16 >=15. So c=4.
+
+Another example: len=16. r=4. 4*4=16 >=16. So c=4.
+
+len=17: r=4. 4*4=16 <17. So check 4*5=20 >=17. So c=5.
+
+Wait, but 5-4=1, which is allowed.
+
+Yes.
+
+So the algorithm is:
+
+Compute r as the floor of the square root of len.
+
+If r * r >= len: c = r.
+
+Else if r*(r+1) >= len: c = r+1.
+
+Else: r +=1, c = r.
+
+Wait, but in the case where len is 12:
+
+r=3. 3*3=9 <12. 3*4=12 >=12. So c=4.
+
+Which is correct.
+
+Another test case: len=7.
+
+r=2 (sqrt(7) is ~2.645). 2*2=4 <7. 2*3=6 <7. So we need to increase r to 3. 3*3=9 >=7. So c=3.
+
+So the rectangle is 3x3.
+
+Wait, but 3x3 is 9, which is more than 7. So the message will have 2 spaces added.
+
+So the steps for finding r and c are:
+
+1. Compute len = length of normalized string.
+
+2. If len is 0, return empty string.
+
+3. Compute r as the integer part of sqrt(len).
+
+4. If r * r >= len: c = r.
+
+5. Else, if r*(r+1) >= len: c = r+1.
+
+6. Else: r +=1, c = r.
+
+Wait, but in the case where len is 15:
+
+r=3, 3*3=9 <15. 3*4=12 <15. So step 6: r becomes 4, c=4.
+
+Which is correct.
+
+So that's the way to compute r and c.
+
+Once r and c are determined, the next step is to arrange the normalized string into a grid with r rows and c columns.
+
+But wait, the problem says that the rectangle is r x c, but in the example, the normalized string is 54 characters, which is 7x8=56. So the string is filled into the grid row-wise, and if the total is less than r*c, the remaining spaces are filled with spaces.
+
+Wait, no. Wait, in the example, the normalized string is 54 characters. The grid is 7 rows, 8 columns: 7*8=56. So 56-54=2 spaces are added at the end.
+
+So the grid is filled row-wise, left to right, top to bottom, and any remaining spots are filled with spaces.
+
+So for the normalized string, after processing, it's filled into the grid, and if the total is less than r*c, pad with spaces to make it exactly r*c.
+
+So the next step is to create a grid of r rows, each of c characters, filled with the normalized string, padding with spaces if necessary.
+
+Once the grid is filled, the cipher text is formed by reading down each column, left to right.
+
+So for each column index from 0 to c-1, take the characters from each row in that column, concatenate them, and then concatenate all columns.
+
+So for the example, the grid is:
+
+i f m a n w a s
+
+m e a n t t o s
+
+t a y o n t h e
+
+g r o u n d g o
+
+d w o u l d h a
+
+v e g i v e n u
+
+s r o o t s [space]
+
+Wait, no, the example shows the grid as:
+
+"ifmanwas"
+
+"meanttos"
+
+"tayonthe"
+
+"groundgo"
+
+"dwouldha"
+
+"vegivenu"
+
+"sroots  "
+
+Wait, each row is 8 characters. So the first row is 'i','f','m','a','n','w','a','s'.
+
+So when reading down the columns, the first column is 'i','m','t','g','d','v','s' → "imtgdvs".
+
+The second column is 'f','e','a','r','w','e','r' → "feawer" → wait, no, the example's cipher text starts with "imtgdvs fearwer mayoogo...".
+
+Wait, perhaps I made a mistake in the grid. Let me see the example.
+
+The normalized string is 54 characters. So 7 rows, 8 columns: 7*8=56. So two spaces are added.
+
+The grid is:
+
+Row 0: i f m a n w a s → 8 chars.
+
+Row 1: m e a n t t o s → 8.
+
+Row 2: t a y o n t h e → 8.
+
+Row 3: g r o u n d g o → 8.
+
+Row 4: d w o u l d h a → 8.
+
+Row 5: v e g i v e n u → 8.
+
+Row 6: s r o o t s [space][space] → wait, no. Wait, the normalized string is 54, so 54 + 2 =56. So the last two characters are spaces.
+
+So row 6 is 's','r','o','o','t','s',' ',' '.
+
+So when reading down the columns:
+
+Column 0: i, m, t, g, d, v, s → "imtgdvs".
+
+Column 1: f, e, a, r, w, e, r → "fearwer".
+
+Column 2: m, a, y, o, o, g, o → "mayoogo".
+
+And so on.
+
+So the cipher text is the concatenation of all these columns.
+
+Once the cipher text is formed, it's then split into chunks of r characters each, and these chunks are separated by spaces.
+
+Wait, no. The output is the encoded text in chunks that fill perfect rectangles (r x c), with c chunks of r length, separated by spaces.
+
+Wait, the output is the cipher text split into c chunks, each of r length. So for the example, c=8, r=7. So the cipher text is 56 characters, which is 8*7=56. So each chunk is 7 characters, and there are 8 chunks.
+
+So the cipher text is split into 8 parts, each 7 characters long, separated by spaces.
+
+In the example, the cipher text is "imtgdvsfearwermayoogoanouuiontnnlvtwttddesaohghnsseoau" which is 56 characters. Split into 8 parts of 7 each:
+
+"imtgdvs" "fearwer" "mayoogo" "anouuio" "ntnnlvt" "wttddes" "aohghn " "sseoau ".
+
+Wait, but in the example output, it's written as "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, that's 8 chunks, each 7 characters. The last two chunks have a space at the end.
+
+So the process is:
+
+- After forming the cipher text, split it into c chunks, each of r characters.
+
+- If the cipher text's length is exactly r*c, then each chunk is exactly r characters.
+
+- If not, then the last n chunks (where n is the number of padding spaces added) are padded with a space.
+
+Wait, no. Wait, the normalized string is padded with spaces to make the total length r*c. So the cipher text is exactly r*c characters. So when split into c chunks of r characters each, each chunk is exactly r characters.
+
+Wait, but in the example, the cipher text is 56 characters. 56 / 8 =7. So each chunk is 7 characters.
+
+So the output is the cipher text split into c chunks, each of r characters, separated by spaces.
+
+So the steps are:
+
+1. Normalize the input.
+
+2. Compute len = length of normalized string.
+
+3. Compute r and c as per the rules.
+
+4. Pad the normalized string with spaces to make its length r*c.
+
+5. Arrange into a grid of r rows, c columns, row-wise.
+
+6. Read the grid column-wise, top to bottom, left to right columns, to form the cipher text.
+
+7. Split the cipher text into c chunks, each of r characters.
+
+8. Join these chunks with spaces between them.
+
+So now, I need to implement this in F#.
+
+Let's think about the code.
+
+First, the function is called ciphertext and takes a string input.
+
+So, first, normalize the input.
+
+How to normalize:
+
+- Remove all non-letter characters.
+
+- Convert to lowercase.
+
+In F#, I can process each character in the input string, filter out non-letters, and convert to lowercase.
+
+So:
+
+let normalized = input |> Seq.filter (fun c -> Char.IsLetter c) |> Seq.map Char.ToLower |> Seq.toArray |> string
+
+Wait, but in F#, strings are handled as sequences of chars.
+
+So, for example:
+
+input = "If man was meant to stay on the ground, god would have given us roots."
+
+After normalization, it's "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots".
+
+So, the code for normalization is:
+
+let normalized = input
+    |> Seq.filter (fun c -> Char.IsLetter c)
+    |> Seq.map Char.ToLower
+    |> Seq.toArray
+    |> string
+
+Wait, but in F#, strings are immutable, so perhaps it's better to process as a list or array.
+
+Next, compute len = normalized.Length.
+
+If len is 0, return empty string.
+
+Else, compute r and c.
+
+Compute r as the integer part of sqrt(len).
+
+But wait, in F#, how to compute the square root and floor it.
+
+We can use Math.Sqrt, which returns a float, then cast to int.
+
+But need to be careful with floating point precision.
+
+So:
+
+let len = normalized.Length
+if len = 0 then
+    ""
+else
+    let r = int (Math.Sqrt(float len))
+    // Now compute c.
+
+Wait, but what if r is 0? For len=0, but we have a check for that.
+
+So, for len >=1.
+
+Compute r as the floor of sqrt(len).
+
+Then, check:
+
+if r * r >= len → c = r.
+
+Else if r*(r+1) >= len → c = r+1.
+
+Else → r +=1, c = r.
+
+Wait, but let's code this.
+
+let r = int (Math.Sqrt(float len))
+let mutable r = r
+let mutable c = 0
+
+if r * r >= len then
+    c <- r
+elif r * (r + 1) >= len then
+    c <- r + 1
+else
+    r <- r + 1
+    c <- r
+
+Wait, but in F#, variables are immutable by default. So perhaps using mutable variables.
+
+Alternatively, compute r and c in a function.
+
+But perhaps it's easier to compute r and c as follows:
+
+Compute r as the floor of sqrt(len).
+
+Then, compute the minimum c that satisfies c >= r, c - r <=1, and r*c >= len.
+
+So, perhaps:
+
+let r = int (Math.Sqrt(float len))
+let c = 
+    if r * r >= len then r
+    elif r * (r + 1) >= len then r + 1
+    else r + 1
+
+Wait, but in the else case, when r*(r+1) < len, then we need to set r = r+1, and c = r.
+
+So, perhaps:
+
+let r = int (Math.Sqrt(float len))
+let (r, c) =
+    if r * r >= len then (r, r)
+    elif r * (r + 1) >= len then (r, r + 1)
+    else (r + 1, r + 1)
+
+Wait, let's test this.
+
+Case 1: len=54.
+
+r = 7.
+
+7*7=49 <54.
+
+7*8=56 >=54 → c=8.
+
+So (7,8).
+
+Case 2: len=15.
+
+r=3.
+
+3*3=9 <15.
+
+3*4=12 <15.
+
+So else case: r becomes 4, c=4.
+
+So (4,4).
+
+Case 3: len=10.
+
+r=3.
+
+3*3=9 <10.
+
+3*4=12 >=10 → c=4.
+
+So (3,4).
+
+Case 4: len=12.
+
+r=3.
+
+3*3=9 <12.
+
+3*4=12 >=12 → c=4.
+
+So (3,4).
+
+Case 5: len=7.
+
+r=2.
+
+2*2=4 <7.
+
+2*3=6 <7.
+
+So else case: r becomes 3, c=3.
+
+So (3,3).
+
+So this seems to handle the cases correctly.
+
+So the code for r and c is:
+
+let r = int (Math.Sqrt(float len))
+let (r, c) =
+    if r * r >= len then (r, r)
+    elif r * (r + 1) >= len then (r, r + 1)
+    else (r + 1, r + 1)
+
+Wait, but in the else case, r is increased by 1, and c is set to r+1? Or is it set to r?
+
+Wait, in the else case, when r*(r+1) < len, then r is increased by 1, and c is set to r.
+
+Because, for example, len=15.
+
+r=3, 3*4=12 <15.
+
+So else case: r becomes 4, c=4.
+
+Which is correct.
+
+So the code is correct.
+
+Once r and c are determined, the next step is to pad the normalized string to length r*c.
+
+So:
+
+let totalLength = r * c
+let padded = normalized.PadRight(totalLength, ' ')
+
+So, for example, if normalized is 54, and r*c=56, padded will have two spaces added.
+
+Then, arrange into a grid of r rows, each of c characters.
+
+But in code, perhaps we can represent the grid as a 2D array or as a list of strings.
+
+But for the purpose of reading columns, perhaps it's easier to process the string as a sequence of characters, grouped into rows.
+
+So, the grid can be represented as a list of strings, each of length c.
+
+So:
+
+let grid = 
+    padded
+    |> Seq.chunkBySize c
+    |> Seq.map (fun chunk -> new string(chunk))
+    |> Seq.toList
+
+Wait, but in F#, the chunkBySize function is in the Seq module, but I'm not sure about the exact function name. Alternatively, we can use a loop to split the string into rows.
+
+Alternatively, perhaps:
+
+let grid = 
+    [0..r-1]
+    |> List.map (fun i -> 
+        let start = i * c
+        let end' = start + c
+        padded.Substring(start, c)
+    )
+
+Yes, that's a way to split the string into r rows, each of c characters.
+
+So, for each row index i, the substring starts at i*c and has length c.
+
+Once the grid is formed, the next step is to read each column, top to bottom, left to right.
+
+So, for each column index j from 0 to c-1:
+
+- For each row i from 0 to r-1:
+
+   - Take the j-th character of row i.
+
+- Concatenate these characters to form the column string.
+
+- Concatenate all column strings to form the cipher text.
+
+So, in code:
+
+let cipher = 
+    [0..c-1]
+    |> List.map (fun j -> 
+        [0..r-1]
+        |> List.map (fun i -> grid.[i].[j])
+        |> List.fold (fun s c -> s + string c) ""
+    )
+    |> List.fold (fun s c -> s + c) ""
+
+Wait, but in F#, strings are handled as sequences, so perhaps it's more efficient to build a list of characters.
+
+Alternatively, perhaps:
+
+let cipher = 
+    [0..c-1]
+    |> List.collect (fun j -> 
+        [0..r-1]
+        |> List.map (fun i -> grid.[i].[j])
+    )
+    |> List.fold (fun s c -> s + string c) ""
+
+Wait, but this would collect all the characters in the order of columns, each column's characters added in order.
+
+Yes.
+
+So, for each j from 0 to c-1:
+
+   for each i from 0 to r-1:
+
+      take grid[i][j]
+
+So, the cipher is the concatenation of all these.
+
+Once the cipher is formed, it's split into c chunks, each of r characters.
+
+Wait, no. Because the cipher is r*c characters long, so when split into c chunks, each of r characters.
+
+So, for example, in the sample, cipher is 56 characters, c=8, so 8 chunks of 7.
+
+So, the code to split the cipher into chunks is:
+
+let chunks = 
+    cipher
+    |> Seq.chunkBySize r
+    |> Seq.map (fun chunk -> new string(chunk))
+    |> Seq.toList
+
+Wait, but chunkBySize returns a sequence of sequences, each of size r, except possibly the last one if the total isn't a multiple of r. But in our case, the cipher is exactly r*c characters, so each chunk is exactly r characters.
+
+So, the code is correct.
+
+Then, the chunks are joined with spaces between them.
+
+So, the final output is the chunks joined by spaces.
+
+Putting it all together:
+
+So, the function is:
+
+let ciphertext input = 
+    // Normalize the input
+    let normalized = 
+        input
+        |> Seq.filter (fun c -> Char.IsLetter c)
+        |> Seq.map Char.ToLower
+        |> Seq.toArray
+        |> string
+    let len = normalized.Length
+    if len = 0 then
+        ""
+    else
+        let r = int (Math.Sqrt(float len))
+        let (r, c) =
+            if r * r >= len then (r, r)
+            elif r * (r + 1) >= len then (r, r + 1)
+            else (r + 1, r + 1)
+        let totalLength = r * c
+        let padded = normalized.PadRight(totalLength, ' ')
+        // Create the grid
+        let grid = 
+            [0..r-1]
+            |> List.map (fun i -> 
+                let start = i * c
+                padded.Substring(start, c)
+            )
+        // Read columns to form cipher
+        let cipher = 
+            [0..c-1]
+            |> List.collect (fun j -> 
+                [0..r-1]
+                |> List.map (fun i -> grid.[i].[j])
+            )
+            |> List.fold (fun s c -> s + string c) ""
+        // Split into chunks
+        let chunks = 
+            cipher
+            |> Seq.chunkBySize r
+            |> Seq.map (fun chunk -> new string(chunk))
+            |> Seq.toList
+        // Join with spaces
+        String.Join(" ", chunks)
+
+Wait, but in the sample, the output is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, but in the sample, the last two chunks have a space at the end. So, when the chunks are formed, each is exactly r characters, including any padding.
+
+So, the code should handle that.
+
+But wait, in the code, the padded string is exactly r*c characters, so the cipher is also r*c characters. So when split into c chunks of r, each is exactly r characters.
+
+So, the code should be correct.
+
+Testing the code with the sample input.
+
+Sample input: "If man was meant to stay on the ground, god would have given us roots."
+
+Normalized: "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots" → length 54.
+
+r = 7, c=8.
+
+padded is 7*8=56 → 54 + 2 spaces.
+
+grid is 7 rows, each 8 chars.
+
+cipher is formed by reading each column.
+
+Then, split into 8 chunks of 7.
+
+So the output is the 8 chunks joined by spaces.
+
+Which matches the sample.
+
+Another test case: empty string → returns empty.
+
+Another test case: len=1.
+
+r=1, c=1.
+
+padded is 1 character.
+
+cipher is that character.
+
+split into 1 chunk of 1 → output is that character.
+
+Another test case: len=2.
+
+r=1, c=2.
+
+padded is 2 characters.
+
+cipher is the two characters read as columns: first column is first character, second column is second character.
+
+Wait, no. Wait, the grid is 1 row, 2 columns.
+
+So, the cipher is formed by reading each column: column 0 is row 0, column 1 is row 0.
+
+So, cipher is the two characters in order.
+
+Then, split into 2 chunks of 1 each.
+
+So, output is "a b" if the normalized string is "ab".
+
+So, the code seems to handle that.
+
+Another test case: len=3.
+
+r=1, c=3.
+
+padded is 3 characters.
+
+cipher is the three characters read as columns: each column is one character.
+
+So cipher is the same as the padded string.
+
+split into 3 chunks of 1: "a b c".
+
+So, the code should handle that.
+
+Another test case: len=4.
+
+r=2, c=2.
+
+padded is 4.
+
+cipher is formed by reading columns:
+
+column 0: row0[0], row1[0] → first two chars.
+
+column 1: row0[1], row1[1] → next two.
+
+So cipher is first two chars, then next two.
+
+So, for "abcd", cipher is "acbd".
+
+Wait, no. Let's see:
+
+grid is:
+
+row0: a b
+
+row1: c d
+
+cipher is:
+
+column 0: a c → "ac"
+
+column 1: b d → "bd"
+
+so cipher is "acbd".
+
+split into 2 chunks of 2: "ac bd".
+
+So the output is "ac bd".
+
+Yes.
+
+So the code should handle that.
+
+So, the code seems correct.
+
+Now, let's write the code.
+
+But wait, in the code, when creating the grid, for each row i, we take the substring starting at i*c, length c.
+
+Yes.
+
+In F#, the code is as written.
+
+But in the code, the cipher is built by collecting all the characters in the order of columns, each column's characters in order.
+
+Yes.
+
+So, the code should be correct.
+
+Now, let's write the code.
+
+</think>
+To solve this problem, we need to implement the classic method for composing secret messages called a square code. The process involves normalizing the input text, arranging it into a grid, and then reading the grid column-wise to form the encoded message.
+
+### Approach
+1. **Normalization**: Remove all spaces and punctuation from the input text and convert it to lowercase.
+2. **Determine Grid Dimensions**: Calculate the dimensions of the grid (rows `r` and columns `c`) such that the grid is as square as possible. The conditions are:
+   - `r * c >= length of the normalized text`
+   - `c >= r`
+   - `c - r <= 1`
+3. **Padding**: If the length of the normalized text is not exactly `r * c`, pad the text with spaces to make it fit perfectly into the grid.
+4. **Grid Formation**: Arrange the normalized text into a grid with `r` rows and `c` columns.
+5. **Column-wise Reading**: Read the characters column-wise from the grid to form the encoded message.
+6. **Chunking**: Split the encoded message into `c` chunks, each of length `r`, and join these chunks with spaces to form the final output.
+
+### Solution Code
+```fsharp
+module CryptoSquare
+
+open System
+
+let ciphertext input = 
+    // Normalize the input: remove non-letters and convert to lowercase
+    let normalized = 
+        input
+        |> Seq.filter (fun c -> Char.IsLetter c)
+        |> Seq.map Char.ToLower
+        |> Seq.toArray
+        |> string
+    let len = normalized.Length
+    if len = 0 then
+        ""
+    else
+        // Determine the grid dimensions r and c
+        let r = int (Math.Sqrt(float len))
+        let (r, c) =
+            if r * r >= len then (r, r)
+            elif r * (r + 1) >= len then (r, r + 1)
+            else (r + 1, r + 1)
+        // Pad the normalized string to make its length r * c
+        let totalLength = r * c
+        let padded = normalized.PadRight(totalLength, ' ')
+        // Create the grid
+        let grid = 
+            [0..r-1]
+            |> List.map (fun i -> 
+                let start = i * c
+                padded.Substring(start, c)
+            )
+        // Read the grid column-wise to form the cipher text
+        let cipher = 
+            [0..c-1]
+            |> List.collect (fun j -> 
+                [0..r-1]
+                |> List.map (fun i -> grid.[i].[j])
+            )
+            |> List.fold (fun s c -> s + string c) ""
+        // Split the cipher into c chunks of r characters each
+        let chunks = 
+            cipher
+            |> Seq.chunkBySize r
+            |> Seq.map (fun chunk -> new string(chunk))
+            |> Seq.toList
+        // Join the chunks with spaces
+        String.Join(" ", chunks)
+```
+
+### Explanation
+1. **Normalization**: The input text is processed to remove any non-letter characters and convert all letters to lowercase.
+2. **Grid Dimensions**: The dimensions of the grid are determined to ensure it is as square as possible while meeting the given constraints.
+3. **Padding**: The normalized text is padded with spaces to ensure it fits perfectly into the grid.
+4. **Grid Formation**: The normalized text is split into rows of equal length to form the grid.
+5. **Column-wise Reading**: The grid is read column by column to form the encoded message.
+6. **Chunking**: The encoded message is split into chunks of equal length, which are then joined with spaces to form the final output.
+
+This approach ensures that the message is encoded efficiently and can be visually decoded back into the original message when stacked correctly.

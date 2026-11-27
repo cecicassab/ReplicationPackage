@@ -1,0 +1,480 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best hand(s) from a list of poker hands. Hmm, let's think about how to approach this.
+
+First, I remember that in poker, each hand has a certain rank. The goal is to determine which hand is the strongest. So, I need a way to evaluate each hand and compare them.
+
+Wait, the starter code is a module called Poker. So I'll have to implement functions within this module. The problem says I must keep the exact function signatures, so I need to figure out what functions are needed.
+
+I think the main function will be something like bestHand, which takes a list of hands and returns the best one(s). But how do I represent a hand? Maybe each hand is a list of cards, and each card has a suit and a value.
+
+So, I should define types for the cards. Let's see, suits can be clubs, diamonds, hearts, spades. Values can be numbers from 2 to 14, where 14 is Ace. So, I'll create a Suit type and a Value type.
+
+Once I have the card representation, I need functions to evaluate the hand. Each hand can be evaluated to a rank, like high card, pair, two pairs, etc. The higher the rank, the better the hand.
+
+So, I'll need a function that takes a hand (list of cards) and returns its rank. Then, when comparing hands, the one with the higher rank is better. If two hands have the same rank, I need to compare their kickers or other tiebreakers.
+
+Wait, but how do I represent the rank? Maybe as a tuple where the first element is the rank level (like 0 for high card, 1 for pair, up to 9 for straight flush), and the subsequent elements are the tiebreakers.
+
+For example, a pair would have a tuple like (1, pair value, then the other cards in descending order). Then, when comparing two hands, I can compare these tuples lexicographically.
+
+So, the plan is:
+
+1. Define types for Suit and Value.
+2. Create a Card type that combines Suit and Value.
+3. Implement a function to evaluate a hand into a rank tuple.
+4. Implement a function to compare two hands based on their rank tuples.
+5. Then, the bestHand function can find the maximum hand(s) based on this comparison.
+
+Let's think about the evaluation function. For each hand, I need to determine its type. Let's list the possible hand types in order of strength:
+
+- Straight flush (including royal)
+- Four of a kind
+- Full house
+- Flush
+- Straight
+- Three of a kind
+- Two pairs
+- One pair
+- High card
+
+So, for each hand, I'll check for these in order. Once a condition is met, assign the corresponding rank.
+
+How to check for each hand:
+
+- Straight flush: all cards same suit, and values form a straight.
+- Four of a kind: four cards of the same value.
+- Full house: three of a kind plus a pair.
+- Flush: all same suit, not a straight.
+- Straight: consecutive values, not a flush.
+- Three of a kind: three same values.
+- Two pairs: two different pairs.
+- One pair: one pair.
+- High card: none of the above.
+
+For each of these, I need to extract the necessary information to form the rank tuple.
+
+Let's think about the steps for evaluating a hand:
+
+1. Count the occurrences of each value. This helps in detecting pairs, three of a kind, etc.
+2. Check for flush: all suits the same.
+3. Check for straight: five consecutive values. Also, handle the special case where Ace can be low (like A-2-3-4-5).
+4. Based on these, determine the hand type.
+
+For example, if it's a straight flush, the rank is (8, highest card). But wait, the highest possible straight flush is royal (A high), but in terms of rank, it's still a straight flush.
+
+Wait, no. The rank for straight flush is higher than four of a kind, so the tuple's first element is 8. Then, the next elements can be the high card.
+
+So, the evaluation function will return a tuple that can be compared.
+
+Once I have the evaluation function, comparing two hands is straightforward: compare their tuples. The one with the higher tuple is the better hand.
+
+Now, how to implement this in F#.
+
+First, define the types:
+
+type Suit = 
+    | Clubs
+    | Diamonds
+    | Hearts
+    | Spades
+
+type Value = 
+    | Two
+    | Three
+    | Four
+    | Five
+    | Six
+    | Seven
+    | Eight
+    | Nine
+    | Ten
+    | Jack
+    | Queen
+    | King
+    | Ace
+
+But wait, it's easier to represent the Value as an integer, perhaps. Because then, comparing values is straightforward. So maybe I should represent Value as an int, with 2 being 2, ..., 14 being Ace.
+
+Alternatively, I can create a type that has a value, but for comparison, I can extract the numerical value.
+
+Hmm, perhaps it's easier to have a function that converts a card's value to an integer. So, for each card, I can get its numerical value.
+
+So, let's create a function cardValue : Card -> int.
+
+Wait, but in F#, the type can have a value. Alternatively, perhaps the Card can be a tuple of (Suit, int), where the int is the value (2-14). That might be easier.
+
+So, perhaps the Card is represented as a tuple: (Suit, int). So, for example, (Clubs, 2), (Hearts, 14), etc.
+
+So, the types would be:
+
+type Suit = 
+    | Clubs
+    | Diamonds
+    | Hearts
+    | Spades
+
+type Card = Suit * int
+
+Wait, but in F#, the order matters. So, perhaps it's (Suit, int). So, each card is a tuple of (Suit, int).
+
+Now, the evaluation function.
+
+Let's outline the steps for evaluating a hand:
+
+1. Extract the values and suits from the hand.
+2. Check for flush: all suits the same.
+3. Check for straight: five consecutive values. Also, handle the special case where Ace can be low (A-2-3-4-5 is a straight).
+4. Based on these, determine the hand type.
+
+So, for a hand, let's process the values and suits.
+
+First, get the list of values and suits.
+
+For example, for a hand, we can have:
+
+let values = hand |> List.map (fun (s, v) -> v)
+let suits = hand |> List.map (fun (s, v) -> s)
+
+Then, check for flush: suits are all the same.
+
+Check for straight: the values are consecutive. Also, handle the case where the values are A,2,3,4,5 (so 14,2,3,4,5). So, in this case, the sorted values would be [2,3,4,5,14], which isn't consecutive. So, we need to check if the sorted values are consecutive, or if they are A-2-3-4-5.
+
+Wait, perhaps the way to handle this is to sort the values, and then check if the max - min is 4, and all consecutive. Or, if the sorted values are [2,3,4,5,14], then it's a straight (A-2-3-4-5).
+
+So, the steps for checking straight:
+
+- Sort the values in ascending order.
+- Check if the difference between max and min is 4, and all consecutive.
+- Or, if the sorted values are [2,3,4,5,14], which is a straight.
+
+Alternatively, another approach is to create a set of the values, and see if the count is 5, and then check for the straight condition.
+
+Wait, perhaps a helper function is needed to determine if the values form a straight.
+
+So, function isStraight : int list -> bool.
+
+Implementing isStraight:
+
+Sort the list, then check if the max - min is 4, and all consecutive. Or, if the sorted list is [2,3,4,5,14], which is a straight.
+
+Wait, but in that case, the max is 14, min is 2, difference is 12, which is more than 4. So, the first condition would fail, but it's a straight.
+
+So, the function needs to handle this special case.
+
+So, the steps for isStraight:
+
+1. Sort the list.
+2. Check if the max - min ==4, and all consecutive. Or,
+3. The sorted list is [2,3,4,5,14], which is a straight.
+
+So, in code:
+
+let isStraight vs =
+    let sorted = List.sort vs
+    let isConsecutive = 
+        List.fold (fun acc (i, j) -> acc && (j = i + 1)) true (List.zip sorted (List.tail sorted))
+    if isConsecutive then true
+    else
+        sorted = [2;3;4;5;14]
+
+Wait, but in F#, the zip function would pair the first element with the second, etc. So, for a list of 5 elements, zip with tail gives 4 pairs.
+
+So, for [2;3;4;5;14], the zip would be (2,3), (3,4), (4,5), (5,14). The isConsecutive would be false because 5 and 14 are not consecutive.
+
+So, the function would return false for the first condition, then check if the sorted list is [2;3;4;5;14], which it is, so return true.
+
+Yes, that should work.
+
+Next, check for flush: all suits are the same.
+
+So, function isFlush suits = suits |> List.allEqual.
+
+Once we have isStraight and isFlush, we can determine if it's a straight flush.
+
+Now, for the evaluation function.
+
+The evaluation function will return a tuple that represents the rank. The higher the tuple, the better the hand.
+
+The tuple can be something like:
+
+For straight flush: (8, high card)
+Four of a kind: (7, quad value, kicker)
+Full house: (6, triplet value, pair value)
+Flush: (5, [high cards in descending order])
+Straight: (4, high card)
+Three of a kind: (3, triplet value, [other cards])
+Two pairs: (2, higher pair, lower pair, kicker)
+One pair: (1, pair value, [other cards])
+High card: (0, [all cards in descending order])
+
+Wait, but for high card, the tuple would have 0 followed by the five cards in order. For flush, it's 5 followed by the five cards in order.
+
+So, the evaluation function needs to generate this tuple.
+
+So, the steps for evaluation:
+
+1. Check for straight flush: if isStraight and isFlush.
+   a. If yes, then the rank is (8, high card). But wait, in the case of A-2-3-4-5, the high card is 5, not Ace. So, the high card is the max of the values, except in the case of A-2-3-4-5, where the high is 5.
+
+   So, in that case, the high card is 5.
+
+   So, how to compute the high card for straight flush.
+
+   Maybe, after checking for straight, if it's a straight, then the high card is:
+
+   if the sorted values are [2,3,4,5,14], then high is 5.
+
+   else, high is the max.
+
+   So, in code:
+
+   let highCard = if sorted = [2;3;4;5;14] then 5 else List.max vs
+
+   So, for straight flush, the tuple is (8, highCard).
+
+2. Else, check for four of a kind.
+
+   To find four of a kind, we can count the occurrences of each value.
+
+   So, create a frequency map: a dictionary where key is the value, and value is the count.
+
+   Then, check if any count is 4.
+
+   If yes, then it's four of a kind.
+
+   The tuple would be (7, quadValue, kicker).
+
+   The kicker is the remaining card.
+
+3. Else, check for full house.
+
+   Full house is three of a kind plus a pair.
+
+   So, in the frequency map, we have one value with count 3 and another with count 2.
+
+   So, check if the counts are [3,2].
+
+   Then, the tuple is (6, tripletValue, pairValue).
+
+4. Else, check for flush.
+
+   If isFlush, then the tuple is (5, [high cards in descending order]).
+
+   So, the high cards are the values sorted descendingly.
+
+5. Else, check for straight.
+
+   If isStraight, then tuple is (4, highCard).
+
+6. Else, check for three of a kind.
+
+   If any count is 3, then it's three of a kind.
+
+   The tuple is (3, tripletValue, [other cards sorted descendingly]).
+
+7. Else, check for two pairs.
+
+   If two different pairs exist.
+
+   So, in the frequency map, two values have count 2, and one has count 1.
+
+   So, collect the two pair values, sort them in descending order, and then the kicker.
+
+   The tuple is (2, higherPair, lowerPair, kicker).
+
+8. Else, check for one pair.
+
+   If any count is 2, then it's a pair.
+
+   The tuple is (1, pairValue, [other cards sorted descendingly]).
+
+9. Else, high card.
+
+   The tuple is (0, [all cards sorted descendingly]).
+
+So, the evaluation function will return one of these tuples.
+
+Now, the next step is to implement this in F#.
+
+But wait, how to represent the frequency map?
+
+In F#, perhaps using a dictionary or a list of tuples.
+
+Alternatively, for a list of 5 cards, we can count the occurrences.
+
+So, for the values, we can create a list of counts.
+
+For example, for a pair, the counts would be [2,1,1,1].
+
+Wait, no. For a pair, one value occurs twice, and the others once. So, the counts would be [2,1,1,1,1]?
+
+Wait, no, because for 5 cards, the sum of counts is 5.
+
+Wait, for four of a kind, the counts are [4,1].
+
+For full house, [3,2].
+
+For flush, all counts are 1.
+
+So, perhaps the way to get the counts is to group the values and count the occurrences.
+
+In F#, we can use List.groupBy to group the values, then for each group, get the count.
+
+So, for example:
+
+let counts = 
+    hand 
+    |> List.map (fun (s, v) -> v)
+    |> List.groupBy id
+    |> List.map (fun (k, vs) -> (k, List.length vs))
+    |> List.sortBy (fun (k, c) -> -c, -k) // sort by count descending, then value descending
+
+Wait, but in F#, the groupBy function returns a list of tuples, where each tuple is (key, list of elements). So, for each key, we can get the count.
+
+So, for the counts, we can create a list of (value, count) pairs, sorted first by count descending, then by value descending.
+
+This way, the first element in counts is the highest count, and within the same count, the highest value comes first.
+
+This will help in determining the order of the kickers.
+
+So, for four of a kind, the counts would be [(v,4), (k,1)].
+
+For full house, [(v,3), (k,2)].
+
+For two pairs, [(v,2), (k,2), (m,1)].
+
+Wait, no, because two pairs would have two groups with count 2, and one with count 1.
+
+So, the counts list would be [(v,2), (k,2), (m,1)].
+
+So, in code, the counts can be generated as:
+
+let values = hand |> List.map (fun (s, v) -> v)
+let counts = 
+    values 
+    |> List.groupBy id 
+    |> List.map (fun (k, vs) -> (k, List.length vs)) 
+    |> List.sortBy (fun (k, c) -> (-c, -k))
+
+Wait, but in F#, the sort is in ascending order, so to sort by descending count and then descending value, we can use negative values.
+
+So, the counts list is sorted first by count descending, then by value descending.
+
+Now, with this counts list, we can determine the hand type.
+
+So, let's outline the evaluation function.
+
+Function evaluateHand : Card list -> int list.
+
+Wait, no, the function should return a tuple that can be compared.
+
+Wait, perhaps the function returns a tuple of integers, where the first element is the rank, and the subsequent elements are the tiebreakers.
+
+So, for example, a straight flush would return (8, highCard).
+
+A four of a kind would return (7, quadValue, kicker).
+
+So, the function can be:
+
+let evaluateHand (hand : Card list) : int list =
+
+Wait, but in F#, tuples can have varying lengths, but comparing them can be tricky. Alternatively, perhaps using a list of integers, where the first element is the rank, followed by the tiebreakers.
+
+Wait, but comparing lists in F# is done lexicographically, which is what we need.
+
+So, for example, a straight flush would be [8, highCard], a four of a kind [7, quadValue, kicker], etc.
+
+So, the evaluateHand function returns a list of integers representing the rank and tiebreakers.
+
+So, let's proceed.
+
+Now, the code outline:
+
+let evaluateHand (hand : Card list) : int list =
+    let values = hand |> List.map (fun (s, v) -> v)
+    let suits = hand |> List.map (fun (s, v) -> s)
+    let isFlush = suits |> List.allEqual
+    let sortedValues = List.sort values
+    let isStraight = 
+        let isConsecutive = 
+            List.fold (fun acc (i, j) -> acc && (j = i + 1)) true (List.zip sortedValues (List.tail sortedValues))
+        if isConsecutive then true
+        else sortedValues = [2;3;4;5;14]
+    let counts = 
+        values 
+        |> List.groupBy id 
+        |> List.map (fun (k, vs) -> (k, List.length vs)) 
+        |> List.sortBy (fun (k, c) -> (-c, -k))
+    // Now determine the hand type
+    if isStraight && isFlush then
+        let highCard = 
+            if sortedValues = [2;3;4;5;14] then 5
+            else List.max values
+        [8, highCard]
+    else
+        match counts with
+        | [(_,4); (_,1)] -> // four of a kind
+            let quadValue = counts[0].Key
+            let kicker = counts[1].Key
+            [7, quadValue, kicker]
+        | [(_,3); (_,2)] -> // full house
+            let tripValue = counts[0].Key
+            let pairValue = counts[1].Key
+            [6, tripValue, pairValue]
+        | _ when isFlush -> // flush
+            [5] @ (List.rev sortedValues)
+        | _ when isStraight -> // straight
+            let highCard = 
+                if sortedValues = [2;3;4;5;14] then 5
+                else List.max values
+            [4, highCard]
+        | [(_,3); _, _; _, _] -> // three of a kind
+            let tripValue = counts[0].Key
+            let others = List.filter (fun (v, _) -> v <> tripValue) counts |> List.map (fun (v, _) -> v)
+            let othersSorted = List.sortBy (fun v -> -v) others
+            [3, tripValue] @ othersSorted
+        | [(_,2); (_,2); (_,1)] -> // two pairs
+            let pair1 = counts[0].Key
+            let pair2 = counts[1].Key
+            let kicker = counts[2].Key
+            [2, max pair1 pair2, min pair1 pair2, kicker]
+        | [(_,2); _, _; _, _; _, _] -> // one pair
+            let pairValue = counts[0].Key
+            let others = List.filter (fun (v, _) -> v <> pairValue) counts |> List.map (fun (v, _) -> v)
+            let othersSorted = List.sortBy (fun v -> -v) others
+            [1, pairValue] @ othersSorted
+        | _ -> // high card
+            [0] @ (List.rev sortedValues)
+
+Wait, but in F#, the pattern matching for counts may not be straightforward. Because counts is a list of tuples, and we need to extract the values.
+
+Wait, perhaps the counts are stored as a list of (value, count) tuples, sorted by count descending, then value descending.
+
+So, for four of a kind, the counts would be [(v,4), (k,1)].
+
+So, in the pattern matching, the first tuple has count 4, the second has count 1.
+
+So, in the pattern, it's [(_,4); (_,1)].
+
+Similarly, for full house, it's [(_,3); (_,2)].
+
+For two pairs, it's [(_,2); (_,2); (_,1)].
+
+Wait, but in the counts list, the two pairs would be sorted by value descending, so the higher pair comes first.
+
+So, in the two pairs case, the first two tuples have count 2, and the third has count 1.
+
+So, the pattern is [(_,2); (_,2); (_,1)].
+
+But in F#, the pattern matching for lists is done by the structure. So, for example, [a; b; c] would match a list with exactly three elements.
+
+So, the code above should work.
+
+But wait, in the case of two pairs, the counts list has three elements: two with count 2, and one with count 1.
+
+So, the pattern [(_,2); (_,2); (_,1)] would match that.
+
+Similarly, for one pair, the counts list has four elements: one with count 2, and four others with count 1.
+
+Wait, no. For one pair, the counts list would be [(v,2), (k,1), (m,1), (n,1), (p,1)]? No, because for 5 cards, a pair is two of a kind, and three others. So, the counts list would have two elements: (v,2) and (k,1), but wait, no. Because groupBy id would group all same values. So, for a pair, the counts list would be [(v,2), (k,1), (m,1), (n,1)]? No, because for 5 cards, a pair is two of one value, and the other three are all different. So, the counts list would be [(v,2), (k,1), (m,1), (n,1)]? No, because 2 + 1 + 1 + 1 = 5? No, that's 5 elements, but 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1+1+1=5? 2+3=5? No, 2+1
+</think>

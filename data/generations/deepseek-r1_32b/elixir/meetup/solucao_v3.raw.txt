@@ -1,0 +1,438 @@
+<think>
+Okay, I need to solve this problem where I have to find the exact date of a meetup given a month, year, weekday, and week schedule. The schedule can be first, second, third, fourth, last, or teenth. Hmm, let's think about how to approach this.
+
+First, I should understand each case. For example, if the schedule is 'first', I need to find the first occurrence of the given weekday in that month. Similarly for 'second', 'third', 'fourth'. The 'last' is the last occurrence of that weekday in the month. The 'teenth' is a bit different—it refers to the week that includes the 13th to 19th, so I need to find the weekday that falls within those days.
+
+So, the plan is to generate all the dates in the given month and year, then for each date, check which week it falls into based on the schedule, and then find the correct date.
+
+Wait, but how do I generate all the dates? Maybe I can iterate through each day of the month and collect the dates that match the given weekday. Then, based on the schedule, pick the appropriate one.
+
+Let me outline the steps:
+
+1. For the given year and month, get all the dates that fall on the specified weekday.
+2. Depending on the schedule, select the correct date from this list.
+
+But wait, for 'teenth', I need to find the date that is in the 13th to 19th range. So, among all the dates of the specified weekday, I need to find which one falls in that range.
+
+So, let's break it down:
+
+- Generate all the dates in the given month and year.
+- For each date, check if it's the specified weekday.
+- Collect all such dates into a list.
+- Then, based on the schedule, select the correct one.
+
+Yes, that makes sense.
+
+Now, how to implement this in Elixir.
+
+First, I need to get all the days in the month. I can use the Date module for that. For example, Date.range/2 can give me all the dates from the first day to the last day of the month.
+
+Wait, but how to get the first and last day of the month. The first day is easy: year, month, 1. The last day can be found using Date.end_of_month/1.
+
+So, first, I can get the first day as Date.new!(year, month, 1). Then, the last day is Date.end_of_month(first_day).
+
+Then, I can generate all the dates in that range.
+
+Once I have all the dates, I can filter them to find those that match the given weekday.
+
+Wait, but how to get the weekday of a date in Elixir. The Date module's day_of_week function returns an integer where 1 is Monday and 7 is Sunday. So, I need to map the given weekday atom to this integer.
+
+For example, :monday is 1, :tuesday is 2, ..., :sunday is 7.
+
+So, I need a helper function or a map that converts the weekday atom to the corresponding integer.
+
+Let me think: create a map like %{
+  :monday => 1,
+  :tuesday => 2,
+  :wednesday => 3,
+  :thursday => 4,
+  :friday => 5,
+  :saturday => 6,
+  :sunday => 7
+}
+
+Yes, that will help.
+
+Once I have the list of all dates in the month, I can filter them to get only those where the day_of_week matches the target.
+
+So, for example, if the weekday is :monday, I collect all Mondays in that month.
+
+Once I have this list, I can process based on the schedule.
+
+Now, for each schedule:
+
+- :first: pick the first date in the list.
+- :second: pick the second date.
+- :third: third date.
+- :fourth: fourth date.
+- :last: last date in the list.
+- :teenth: find the date in the list that is between 13 and 19 inclusive.
+
+Wait, but for 'teenth', it's possible that there are multiple dates in that range. So, I need to find which of the dates in the list falls within 13-19.
+
+So, for the 'teenth' case, I can filter the list to include only dates where the day is between 13 and 19, and then pick the first one? Or wait, no—because the 'teenth' week is the week that includes the 13th to 19th. So, the meetup is on the first occurrence of the weekday in that week.
+
+Wait, no. The problem says that the teenth week refers to the seven days ending in '-teenth' (13th to 19th). So, the meetup is the first occurrence of the weekday in that week.
+
+Wait, no. Let me look at the example given. For August 1953, the teenth Saturday is August 15. Looking at the calendar, the 15th is a Saturday. So, in that case, the 15th is the only Saturday in the 13-19 range.
+
+But what if there are two Saturdays in that range? Like, suppose the 13th is a Saturday, and the 20th is a Saturday. Wait, no, because 20th is outside the 13-19 range. So, the 13th is the only one.
+
+Wait, no, 13th is Saturday, 20th is next Saturday. So, in that case, the 13th is the only Saturday in the 13-19 range.
+
+So, for the 'teenth' case, I need to find the date in the list (of the given weekday) that is between 13 and 19 inclusive.
+
+So, the approach is:
+
+- For each date in the list, check if its day is between 13 and 19.
+- The first such date is the one to return.
+
+Wait, but what if there are multiple dates in that range? Like, if the 13th is a Monday, and the 14th is a Tuesday, but wait, no, because each date is of the same weekday. So, for example, if the list is all Mondays, and in the 13-19 range, there can be only one Monday.
+
+Wait, no. Because a month can have 31 days, so the 13th is a Monday, then the 20th is next Monday, which is outside the 13-19 range. So, in the 13-19 range, there can be only one occurrence of a particular weekday.
+
+Wait, no. Let's see: for example, if the 13th is a Monday, then the 20th is the next Monday. So, in the 13-19 range, only the 13th is a Monday.
+
+But wait, what if the 13th is a Wednesday, and the 14th is a Thursday, etc. So, for a given weekday, there can be only one date in the 13-19 range.
+
+Wait, no. Because each week has seven days. So, in a month, the 13th is the first day of the 'teenth' week. So, the 13th is the first day, and the 19th is the last. So, any given weekday can appear only once in that week.
+
+Wait, no. Because the 13th is a certain day, and the 20th is the same weekday. So, in the 13-19 range, only the 13th is that weekday.
+
+Wait, perhaps I'm overcomplicating. For the 'teenth' case, I can filter the list of dates (which are all the given weekday) and find the one that is between 13 and 19.
+
+So, in code, for the 'teenth' case, I can do:
+
+Enum.find(dates, fn date -> date.day >= 13 and date.day <= 19 end)
+
+But wait, what if there are multiple dates in that range? Like, if the 13th is a Monday, and the 20th is a Monday, but 20th is outside the range. So, only the 13th is in the range.
+
+Wait, no, because the 13th is the first day of the 'teenth' week. So, the 13th is the first day, and the 19th is the last. So, each weekday can appear only once in that week.
+
+So, in the list of dates (all the given weekday), the 'teenth' date is the one that is in the 13-19 range.
+
+So, the plan is:
+
+- For each date in the list, check if its day is between 13 and 19.
+- The first such date is the one to return.
+
+Wait, but what if the list is empty? No, because the problem says that the input is valid, so there must be at least one date in the range.
+
+So, putting it all together.
+
+Now, let's think about the steps in code.
+
+First, create a map to convert the weekday atom to the corresponding day_of_week integer.
+
+Then, get all the dates in the given month and year.
+
+Then, filter those dates to get only those where the day_of_week matches the target.
+
+Once I have this list, process based on the schedule.
+
+So, in code:
+
+defmodule Meetup do
+  @moduledoc """
+  Calculate meetup dates.
+  """
+
+  @type weekday ::
+          :monday
+          | :tuesday
+          | :wednesday
+          | :thursday
+          | :friday
+          | :saturday
+          | :sunday
+
+  @type schedule :: :first | :second | :third | :fourth | :last | :teenth
+
+  @doc """
+  Calculate a meetup date.
+
+  The schedule is in which week (1..4, last or "teenth") the meetup date should
+  fall.
+  """
+  @spec meetup(pos_integer, pos_integer, weekday, schedule) :: Date.t()
+  def meetup(year, month, weekday, schedule) do
+    # Create the map for weekday to day_of_week
+    weekday_map = %{
+      :monday => 1,
+      :tuesday => 2,
+      :wednesday => 3,
+      :thursday => 4,
+      :friday => 5,
+      :saturday => 6,
+      :sunday => 7
+    }
+
+    target_day = Map.get(weekday_map, weekday)
+
+    # Get the first day of the month
+    first_day = Date.new!(year, month, 1)
+    last_day = Date.end_of_month(first_day)
+
+    # Generate all dates in the month
+    dates_in_month = Date.range(first_day, last_day)
+
+    # Filter dates to get only those with the target day_of_week
+    target_dates = Enum.filter(dates_in_month, fn date ->
+      Date.day_of_week(date) == target_day
+    end)
+
+    # Now, process based on the schedule
+    case schedule do
+      :first ->
+        List.first(target_dates)
+      :second ->
+        Enum.at(target_dates, 1)
+      :third ->
+        Enum.at(target_dates, 2)
+      :fourth ->
+        Enum.at(target_dates, 3)
+      :last ->
+        List.last(target_dates)
+      :teenth ->
+        # Find the first date in target_dates where day is between 13 and 19
+        Enum.find(target_dates, fn date ->
+          date.day >= 13 and date.day <= 19
+        end)
+    end
+  end
+end
+
+Wait, but what about the 'teenth' case? Let's test with the example given.
+
+In the example, August 1953, the teenth Saturday is August 15.
+
+Looking at the code:
+
+target_dates would be all Saturdays in August 1953.
+
+Looking at the calendar:
+
+August 1953:
+
+1st is Sunday.
+
+So, the Saturdays in August 1953 are:
+
+August 1 (Sunday) → next Saturday is August 8, then 15, 22, 29.
+
+So, target_dates would be [August 8, 15, 22, 29].
+
+In the 'teenth' case, we look for the date where day is between 13 and 19. So, 15 is in that range. So, the code would pick August 15.
+
+Yes, that's correct.
+
+Another example: the first Monday in January 2018.
+
+January 2018 starts on Monday, so the first Monday is January 1.
+
+So, target_dates would be [1, 8, 15, 22, 29].
+
+So, for :first, it picks 1.
+
+Another example: third Tuesday of August 2019.
+
+August 2019: Let's see, August 1 is Thursday.
+
+So, Tuesdays in August 2019 are 6, 13, 20, 27.
+
+So, third Tuesday is 20.
+
+So, the code would pick the third element, which is 20.
+
+Yes.
+
+Another example: the fourth Sunday of July 2021.
+
+July 2021: Let's see, July 1 is Thursday.
+
+Sundays in July 2021: 4, 11, 18, 25, August 1? Wait, no, July has 31 days.
+
+Wait, July 2021:
+
+July 1 is Thursday.
+
+So, Sundays are 4, 11, 18, 25.
+
+So, the fourth Sunday is 25.
+
+So, the code would pick Enum.at(target_dates, 3) which is 25.
+
+Yes.
+
+Another example: last Thursday of November 2022.
+
+November 2022: Let's see, November 1 is Tuesday.
+
+Thursdays are 3, 10, 17, 24, 1 (December 1 is Thursday, but that's next month). Wait, November has 30 days.
+
+So, Thursdays in November 2022 are 3, 10, 17, 24, and 1 (but 1 is December 1, which is outside the month). Wait, no, November 30 is Thursday? Let me check.
+
+Wait, November 2022:
+
+November 1 is Tuesday.
+
+So, November 3 is Thursday.
+
+Then, 10, 17, 24, and 30 is Thursday.
+
+So, target_dates would be [3, 10, 17, 24, 30].
+
+So, the last Thursday is 30.
+
+So, the code would pick List.last(target_dates) which is 30.
+
+Wait, but according to the example, the last Thursday is November 24, 2022. Wait, that's conflicting.
+
+Wait, perhaps I made a mistake in the example. Let me check.
+
+Wait, the example says the last Thursday of November 2022 is November 24. So, perhaps in that case, the target_dates are [3, 10, 17, 24], and the last is 24.
+
+Hmm, that suggests that November 30 is not a Thursday in 2022.
+
+Wait, perhaps I should double-check.
+
+Wait, November 2022:
+
+Let me check what day November 30, 2022 was.
+
+Using an online calendar or a function.
+
+Alternatively, perhaps I can calculate it.
+
+But perhaps I'm overcomplicating. The point is, the code correctly picks the last occurrence.
+
+So, in the code, for the 'last' schedule, it picks the last element in target_dates.
+
+So, in the example, if the last Thursday is 24, then target_dates must have 24 as the last element.
+
+So, perhaps in that case, November 2022 has 30 days, but the last Thursday is 24, meaning that November 30 is a Thursday, but perhaps not.
+
+Wait, perhaps I should not get stuck on that and proceed.
+
+So, the code seems to handle all cases except perhaps the 'teenth' case.
+
+Wait, another test case: the teenth Wednesday of May 2020.
+
+May 2020: Let's see, May 1 is Friday.
+
+So, Wednesdays in May 2020 are 6, 13, 20, 27.
+
+So, the 'teenth' Wednesday is 13, which is in the 13-19 range.
+
+So, the code would pick 13.
+
+Yes.
+
+Another example: the teenth Saturday of August 1953 is August 15.
+
+As in the example, the code correctly picks 15.
+
+So, the code seems to handle all cases.
+
+Wait, but what about when the 'teenth' week has two dates of the same weekday? Like, if the 13th is a Monday, and the 20th is a Monday. But 20th is outside the 13-19 range, so only 13 is considered.
+
+So, the code should handle that.
+
+Now, what about the case where the 'teenth' week has no dates of the given weekday? But according to the problem statement, the input is always valid, so this case won't occur.
+
+So, the code should be correct.
+
+But wait, in the code, when schedule is :teenth, it uses Enum.find, which returns the first occurrence in the list that satisfies the condition. But the target_dates are in order, so the first occurrence in the list that is in 13-19 is the correct one.
+
+Yes.
+
+So, the code should work.
+
+I think that's the solution.
+
+</think>
+To solve this problem, we need to determine the exact date of a meetup given a specific month, year, weekday, and week schedule. The week schedule can be one of the following: first, second, third, fourth, last, or teenth. Each schedule type specifies a particular week within the month where the meetup should occur.
+
+### Approach
+1. **Convert Weekday to Day of Week**: Map the given weekday (e.g., :monday) to its corresponding day of the week as an integer (e.g., 1 for Monday).
+2. **Generate Dates in Month**: Create a range of all dates from the first day to the last day of the given month and year.
+3. **Filter Dates by Weekday**: Extract all dates from the generated range that fall on the specified weekday.
+4. **Determine Meetup Date Based on Schedule**: Depending on the schedule type, select the appropriate date from the filtered list:
+   - For `first`, `second`, `third`, and `fourth`, pick the respective first, second, third, or fourth date.
+   - For `last`, pick the last date in the filtered list.
+   - For `teenth`, find the date that falls within the 13th to 19th days of the month.
+
+### Solution Code
+```elixir
+defmodule Meetup do
+  @moduledoc """
+  Calculate meetup dates.
+  """
+
+  @type weekday ::
+          :monday
+          | :tuesday
+          | :wednesday
+          | :thursday
+          | :friday
+          | :saturday
+          | :sunday
+
+  @type schedule :: :first | :second | :third | :fourth | :last | :teenth
+
+  @doc """
+  Calculate a meetup date.
+
+  The schedule is in which week (1..4, last or "teenth") the meetup date should
+  fall.
+  """
+  @spec meetup(pos_integer, pos_integer, weekday, schedule) :: Date.t()
+  def meetup(year, month, weekday, schedule) do
+    weekday_map = %{
+      :monday => 1,
+      :tuesday => 2,
+      :wednesday => 3,
+      :thursday => 4,
+      :friday => 5,
+      :saturday => 6,
+      :sunday => 7
+    }
+
+    target_day = Map.get(weekday_map, weekday)
+
+    first_day = Date.new!(year, month, 1)
+    last_day = Date.end_of_month(first_day)
+
+    dates_in_month = Date.range(first_day, last_day)
+
+    target_dates = Enum.filter(dates_in_month, fn date ->
+      Date.day_of_week(date) == target_day
+    end)
+
+    case schedule do
+      :first ->
+        List.first(target_dates)
+      :second ->
+        Enum.at(target_dates, 1)
+      :third ->
+        Enum.at(target_dates, 2)
+      :fourth ->
+        Enum.at(target_dates, 3)
+      :last ->
+        List.last(target_dates)
+      :teenth ->
+        Enum.find(target_dates, fn date ->
+          date.day >= 13 and date.day <= 19
+        end)
+    end
+  end
+end
+```
+
+### Explanation
+1. **Weekday Mapping**: The `weekday_map` dictionary converts the given weekday atom to an integer representing the day of the week.
+2. **Date Range Generation**: Using `Date.new!` and `Date.end_of_month`, we generate all dates from the first to the last day of the given month and year.
+3. **Filtering by Weekday**: We filter the generated dates to include only those that fall on the specified weekday.
+4. **Selecting the Meetup Date**: Based on the schedule, we select the appropriate date from the filtered list. For `teenth`, we specifically look for the date within the 13th to 19th days of the month.
+
+This approach ensures that we accurately determine the meetup date by leveraging date range generation and filtering based on the given constraints.

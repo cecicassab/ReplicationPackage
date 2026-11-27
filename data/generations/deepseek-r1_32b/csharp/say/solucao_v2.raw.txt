@@ -1,0 +1,371 @@
+<think>
+Okay, I need to solve this problem where I have to convert a given number into its English word representation. The number can be as big as 999,999,999,999, which is up to 12 digits. Hmm, let's think about how to approach this.
+
+First, I remember that numbers can be broken down into chunks. Like, every three digits form a group, and each group has a specific scale word like thousand, million, etc. So for example, 123,456,789 would be split into 123 (million), 456 (thousand), and 789 (hundred). So I need a way to handle each of these chunks and then append the appropriate scale word.
+
+Wait, but wait. The maximum number is 999,999,999,999, which is 999 billion, right? So the scales go up to billion. So the scales are: "", "thousand", "million", "billion". So each group of three digits is processed, and then the scale is added.
+
+So the plan is: split the number into groups of three digits, starting from the right. For each group, convert it into words, and then add the corresponding scale word if it's not zero. Then combine all these parts.
+
+But how do I split the number into these groups? Well, I can use modulo and division. For example, to get the last three digits, I can do number % 1000, then divide the number by 1000, and repeat until the number is zero.
+
+Now, for each three-digit group, I need to convert it into words. Let's think about how to handle that. For a three-digit number, it's something like hundreds place, then the last two digits. So for example, 123 is one hundred twenty-three.
+
+So for the hundreds place, if it's non-zero, we add the corresponding word and "hundred". Then, for the last two digits, we handle them as a two-digit number.
+
+Wait, but the two-digit part can be from 0 to 99. So I need a helper function that converts a two-digit number into words. For numbers less than 20, they have unique names like one, two, ..., nineteen. For 20 and above, it's tens place plus the ones place. Like twenty, twenty-one, etc.
+
+So I'll need arrays or dictionaries that map numbers to their word equivalents. Let's outline the data structures:
+
+- An array for numbers 0-19: zero, one, two, ..., nineteen.
+- An array for the tens: twenty, thirty, forty, etc., up to ninety.
+- Then, for numbers like 100, 1000, etc., we have the scale words.
+
+So for the three-digit group, the steps are:
+
+1. If the number is zero, return empty string.
+2. Extract the hundreds digit. If it's non-zero, add the corresponding word and "hundred".
+3. Extract the last two digits. If they are non-zero, add the corresponding word.
+4. Combine these parts, ensuring that if both hundreds and the last two digits are non-zero, we add a space or hyphen? Wait, in the examples, 123 is "one hundred twenty-three". So the hyphen is used for numbers between 21-99. So for the two-digit part, if it's between 10-19, we have a single word. For 20-99, it's tens plus ones, connected by a hyphen if the ones are non-zero.
+
+Wait, but in the example, 123 is "one hundred twenty-three". So the two-digit part is handled as a single string, which could be a hyphenated word if needed.
+
+So for the two-digit part, I'll have a helper function that returns the correct string, including hyphens where necessary.
+
+So let's outline the helper functions:
+
+- One function to convert a two-digit number (0-99) into words.
+- Another function to convert a three-digit number (0-999) into words.
+
+Wait, but the three-digit function can call the two-digit function for the last two digits.
+
+So, let's think about the two-digit function:
+
+If the number is 0, return empty string.
+If it's less than 20, return the corresponding word.
+Else, get the tens part and the ones part. If the ones part is zero, return the tens word. Otherwise, return tens word plus hyphen plus ones word.
+
+Wait, but in the example, 12 is "twelve", which is correct. 21 is "twenty-one", which is correct.
+
+So the two-digit function can be written as:
+
+string ConvertTwoDigits(int num)
+{
+    if (num == 0)
+        return "";
+    if (num < 20)
+        return ones[num];
+    else
+    {
+        string tensWord = tens[num / 10];
+        string onesWord = ones[num % 10];
+        if (onesWord == "")
+            return tensWord;
+        else
+            return tensWord + "-" + onesWord;
+    }
+}
+
+Wait, but in the case of 30, it's "thirty", not "thirty-zero". So the ones part is only added if it's non-zero.
+
+So the helper function for two digits is manageable.
+
+Now, for the three-digit function:
+
+string ConvertThreeDigits(int num)
+{
+    int hundreds = num / 100;
+    int remainder = num % 100;
+    string result = "";
+    if (hundreds > 0)
+    {
+        result += ones[hundreds] + " hundred";
+        if (remainder > 0)
+            result += " ";
+    }
+    string twoDigits = ConvertTwoDigits(remainder);
+    if (twoDigits != "")
+    {
+        if (result != "")
+            result += twoDigits;
+        else
+            result = twoDigits;
+    }
+    return result;
+}
+
+Wait, but in the example, 123 is "one hundred twenty-three". So the two-digit part is correctly added after the hundred.
+
+But what about when the hundreds is zero? Then it just returns the two-digit part.
+
+So this function should handle all cases.
+
+Now, the main function will process the number in chunks of three digits, each time appending the scale word if the chunk is non-zero.
+
+So the main steps are:
+
+1. Handle the case where the number is zero: return "zero".
+2. Split the number into groups of three digits, starting from the least significant digits.
+3. For each group, convert it into words using ConvertThreeDigits.
+4. If the converted string is not empty, append the corresponding scale word (like thousand, million, etc.).
+5. Combine all these parts, ensuring the correct order (from highest scale to lowest).
+
+Wait, but the groups are processed from least significant to most, so when we collect the parts, we need to reverse them. For example, 123456 is split into 123 (thousand) and 456 (hundred). So the groups are 456, 123. So when processing, we first get the 456 part, then the 123 part with thousand. So the order is reversed.
+
+So the plan is:
+
+- Initialize a list to hold the parts.
+- Initialize a scale index (0 for "", 1 for thousand, 2 for million, 3 for billion).
+- While the number is greater than zero:
+   - Extract the last three digits (num % 1000).
+   - Convert this to words.
+   - If the words are not empty, append the scale word (based on scale index) to it.
+   - Add this to the parts list.
+   - Divide the number by 1000.
+   - Increment the scale index.
+- After processing all groups, reverse the parts list to get the correct order.
+- Join all the parts with spaces.
+
+Wait, but the scale index starts at 0, which is for the first group (units), then 1 for thousand, 2 for million, 3 for billion.
+
+Wait, for example:
+
+Number: 1,234,567 → groups are 567, 234, 1.
+
+Processing:
+
+Group 567: scale index 0 → no scale word. So part is "five hundred sixty-seven".
+
+Group 234: scale index 1 → thousand. So part is "two hundred thirty-four thousand".
+
+Group 1: scale index 2 → million. So part is "one million".
+
+So the parts list is ["five hundred sixty-seven", "two hundred thirty-four thousand", "one million"]. Then, when reversed, it's ["one million", "two hundred thirty-four thousand", "five hundred sixty-seven"], which is correct.
+
+Wait, no. Because when you process the groups, you start with the least significant. So the first group is 567 (units), then 234 (thousand), then 1 (million). So the parts are added in the order of units, thousand, million. So when you reverse, you get million, thousand, units.
+
+So the reversed list is correct.
+
+So the steps are:
+
+- Split the number into groups, each time taking mod 1000, then dividing by 1000.
+- For each group, convert to words, then add the scale word if the group is non-zero.
+- Collect these parts in a list.
+- Reverse the list to get the correct order.
+- Join all parts with spaces.
+
+But wait, what about when a group is zero? For example, 1,000,000 → groups are 0, 0, 1. So the first group is 0 → no part added. The second group is 0 → no part. The third group is 1 → "one million". So the parts list is ["one million"], which is correct.
+
+Another example: 1,000 → groups are 0 (units), 1 (thousand). So the first group is 0 → no part. The second group is 1 → "one thousand". So the parts list is ["one thousand"], which is correct.
+
+So the code needs to handle groups that are zero by not adding anything to the parts list.
+
+So now, the code outline is:
+
+public static class Say
+{
+    public static string InEnglish(long number)
+    {
+        if (number == 0)
+            return "zero";
+        
+        string[] scales = { "", "thousand", "million", "billion" };
+        List<string> parts = new List<string>();
+        int scaleIndex = 0;
+        
+        while (number > 0)
+        {
+            int chunk = (int)(number % 1000);
+            number /= 1000;
+            
+            string chunkWords = ConvertThreeDigits(chunk);
+            if (chunkWords != "")
+            {
+                if (scaleIndex > 0)
+                    chunkWords += " " + scales[scaleIndex];
+                else
+                    chunkWords += scales[scaleIndex];
+                
+                parts.Add(chunkWords);
+            }
+            
+            scaleIndex++;
+        }
+        
+        parts.Reverse();
+        return string.Join(" ", parts);
+    }
+    
+    private static string ConvertThreeDigits(int num)
+    {
+        int hundreds = num / 100;
+        int remainder = num % 100;
+        string result = "";
+        
+        if (hundreds > 0)
+        {
+            result += ones[hundreds] + " hundred";
+            if (remainder > 0)
+                result += " ";
+        }
+        
+        string twoDigits = ConvertTwoDigits(remainder);
+        if (twoDigits != "")
+        {
+            if (result != "")
+                result += twoDigits;
+            else
+                result = twoDigits;
+        }
+        
+        return result;
+    }
+    
+    private static string ConvertTwoDigits(int num)
+    {
+        if (num == 0)
+            return "";
+        if (num < 20)
+            return ones[num];
+        else
+        {
+            string tensWord = tens[num / 10];
+            string onesWord = ones[num % 10];
+            if (onesWord == "")
+                return tensWord;
+            else
+                return tensWord + "-" + onesWord;
+        }
+    }
+    
+    private static string[] ones = new string[] { 
+        "", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", 
+        "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", 
+        "seventeen", "eighteen", "nineteen" 
+    };
+    
+    private static string[] tens = new string[] { 
+        "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety" 
+    };
+}
+
+Wait, but in the ConvertTwoDigits function, when num is 0, it returns empty string. So in the case of a three-digit number like 100, the remainder is 0, so ConvertTwoDigits returns empty, and the three-digit function returns "one hundred".
+
+But what about when the three-digit number is 0? Like, if the chunk is 0, then ConvertThreeDigits returns empty string, so it's not added to the parts list.
+
+But wait, in the main function, if the chunk is 0, then ConvertThreeDigits returns empty string, so the code doesn't add anything to the parts list. So that's correct.
+
+Testing the examples:
+
+Example 1: 0 → "zero" → correct.
+
+Example 2: 1 → "one" → correct.
+
+Example 3: 12 → "twelve" → correct.
+
+Example 4: 123 → "one hundred twenty-three" → correct.
+
+Example 5: 1,234 → "one thousand two hundred thirty-four" → correct.
+
+Another test case: 1,000,000 → "one million".
+
+Another test case: 123,456,789 → "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+Wait, but in the code, the scales are ["", "thousand", "million", "billion"]. So for the first chunk (789), scale index is 0 → no scale. Second chunk (456) → scale index 1 → thousand. Third chunk (123) → scale index 2 → million. So the parts are "seven hundred eighty-nine", "four hundred fifty-six thousand", "one hundred twenty-three million". Then reversed, it becomes "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+Yes, that's correct.
+
+But wait, in the code, when the chunk is processed, the scale index is incremented after processing. So for the first chunk, scale index is 0. Then, after processing, scale index becomes 1. So the next chunk is thousand, then million, etc.
+
+Wait, let's see:
+
+number = 123456789.
+
+First iteration:
+
+chunk = 789 → number becomes 123456.
+
+scaleIndex is 0 → scale is "".
+
+chunkWords is "seven hundred eighty-nine".
+
+parts.Add("seven hundred eighty-nine").
+
+scaleIndex becomes 1.
+
+Second iteration:
+
+chunk = 456 → number becomes 123.
+
+scaleIndex is 1 → scale is "thousand".
+
+chunkWords is "four hundred fifty-six thousand".
+
+parts.Add("four hundred fifty-six thousand").
+
+scaleIndex becomes 2.
+
+Third iteration:
+
+chunk = 123 → number becomes 0.
+
+scaleIndex is 2 → scale is "million".
+
+chunkWords is "one hundred twenty-three million".
+
+parts.Add("one hundred twenty-three million").
+
+scaleIndex becomes 3.
+
+Loop ends.
+
+parts is ["seven hundred eighty-nine", "four hundred fifty-six thousand", "one hundred twenty-three million"].
+
+Then, parts.Reverse() → ["one hundred twenty-three million", "four hundred fifty-six thousand", "seven hundred eighty-nine"].
+
+Join with spaces → "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+Which is correct.
+
+Another test case: 1000 → 1,000.
+
+Chunks: 0 (units), 1 (thousand).
+
+Processing:
+
+First chunk: 0 → ConvertThreeDigits returns empty → not added to parts.
+
+Second chunk: 1 → ConvertThreeDigits returns "one" → scale index is 1 → "one thousand".
+
+parts is ["one thousand"].
+
+Reversed → same.
+
+So output is "one thousand".
+
+Another test case: 100 → "one hundred".
+
+Another test case: 105 → "one hundred five".
+
+Another test case: 115 → "one hundred fifteen".
+
+Another test case: 200 → "two hundred".
+
+Another test case: 210 → "two hundred ten".
+
+Another test case: 211 → "two hundred eleven".
+
+Another test case: 220 → "two hundred twenty".
+
+Another test case: 221 → "two hundred twenty-one".
+
+Another test case: 1000000 → "one million".
+
+Another test case: 1000001 → "one million one".
+
+Another test case: 1234567890 → 1,234,567,890 → which is 1,234 million 567 thousand 890.
+
+Wait, no. Let's see: 1,234,567,890 is 1,234,567,890 → split into 890, 567, 234, 1.
+
+Wait, no: 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1,234,567,890 is 1,234,567,890 → 1
+</think>

@@ -1,0 +1,1256 @@
+<think>
+Okay, I need to solve this problem where I have to implement a square code cipher in Java. Let's see what the problem says.
+
+So, the task is to take a plaintext string, normalize it, then arrange it into a rectangle as square as possible, and then read the columns to get the ciphertext. Then, output it in chunks with padding if necessary.
+
+First, let's break down the steps.
+
+Step 1: Normalize the input. That means removing all spaces and punctuation, and converting to lowercase. So, for example, the input "If man was..." becomes "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots".
+
+How to do that in Java? I can create a method that takes the plaintext, iterates through each character, and only keeps the letters. So, I'll loop through each character, check if it's a letter, and if so, add it to a new string, converting to lowercase.
+
+Wait, but what counts as punctuation? The problem says to remove spaces and punctuation. So, any non-letter character should be removed. So, for each character in the input, if it's a letter (a-z, A-Z), we keep it, else we skip it. And then convert to lowercase.
+
+So, in the constructor of CryptoSquare, I'll process the plaintext into the normalized string.
+
+Step 2: Determine the dimensions of the rectangle. The rectangle should be as square as possible. The number of columns c and rows r must satisfy:
+
+- r * c >= length of message
+- c >= r
+- c - r <= 1
+
+So, for the normalized string length, say len, we need to find the smallest c such that c >= r and c - r <= 1, and r*c >= len.
+
+Wait, how to find r and c?
+
+Hmm, let's think. The rectangle should be as square as possible. So, the ideal is when r is the floor of the square root of len, and c is the ceiling. Or maybe find the smallest c where c >= r and c is the smallest possible.
+
+Wait, perhaps the way to find r and c is:
+
+Compute the square root of len. Let's call it sqrt_len.
+
+r is the floor of sqrt_len, and c is the ceiling. But if r * c is less than len, then we might need to adjust.
+
+Wait, no. Let me think again.
+
+The problem says to find the smallest possible c such that:
+
+r * c >= len
+
+c >= r
+
+c - r <= 1
+
+So, the approach is to find r and c where r is the floor of the square root, and c is the ceiling, but if that product is less than len, then perhaps we need to increase r or c.
+
+Wait, perhaps the correct way is to find the smallest possible c where c is the smallest integer >= r, and c - r <= 1, and r*c >= len.
+
+Wait, perhaps the steps are:
+
+1. Compute the square root of len. Let's say it's s.
+
+2. r is the floor of s, c is the ceiling of s.
+
+3. If r * c < len, then we need to adjust. Because in that case, the rectangle isn't big enough.
+
+Wait, for example, if len is 54. The square root is about 7.348. So floor is 7, ceiling is 8. 7*8=56 >=54, so that's good.
+
+Another example: len=5. sqrt is ~2.236. So r=2, c=3. 2*3=6 >=5.
+
+Another example: len=6. sqrt is ~2.449. r=2, c=3. 2*3=6 >=6.
+
+Another example: len=7. sqrt is ~2.645. r=2, c=3. 2*3=6 <7. So that's not enough. So we need to adjust.
+
+Wait, in that case, len=7. So r=2, c=3 gives 6, which is less than 7. So we need to find the next possible c.
+
+Wait, but according to the problem statement, the conditions are:
+
+c >= r
+
+c - r <=1
+
+and r*c >= len.
+
+So for len=7, the initial r=2, c=3 gives 6 <7. So we need to find the next possible c.
+
+Wait, perhaps in this case, r=3, c=3. Because 3*3=9 >=7, and c - r =0 <=1. So that's acceptable.
+
+So the process is:
+
+Compute r as the floor of sqrt(len), c as the ceiling.
+
+If r*c >= len, then that's the r and c.
+
+Else, we need to increase r by 1, making c = r.
+
+Wait, let's see:
+
+For len=7:
+
+sqrt is ~2.645. r=2, c=3. 2*3=6 <7. So we need to find the next possible.
+
+So, we can try r=3, c=3. 3*3=9 >=7. So that's acceptable.
+
+So the algorithm is:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of sqrt(len).
+
+If r*c >= len, then that's our r and c.
+
+Else, set r = c = c (since c was the ceiling, which is r+1). So r becomes c, which is r+1.
+
+Wait, perhaps a better approach is:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of sqrt(len).
+
+If r * c < len, then set r = c.
+
+Because then, r and c are equal, and r*c will be >= len.
+
+Wait, let's test this.
+
+Case 1: len=54.
+
+sqrt(54)=~7.348. r=7, c=8. 7*8=56 >=54. So that's good.
+
+Case 2: len=7.
+
+r=2, c=3. 2*3=6 <7. So we set r=3, c=3. 3*3=9 >=7.
+
+Case 3: len=6.
+
+r=2, c=3. 2*3=6 >=6. So that's good.
+
+Case 4: len=8.
+
+sqrt is ~2.828. r=2, c=3. 2*3=6 <8. So we set r=3, c=3. 3*3=9 >=8.
+
+Wait, but 3*3=9 is larger than 8. But is there a better option?
+
+Wait, what if len=8. The possible r and c could be 3 and 3, but another option is 2 and 4. Because 2*4=8 >=8, c >=r, c -r=2 which is more than 1. So that's not allowed.
+
+So the only possible c is 3, r=3.
+
+So the algorithm is:
+
+r = floor(sqrt(len))
+
+c = ceiling(sqrt(len))
+
+if r * c < len, then r = c.
+
+Wait, but wait: in the case where len=5, r=2, c=3. 2*3=6 >=5. So that's acceptable.
+
+Another case: len=10.
+
+sqrt is ~3.16. r=3, c=4. 3*4=12 >=10. So that's good.
+
+Another case: len=12.
+
+sqrt is 3.464. r=3, c=4. 3*4=12 >=12. So that's good.
+
+Another case: len=13.
+
+r=3, c=4. 3*4=12 <13. So we set r=4, c=4. 4*4=16 >=13.
+
+So the algorithm is:
+
+Compute r as floor(sqrt(len)), c as ceiling(sqrt(len)).
+
+If r*c < len, then set r = c.
+
+Wait, but in the case where len=5, r=2, c=3. 2*3=6 >=5. So no change.
+
+In the case of len=7, r=2, c=3. 2*3=6 <7. So set r=3, c=3.
+
+So the steps are:
+
+Calculate r as the floor of sqrt(len).
+
+Calculate c as the ceiling of sqrt(len).
+
+If r * c < len, then set r = c.
+
+Wait, but in that case, for len=7, r becomes 3, c remains 3.
+
+Yes.
+
+So, in code, how to compute this?
+
+In Java, to compute the square root, we can use Math.sqrt(), which returns a double.
+
+So, for len, compute r as (int) Math.floor(Math.sqrt(len)), c as (int) Math.ceil(Math.sqrt(len)).
+
+Then, if r * c < len, set r = c.
+
+Wait, but wait: what if len is zero? Well, the problem says the input is English text, so len can't be zero.
+
+So, in code:
+
+int len = normalizedString.length();
+
+if (len == 0) {
+    // handle empty string, but probably not needed.
+}
+
+int r = (int) Math.floor(Math.sqrt(len));
+int c = (int) Math.ceil(Math.sqrt(len));
+
+if (r * c < len) {
+    r = c;
+}
+
+Wait, but wait: for len=7, r=2, c=3. 2*3=6 <7. So r is set to 3, c remains 3.
+
+Yes.
+
+Another example: len=8.
+
+r=2, c=3. 2*3=6 <8. So r=3, c=3.
+
+Yes.
+
+Another example: len=10.
+
+r=3, c=4. 3*4=12 >=10. So no change.
+
+Yes.
+
+So that's the way to compute r and c.
+
+Once we have r and c, the next step is to arrange the normalized string into a grid of r rows and c columns.
+
+But wait, the grid may have more cells than the normalized string. So, we need to pad the string with spaces to fill the grid.
+
+Wait, no. The problem says that the rectangle is r x c, and the message is broken into rows. So, the normalized string is filled into the grid row-wise, and if the message is shorter than r*c, it's padded with spaces to make it fit.
+
+Wait, no. Wait, the problem says:
+
+The plaintext is organized into a rectangle as square as possible. So, the rectangle is r x c, and the message is filled into it row-wise, adding spaces if necessary.
+
+Wait, the problem says:
+
+The normalized text is 54 characters long, dictating a rectangle with c=8 and r=7. So 7*8=56, which is 2 more than 54. So the last two characters are filled with spaces.
+
+So, in the example, the last row is "sroots  ".
+
+So, the process is:
+
+- Fill the normalized string into the grid row-wise, left to right, top to bottom.
+
+- If the total characters are less than r*c, pad with spaces at the end.
+
+So, in code, after computing r and c, the total length needed is r*c. So, the normalized string is of length len. So, the padding is (r*c - len) spaces.
+
+So, the normalized string is concatenated with (r*c - len) spaces.
+
+Wait, but in the example, the normalized string is 54, r*c is 56. So, two spaces are added.
+
+So, the grid is filled as:
+
+Row 0: first c characters.
+
+Row 1: next c characters.
+
+And so on.
+
+So, in code, after computing r and c, the normalized string is extended to length r*c by adding spaces.
+
+So, in code:
+
+String normalized = ...; // after processing
+
+int len = normalized.length();
+
+int r = ...; // as computed
+
+int c = ...; // as computed
+
+int total = r * c;
+
+if (len < total) {
+    normalized += String.join("", Collections.nCopies(total - len, " "));
+}
+
+Wait, but in Java, String.join is a bit more involved. Alternatively, create a loop to add spaces.
+
+Alternatively, use a StringBuilder.
+
+So, perhaps:
+
+StringBuilder sb = new StringBuilder(normalized);
+while (sb.length() < total) {
+    sb.append(' ');
+}
+String padded = sb.toString();
+
+Yes.
+
+Once the padded string is ready, we can split it into rows.
+
+Each row is a substring of length c.
+
+So, for i from 0 to r-1:
+
+row i is padded.substring(i*c, (i+1)*c).
+
+So, for the example, the rows are:
+
+"ifmanwas"
+
+"meanttos"
+
+"tayonthe"
+
+"groundgo"
+
+"dwouldha"
+
+"vegivenu"
+
+"sroots  "
+
+Wait, but in the example, the last row is "sroots  " which is 8 characters.
+
+So, the code for splitting into rows is correct.
+
+Once the grid is built, the next step is to read the columns, top to bottom, left to right.
+
+So, for each column index j from 0 to c-1:
+
+For each row i from 0 to r-1:
+
+Take the j-th character of row i.
+
+Concatenate all these to form the ciphertext.
+
+So, for the example, the columns are:
+
+Column 0: i, m, t, g, d, v, s → "imtgdvs"
+
+Column 1: f, e, a, o, w, e, s → "feaowes" → but in the example, the ciphertext is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, perhaps I made a mistake in the example.
+
+Wait, the example's ciphertext is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, perhaps I should re-examine the example.
+
+Wait, the example's normalized string is 54 characters, and the grid is 7 rows, 8 columns.
+
+So, the rows are:
+
+Row 0: i f m a n w a s → "ifmanwas"
+
+Row 1: m e a n t t o s → "meanttos"
+
+Row 2: t a y o n t h e → "tayonthe"
+
+Row 3: g r o u n d g o → "groundgo"
+
+Row 4: d w o u l d h a → "dwouldha"
+
+Row 5: v e g i v e n u → "vegivenu"
+
+Row 6: s r o o t s   → "sroots  " (with two spaces at the end)
+
+So, when reading columns:
+
+Column 0: i, m, t, g, d, v, s → "imtgdvs"
+
+Column 1: f, e, a, r, w, e, r → "fea wer" → "fearwer"
+
+Wait, let's see:
+
+Row 0, column 1: f
+
+Row 1, column 1: e
+
+Row 2, column 1: a
+
+Row 3, column 1: r
+
+Row 4, column 1: w
+
+Row 5, column 1: e
+
+Row 6, column 1: r
+
+So, the column is f, e, a, r, w, e, r → "fea rwer"? Wait, no, that's f followed by e, a, r, w, e, r. So the string is "fea rwer" → "fearwer".
+
+Wait, no, it's f, e, a, r, w, e, r → "fearwer".
+
+Yes.
+
+So, the ciphertext is formed by concatenating each column's characters.
+
+So, the ciphertext is the concatenation of all columns, each read top to bottom.
+
+So, in code, for each column j from 0 to c-1:
+
+Loop through each row i from 0 to r-1:
+
+Take the j-th character of the i-th row.
+
+Append to the ciphertext.
+
+So, in code:
+
+StringBuilder ciphertext = new StringBuilder();
+
+for (int j = 0; j < c; j++) {
+    for (int i = 0; i < r; i++) {
+        int index = i * c + j;
+        ciphertext.append(padded.charAt(index));
+    }
+}
+
+Wait, but wait: the padded string is arranged into rows of c characters each. So, the first row is 0 to c-1, second row c to 2c-1, etc.
+
+So, the j-th column is the j-th character of each row.
+
+So, for row i, the j-th character is at position i*c + j.
+
+Yes.
+
+So, the code above is correct.
+
+Once the ciphertext is formed, the next step is to output it in chunks that fill perfect rectangles of r x c, with c chunks of r length, separated by spaces.
+
+Wait, the output is the ciphertext split into c chunks, each of length r. So, each chunk is a substring of the ciphertext, taken in order.
+
+Wait, no. Wait, the problem says:
+
+Output the encoded text in chunks that fill perfect rectangles (r X c), with c chunks of r length, separated by spaces.
+
+Wait, the example shows that the ciphertext is split into 8 chunks (since c=8), each of length 7 (r=7). So, the ciphertext is 56 characters, split into 8 chunks of 7 each.
+
+So, for the example, the ciphertext is 56 characters, 8 chunks of 7.
+
+So, the process is:
+
+Take the ciphertext string, split it into c chunks, each of length r.
+
+Each chunk is a substring of the ciphertext, starting at 0, then r, then 2r, etc.
+
+So, for i from 0 to c-1:
+
+chunk i is ciphertext.substring(i*r, (i+1)*r).
+
+These chunks are then joined with spaces between them.
+
+But wait, in the example, the ciphertext is 56 characters, 8 chunks of 7 each.
+
+So, the code would be:
+
+String ciphertextStr = ciphertext.toString();
+
+int chunkLength = r;
+
+int numChunks = c;
+
+List<String> chunks = new ArrayList<>();
+
+for (int i = 0; i < numChunks; i++) {
+    int start = i * chunkLength;
+    int end = start + chunkLength;
+    String chunk = ciphertextStr.substring(start, end);
+    chunks.add(chunk);
+}
+
+String result = String.join(" ", chunks);
+
+But wait, in the example, the last chunk is "sseoau " (with a space at the end). So, the padding is included.
+
+So, the code is correct.
+
+But wait, what if the ciphertext is not exactly c*r in length? Well, in our case, the ciphertext is exactly r*c in length because the padded string is r*c in length, and the ciphertext is built by reading all r*c characters.
+
+So, the ciphertext will always be r*c in length, so when split into c chunks of r each, it will fit perfectly.
+
+So, the code is correct.
+
+But wait, in the example, the ciphertext is 56 characters, which is 7*8=56. So, when split into 8 chunks of 7, each chunk is 7 characters.
+
+So, the code is correct.
+
+Now, putting it all together.
+
+So, the steps in the CryptoSquare class are:
+
+1. In the constructor, process the plaintext into the normalized string.
+
+2. Compute r and c as per the rules.
+
+3. Pad the normalized string with spaces to make its length r*c.
+
+4. Read the columns to form the ciphertext.
+
+5. Split the ciphertext into c chunks of r characters each, separated by spaces.
+
+So, in code:
+
+In the constructor:
+
+- process the plaintext into normalized.
+
+In getCiphertext():
+
+- compute r and c.
+
+- pad the normalized string.
+
+- build the ciphertext.
+
+- split into chunks.
+
+Now, let's think about the code structure.
+
+The class has a constructor that takes a plaintext string. It needs to process this into the normalized string.
+
+So, in the constructor:
+
+public class CryptoSquare {
+
+    private String normalized;
+
+    private int r;
+
+    private int c;
+
+    private String ciphertext;
+
+    public CryptoSquare(String plaintext) {
+
+        // process plaintext into normalized
+
+        StringBuilder sb = new StringBuilder();
+
+        for (char ch : plaintext.toCharArray()) {
+
+            if (Character.isLetter(ch)) {
+
+                sb.append(Character.toLowerCase(ch));
+
+            }
+
+        }
+
+        normalized = sb.toString();
+
+        // compute r and c
+
+        int len = normalized.length();
+
+        if (len == 0) {
+
+            r = 0;
+
+            c = 0;
+
+            ciphertext = "";
+
+            return;
+
+        }
+
+        double sqrt = Math.sqrt(len);
+
+        r = (int) Math.floor(sqrt);
+
+        c = (int) Math.ceil(sqrt);
+
+        if (r * c < len) {
+
+            r = c;
+
+        }
+
+        // pad the normalized string to r*c length with spaces
+
+        int total = r * c;
+
+        if (normalized.length() < total) {
+
+            normalized += String.join("", Collections.nCopies(total - normalized.length(), " "));
+
+        }
+
+        // build the ciphertext by reading columns
+
+        StringBuilder cipher = new StringBuilder();
+
+        for (int j = 0; j < c; j++) {
+
+            for (int i = 0; i < r; i++) {
+
+                int index = i * c + j;
+
+                cipher.append(normalized.charAt(index));
+
+            }
+
+        }
+
+        ciphertext = cipher.toString();
+
+        // split into chunks
+
+        // but wait, the getCiphertext() method returns the string with chunks separated by spaces.
+
+        // So, perhaps the splitting is done in getCiphertext().
+
+        // Or, perhaps the ciphertext is stored as the full string, and the splitting is done when getCiphertext() is called.
+
+        // Wait, no. Because in the example, the ciphertext is the concatenation of all columns, and then split into chunks.
+
+        // So, the ciphertext is the full string, and the getCiphertext() method returns it split into chunks.
+
+        // So, perhaps the splitting is done in getCiphertext().
+
+        // So, in the constructor, we compute the normalized, r, c, and the ciphertext as the full string.
+
+        // Then, in getCiphertext(), we split it into chunks.
+
+        // So, perhaps the code in the constructor is:
+
+        // process normalized, compute r and c, pad, build ciphertext as the full string.
+
+        // Then, in getCiphertext(), split into chunks.
+
+        // So, in the constructor, we can compute the ciphertext as the full string.
+
+        // So, the code in the constructor is as above.
+
+    }
+
+    public String getCiphertext() {
+
+        // split the ciphertext into c chunks of r length each, separated by spaces.
+
+        if (c == 0 || r == 0) {
+
+            return "";
+
+        }
+
+        int chunkLength = r;
+
+        int numChunks = c;
+
+        StringBuilder result = new StringBuilder();
+
+        for (int i = 0; i < numChunks; i++) {
+
+            int start = i * chunkLength;
+
+            int end = start + chunkLength;
+
+            String chunk = ciphertext.substring(start, end);
+
+            if (i > 0) {
+
+                result.append(" ");
+
+            }
+
+            result.append(chunk);
+
+        }
+
+        return result.toString();
+
+    }
+
+}
+
+Wait, but wait: in the example, the ciphertext is 56 characters, which is 8 chunks of 7 each.
+
+So, the code in getCiphertext() is correct.
+
+But wait, in the example, the ciphertext is "imtgdvsfearwermayoogoanouuiontnnlvtwttddesaohghnsseoau".
+
+Wait, no, the example's ciphertext is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, but the code in the constructor builds the ciphertext as the full string, which is 56 characters.
+
+Then, in getCiphertext(), it splits into 8 chunks of 7 each, and joins with spaces.
+
+So, the code is correct.
+
+Wait, but in the example, the last chunk is "sseoau " (with a space at the end). So, the code correctly includes the padding.
+
+So, the code seems correct.
+
+But wait, in the code above, the constructor is building the ciphertext as the full string, which is the concatenation of all columns.
+
+Then, in getCiphertext(), it's split into c chunks of r each.
+
+Yes.
+
+So, the code should work.
+
+But let's test for len=0.
+
+If the plaintext is empty, the normalized string is empty. So, r and c are 0, and the ciphertext is empty.
+
+So, getCiphertext() returns empty string.
+
+Another test case: len=1.
+
+For example, plaintext is "A".
+
+Normalized is "a".
+
+len=1.
+
+r = floor(sqrt(1))=1.
+
+c=ceil(sqrt(1))=1.
+
+r*c=1 >=1.
+
+So, no padding.
+
+The grid is 1 row, 1 column: "a".
+
+Ciphertext is "a".
+
+Split into 1 chunk of 1: "a".
+
+So, getCiphertext() returns "a".
+
+Another test case: len=2.
+
+r=1, c=2.
+
+r*c=2 >=2.
+
+So, no padding.
+
+Grid is 1 row: "ab".
+
+Ciphertext is read as columns: first column is 'a', second is 'b' → "ab".
+
+Split into 2 chunks of 1: "a b".
+
+So, the output is "a b".
+
+Yes.
+
+Another test case: len=3.
+
+r=1, c=2. 1*2=2 <3. So, set r=2, c=2.
+
+So, len=3, r=2, c=2. 2*2=4 >=3.
+
+Pad with one space.
+
+Normalized string is "abc ".
+
+Grid:
+
+Row 0: 'a','b'
+
+Row 1: 'c',' '
+
+Ciphertext is columns:
+
+Column 0: a, c → "ac"
+
+Column 1: b,  → "b "
+
+So, ciphertext is "acb ".
+
+Split into 2 chunks of 2: "ac" and "b " → "ac b ".
+
+So, the output is "ac b ".
+
+Wait, but the code in getCiphertext() would split into 2 chunks of 2 each.
+
+Wait, the ciphertext is "acb " → length 4.
+
+So, 2 chunks of 2: "ac" and "b ".
+
+So, the output is "ac b ".
+
+Yes.
+
+So, the code seems to handle that.
+
+Another test case: len=5.
+
+r=2, c=3.
+
+2*3=6 >=5.
+
+So, pad with one space.
+
+Normalized string is "abcde ".
+
+Grid:
+
+Row 0: a b c
+
+Row 1: d e ' '
+
+Ciphertext is columns:
+
+Column 0: a, d → "ad"
+
+Column 1: b, e → "be"
+
+Column 2: c, ' ' → "c "
+
+So, ciphertext is "adbec ".
+
+Wait, no: the columns are read as:
+
+Column 0: a, d → "ad"
+
+Column 1: b, e → "be"
+
+Column 2: c, ' ' → "c "
+
+So, the ciphertext is "adbec ".
+
+Wait, no: the ciphertext is the concatenation of all columns.
+
+So, for each column j from 0 to 2:
+
+j=0: a, d → "ad"
+
+j=1: b, e → "be"
+
+j=2: c, ' ' → "c "
+
+So, the ciphertext is "adbec ".
+
+Wait, no: the order is j=0, then j=1, then j=2.
+
+So, the ciphertext is "adbec ".
+
+Wait, no: the ciphertext is "ad" + "be" + "c " → "adbec ".
+
+Wait, no: "ad" + "be" is "adbe", then "c " is added, making "adbec ".
+
+Wait, no: "ad" is 2 letters, "be" is 2, "c " is 2. So, the ciphertext is 6 letters.
+
+So, the ciphertext is "adbec ".
+
+Wait, no: "ad" is 2, "be" is 2, "c " is 2. So, the ciphertext is "adbec " → no, that's 6 letters.
+
+Wait, no: "ad" is 2, "be" is 2, "c " is 2. So, the ciphertext is "adbec " → no, that's 6 letters.
+
+Wait, no: "ad" + "be" + "c " is "adbec " → 6 letters.
+
+So, when split into 3 chunks of 2 letters each:
+
+chunk 0: "ad"
+
+chunk 1: "be"
+
+chunk 2: "c "
+
+So, the output is "ad be c ".
+
+Wait, but in the code, the chunks are built as:
+
+for i from 0 to c-1 (c=3):
+
+chunk i is ciphertext.substring(i*r, (i+1)*r).
+
+r is 2.
+
+So, i=0: 0-2 → "ad"
+
+i=1: 2-4 → "be"
+
+i=2: 4-6 → "c "
+
+So, the output is "ad be c ".
+
+Yes.
+
+So, the code is correct.
+
+Now, let's think about the code in the constructor.
+
+Wait, in the constructor, after computing r and c, the code pads the normalized string to r*c length.
+
+But in the code above, the code is:
+
+normalized += String.join("", Collections.nCopies(total - normalized.length(), " "));
+
+But in Java, String.join("", ...) is a bit tricky. Because if the list is empty, it returns empty string.
+
+Wait, for example, if total - normalized.length() is 0, then the code appends nothing.
+
+But in the case where len is 5, total is 6, so 6-5=1. So, the code appends one space.
+
+Yes.
+
+But in Java, the code:
+
+String.join("", Collections.nCopies(1, " ")) → returns " ".
+
+Yes.
+
+But in the case where the padding is zero, it appends nothing.
+
+Yes.
+
+So, the code is correct.
+
+Another point: in the constructor, the code computes the ciphertext as the full string, which is the concatenation of all columns.
+
+But in the example, the ciphertext is 56 characters, which is correct.
+
+So, the code is correct.
+
+Now, what about when the plaintext is empty? The constructor handles it by setting r and c to 0, and ciphertext to empty string.
+
+So, getCiphertext() returns empty string.
+
+Yes.
+
+Another test case: plaintext is "Hello, World!".
+
+Normalized string is "helloworld".
+
+Length is 10.
+
+sqrt(10) is ~3.162.
+
+r=3, c=4.
+
+3*4=12 >=10.
+
+So, pad with 2 spaces.
+
+Normalized string becomes "helloworld  ".
+
+Grid:
+
+Row 0: h e l l
+
+Row 1: o w o r
+
+Row 2: l d  ' ' ' '
+
+Wait, no: 3 rows of 4 characters each.
+
+Row 0: h e l l → "hell"
+
+Row 1: o w o r → "owor"
+
+Row 2: l d ' ' ' ' → "ld  ".
+
+Wait, no: the normalized string is "helloworld  ".
+
+So, row 0 is 0-3: h e l l → "hell".
+
+Row 1: 4-7: o w o r → "owor".
+
+Row 2: 8-11: l d ' ' ' ' → "ld  ".
+
+So, the grid is:
+
+hell
+
+owor
+
+ld  .
+
+Ciphertext is columns:
+
+Column 0: h, o, l → "hol"
+
+Column 1: e, w, d → "ewd"
+
+Column 2: l, o, ' ' → "lo "
+
+Column 3: l, r, ' ' → "lr ".
+
+So, ciphertext is "holewdlo lr ".
+
+Wait, no: the ciphertext is the concatenation of all columns.
+
+So, for each column j from 0 to 3:
+
+j=0: h, o, l → "hol"
+
+j=1: e, w, d → "ewd"
+
+j=2: l, o, ' ' → "lo "
+
+j=3: l, r, ' ' → "lr ".
+
+So, the ciphertext is "holewdlo lr ".
+
+Wait, no: the ciphertext is "hol" + "ewd" + "lo " + "lr " → "holewdlo lr ".
+
+Wait, no: "hol" is 3 letters, "ewd" is 3, "lo " is 3, "lr " is 3. So, the ciphertext is 12 letters.
+
+So, when split into 4 chunks of 3 letters each:
+
+chunk 0: "hol"
+
+chunk 1: "ewd"
+
+chunk 2: "lo "
+
+chunk 3: "lr ".
+
+So, the output is "hol ewd lo  lr  ".
+
+Wait, no: the chunks are "hol", "ewd", "lo ", "lr ".
+
+So, the output is "hol ewd lo  lr  ".
+
+Wait, but in the code, the chunks are built as:
+
+for i in 0 to c-1 (c=4):
+
+chunk i is ciphertext.substring(i*r, (i+1)*r).
+
+r is 3.
+
+So, i=0: 0-3 → "hol"
+
+i=1: 3-6 → "ewd"
+
+i=2: 6-9 → "lo "
+
+i=3: 9-12 → "lr ".
+
+So, the output is "hol ewd lo  lr  ".
+
+Wait, but in the code, the chunks are joined with spaces, so the output is "hol ewd lo  lr  ".
+
+But in the example, the output is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Which is 8 chunks, each of 7 letters.
+
+So, the code is correct.
+
+So, the code seems to handle all cases correctly.
+
+Now, let's write the code.
+
+But wait, in the constructor, the code is:
+
+public class CryptoSquare {
+
+    private String normalized;
+
+    private int r;
+
+    private int c;
+
+    private String ciphertext;
+
+    public CryptoSquare(String plaintext) {
+
+        // process plaintext into normalized
+
+        StringBuilder sb = new StringBuilder();
+
+        for (char ch : plaintext.toCharArray()) {
+
+            if (Character.isLetter(ch)) {
+
+                sb.append(Character.toLowerCase(ch));
+
+            }
+
+        }
+
+        normalized = sb.toString();
+
+        // compute r and c
+
+        int len = normalized.length();
+
+        if (len == 0) {
+
+            r = 0;
+
+            c = 0;
+
+            ciphertext = "";
+
+            return;
+
+        }
+
+        double sqrt = Math.sqrt(len);
+
+        r = (int) Math.floor(sqrt);
+
+        c = (int) Math.ceil(sqrt);
+
+        if (r * c < len) {
+
+            r = c;
+
+        }
+
+        // pad the normalized string to r*c length with spaces
+
+        int total = r * c;
+
+        if (normalized.length() < total) {
+
+            int paddingLength = total - normalized.length();
+
+            String padding = String.join("", Collections.nCopies(paddingLength, " "));
+
+            normalized += padding;
+
+        }
+
+        // build the ciphertext by reading columns
+
+        StringBuilder cipher = new StringBuilder();
+
+        for (int j = 0; j < c; j++) {
+
+            for (int i = 0; i < r; i++) {
+
+                int index = i * c + j;
+
+                cipher.append(normalized.charAt(index));
+
+            }
+
+        }
+
+        ciphertext = cipher.toString();
+
+    }
+
+    public String getCiphertext() {
+
+        if (c == 0 || r == 0) {
+
+            return "";
+
+        }
+
+        int chunkLength = r;
+
+        int numChunks = c;
+
+        StringBuilder result = new StringBuilder();
+
+        for (int i = 0; i < numChunks; i++) {
+
+            int start = i * chunkLength;
+
+            int end = start + chunkLength;
+
+            String chunk = ciphertext.substring(start, end);
+
+            if (i > 0) {
+
+                result.append(" ");
+
+            }
+
+            result.append(chunk);
+
+        }
+
+        return result.toString();
+
+    }
+
+}
+
+Wait, but in the constructor, the code is appending the padding to the normalized string, which is then used to build the ciphertext.
+
+Yes.
+
+But in the code, the normalized string is modified after the initial processing.
+
+Yes.
+
+So, the code should be correct.
+
+But wait, in the example, the ciphertext is built correctly.
+
+Yes.
+
+So, the code should work.
+
+But let's test for len=0.
+
+If plaintext is empty, normalized is empty.
+
+r and c are 0.
+
+ciphertext is empty.
+
+So, getCiphertext() returns empty string.
+
+Yes.
+
+Another test case: plaintext is "a".
+
+Normalized is "a".
+
+len=1.
+
+r=1, c=1.
+
+No padding.
+
+Ciphertext is "a".
+
+getCiphertext() returns "a".
+
+Yes.
+
+Another test case: plaintext is "ab".
+
+len=2.
+
+r=1, c=2.
+
+No padding.
+
+Ciphertext is "ab".
+
+getCiphertext() returns "a b".
+
+Yes.
+
+Another test case: plaintext is "abc".
+
+len=3.
+
+r=2, c=2.
+
+Pad with 1 space.
+
+Normalized is "abc ".
+
+Ciphertext is "acbb ".
+
+Wait, no:
+
+Grid:
+
+Row 0: a b
+
+Row 1: c ' '
+
+Ciphertext is columns:
+
+j
+</think>

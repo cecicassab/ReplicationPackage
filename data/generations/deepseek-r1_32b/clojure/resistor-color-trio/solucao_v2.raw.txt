@@ -1,0 +1,840 @@
+<think>
+Okay, I need to solve this problem where I have to write a Clojure function called resistor-label that takes a list of three colors and returns a string representing the resistor's value with the appropriate metric prefix. Hmm, let's think about how to approach this.
+
+First, I remember that each color corresponds to a digit. So the first two colors give the main value, and the third color tells how many zeros to add. Oh right, but wait, the third color is the exponent, so it's like main_value * 10^multiplier.
+
+Wait, no, the third color is the number of zeros to add. So for example, if the third color is red (2), then we add two zeros. So the main value is the first two digits, then multiply by 10^third_digit.
+
+So the steps are:
+
+1. Create a mapping from color strings to their corresponding digits. Like a hash map or a dictionary. So for each color, I can look up its value.
+
+2. Take the three colors as input. The first two are the main digits, the third is the multiplier.
+
+3. Combine the first two colors to form a two-digit number. For example, orange is 3, so orange-orange is 33.
+
+4. Multiply this number by 10 raised to the power of the third color's value. So if the third color is orange (3), then it's 33 * 10^3 = 33000.
+
+5. Then, we need to convert this number into a string with the appropriate metric prefix. The metric prefixes are kilo (k), mega (M), etc. Wait, but according to the problem statement, the examples only go up to kilo. Let me check the problem statement.
+
+Looking back, the example given is "orange", "orange", "orange" which is 33 * 10^3 = 33000 ohms, which is 33 kiloohms. So the metric prefixes are used when the value is 1000 or more.
+
+So the metric prefixes go as follows:
+- kilo (k) is 10^3
+- mega (M) is 10^6
+- giga (G) is 10^9
+But I'm not sure if the problem expects handling beyond kilo. The problem says "metric prefix is used to indicate a larger magnitude", but the examples only show kilo. So perhaps I need to handle all possible cases.
+
+Wait, the problem says that the function should return the label with the correct metric prefix. So for example, 33000 ohms is 33 kiloohms. So the function needs to convert the total ohms into the largest possible unit without going below 1.
+
+So the plan is:
+
+- Calculate the total ohms as (main_value * 10^multiplier).
+- Then, determine the appropriate metric prefix based on the value.
+
+So, for the metric prefixes, the order is:
+- 1e9: giga (G)
+- 1e6: mega (M)
+- 1e3: kilo (k)
+- 1e0: ohms (no prefix)
+
+So the steps are:
+
+Calculate the total ohms.
+
+Then, check which prefix to use:
+
+If the total is >= 1e9, then divide by 1e9 and use 'gigaohms'.
+
+Else if >= 1e6, divide by 1e6 and use 'megaohms'.
+
+Else if >= 1e3, divide by 1e3 and use 'kiloohms'.
+
+Else, just use 'ohms' as is.
+
+But wait, what about values that are exactly on the boundary? Like 1000 ohms is 1 kiloohm.
+
+So, the approach is:
+
+Compute the total ohms.
+
+Then, determine the largest possible prefix where the value is at least 1 when divided by the prefix's factor.
+
+So, for example:
+
+33000 ohms is 33 * 1e3 = 33,000. So 33,000 / 1e3 = 33, so it's 33 kiloohms.
+
+Another example: 2200 ohms is 2.2 kiloohms? Or wait, no, 2200 is 2.2e3, which is 2.2 kiloohms. But in the problem statement, the examples use integer values. So perhaps the function should represent the value as an integer, but when divided by the prefix, it can be a float if necessary.
+
+Wait, looking at the examples:
+
+In the first example, orange-orange-black is 33 ohms.
+
+In the second, orange-orange-red is 3300 ohms, which is 3.3 kiloohms? Or wait, no, the example says it's 3300 ohms, which is 3.3 kiloohms. But the sample output is "3300 ohms" or "3.3 kiloohms"? Wait, no, the sample says:
+
+Wait, the first example is "orange", "orange", "black" which is 33 ohms. So the output is "33 ohms".
+
+The second example is "orange", "orange", "red" which is 33 * 10^2 = 3300 ohms. So the output is "3300 ohms".
+
+Wait, but according to the problem statement, the third example is "orange", "orange", "orange" which is 33 * 10^3 = 33000 ohms, which is 33 kiloohms. So the output is "33 kiloohms".
+
+Wait, but 33000 is 33 * 1e3, which is 33 kiloohms. So the function needs to represent the value in the largest possible unit.
+
+So the function should:
+
+- Compute the total ohms.
+
+- Then, determine the largest metric prefix where the value is >= 1 when divided by the prefix's factor.
+
+- Then, represent the value as (value / factor) followed by the prefix + 'ohms'.
+
+But wait, the problem says that the function should return the label as a string, like "33 ohms" or "33 kiloohms".
+
+So, the steps are:
+
+1. Create a color to digit mapping.
+
+2. Extract the first two colors, convert to digits, form a two-digit number.
+
+3. Extract the third color, get its digit as the exponent.
+
+4. Compute the total ohms: (two-digit number) * (10^exponent).
+
+5. Determine the appropriate metric prefix.
+
+6. Format the string accordingly.
+
+So, let's think about how to implement each step.
+
+First, the color to digit mapping. I can create a hash map in Clojure.
+
+Something like:
+
+(def color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9})
+
+Wait, but in Clojure, the function is given the colors as a list. So the function's parameter is [colors], which is a list of three strings.
+
+So, for example, colors could be ["orange", "orange", "black"].
+
+So, the first two elements are the first two colors, the third is the multiplier.
+
+So, step 2: take the first two colors, look up their values, form a two-digit number.
+
+For example, ["orange", "orange", "black"]:
+
+orange is 3, so 3 and 3, making 33.
+
+Then, the third color is black, which is 0. So the multiplier is 0. So 33 * 10^0 = 33 ohms.
+
+Another example: ["orange", "orange", "red"]:
+
+33 * 10^2 = 3300 ohms.
+
+So, step 3: the third color is red, which is 2. So 33 * 100 = 3300.
+
+Now, step 4: compute the total ohms.
+
+Once we have the total, we need to determine the metric prefix.
+
+So, the metric prefixes are:
+
+Giga (G) = 1e9
+
+Mega (M) = 1e6
+
+Kilo (k) = 1e3
+
+Ohm (no prefix) = 1.
+
+So, the function needs to find the largest prefix where the total ohms is >= the prefix's value.
+
+So, for example:
+
+If total is 33000, which is 33e3, then it's 33 kiloohms.
+
+If total is 2200, which is 2.2e3, then it's 2.2 kiloohms.
+
+Wait, but in the problem statement, the sample for 33000 is "33 kiloohms". So it's using an integer value.
+
+But what about when the value isn't a multiple of the prefix? Like 2500 ohms is 2.5 kiloohms.
+
+So, the function should represent the value as a float if necessary, but only if it's not an integer.
+
+Wait, but looking at the problem statement's examples, the outputs are in integer form when possible. For example, 33000 is 33 kiloohms.
+
+So perhaps the function should represent the value as an integer when possible, otherwise as a float.
+
+Wait, but in the sample, 3300 is 3300 ohms, not 3.3 kiloohms. So perhaps the function should only use the metric prefix when the value is 1000 or more.
+
+Wait, no, the sample for 33000 is 33 kiloohms, which is 33000 ohms. So the function uses the metric prefix when the value is 1000 or more.
+
+So, the approach is:
+
+Compute the total ohms.
+
+If the total is >= 1e9, then divide by 1e9, use 'gigaohms'.
+
+Else if >= 1e6, divide by 1e6, use 'megaohms'.
+
+Else if >= 1e3, divide by 1e3, use 'kiloohms'.
+
+Else, use 'ohms'.
+
+But wait, what about when the total is exactly 1e3? Then it's 1 kiloohm.
+
+So, the function should check in this order.
+
+So, in code:
+
+Compute total_ohms.
+
+Then:
+
+if total_ohms >= 1e9:
+    value = total_ohms / 1e9
+    suffix = "gigaohms"
+elif total_ohms >= 1e6:
+    value = total_ohms / 1e6
+    suffix = "megaohms"
+elif total_ohms >= 1e3:
+    value = total_ohms / 1e3
+    suffix = "kiloohms"
+else:
+    value = total_ohms
+    suffix = "ohms"
+
+But wait, in Clojure, 1e9 is 1000000000.0, which is a float. So when we divide, we might get a float.
+
+But in the sample, 33000 is 33 kiloohms, which is 33.0, but the output is "33 kiloohms".
+
+So, perhaps the function should represent the value as an integer if it's a whole number, else as a float.
+
+So, for example:
+
+If the value is 33.0, output "33".
+
+If it's 2.5, output "2.5".
+
+So, in code, after computing value, we can check if it's an integer.
+
+In Clojure, we can check if the value is an integer by seeing if it's equal to its integer cast.
+
+So, for example:
+
+(defn is-integer? [x]
+  (= x (int x)))
+
+Then, if (is-integer? value), we can format it as an integer, else as a float.
+
+But wait, in Clojure, when you have a float that is an integer, like 33.0, it's better to represent it as 33.
+
+So, in the output string, we need to display it as an integer when possible.
+
+So, the plan is:
+
+Compute the value as a float.
+
+Check if it's an integer.
+
+If yes, convert to integer and format as such.
+
+Else, format as a float.
+
+So, in code:
+
+value = ... (could be a float)
+
+if (value is integer), then str (int value), else str value.
+
+Wait, but in Clojure, 33.0 is a float, but (int 33.0) is 33.
+
+So, perhaps:
+
+if (== value (int value)), then use integer, else use float.
+
+So, in code:
+
+if (== value (int value)), then (str (int value)), else (str value).
+
+But in Clojure, comparing floats with integers can be tricky. Wait, no, because (int value) will be the integer part, but if value is 33.0, then (int value) is 33, and (== value (int value)) is true.
+
+So, that should work.
+
+So, putting it all together:
+
+First, create the color map.
+
+Then, extract the first two colors, get their digits, form the two-digit number.
+
+Third color is the exponent.
+
+Compute total_ohms = (two-digit) * (10^exponent).
+
+Then, determine the metric prefix.
+
+Compute value and suffix.
+
+Then, format the string.
+
+Now, let's think about the code.
+
+The function is called resistor-label and takes [colors] as a list.
+
+So, in the function:
+
+First, create the color map.
+
+(def color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9})
+
+Wait, but in Clojure, it's better to define this inside the function, perhaps as a local variable.
+
+So, in the function:
+
+(defn resistor-label [colors]
+  (let [color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9}
+        [c1 c2 c3] colors
+        digit1 (color-map c1)
+        digit2 (color-map c2)
+        multiplier (color-map c3)
+        main-value (digit1 * 10 + digit2)
+        total-ohms (* main-value (Math/pow 10 multiplier))]
+    ;; Now determine the metric prefix
+    (let [giga 1e9
+          mega 1e6
+          kilo 1e3
+          value (if (>= total-ohms giga)
+                  (/ total-ohms giga)
+                  (if (>= total-ohms mega)
+                    (/ total-ohms mega)
+                    (if (>= total-ohms kilo)
+                      (/ total-ohms kilo)
+                      total-ohms)))
+          suffix (cond
+                   (>= total-ohms giga) "gigaohms"
+                   (>= total-ohms mega) "megaohms"
+                   (>= total-ohms kilo) "kiloohms"
+                   :else "ohms")]
+      ;; Now format the value
+      (let [formatted-value (if (== value (int value))
+                              (str (int value))
+                              (str value))]
+        (str formatted-value " " suffix)))))
+
+Wait, but wait, in the code above, the 'value' is computed as total-ohms divided by the appropriate factor. But in the 'suffix' computation, the conditionals are based on the total-ohms.
+
+Wait, but in the code, the 'value' is assigned based on the same conditions as the suffix. So perhaps it's better to compute the value and suffix together.
+
+Alternatively, perhaps a better approach is to compute the factor and the suffix in a single step.
+
+Alternatively, perhaps we can compute the factor as 1e9, 1e6, etc., and then compute value as total-ohms / factor.
+
+So, let's think about that.
+
+We can have a list of the possible factors and their corresponding suffixes, in descending order.
+
+So, factors = [{:factor 1e9, :suffix "gigaohms"}, {:factor 1e6, :suffix "megaohms"}, {:factor 1e3, :suffix "kiloohms"}, {:factor 1, :suffix "ohms"}]
+
+Then, for each factor in factors, check if total-ohms >= factor. If yes, then compute value as total-ohms / factor, and use the suffix. Break the loop once found.
+
+So, in Clojure, perhaps:
+
+(defn resistor-label [colors]
+  (let [color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9}
+        [c1 c2 c3] colors
+        digit1 (color-map c1)
+        digit2 (color-map c2)
+        multiplier (color-map c3)
+        main-value (+ (* digit1 10) digit2)
+        total-ohms (* main-value (Math/pow 10 multiplier))]
+    (let [factors [{:factor 1e9 :suffix "gigaohms"}
+                   {:factor 1e6 :suffix "megaohms"}
+                   {:factor 1e3 :suffix "kiloohms"}
+                   {:factor 1 :suffix "ohms"}]]
+      (loop [factors factors]
+        (if-let [factor (first factors)]
+          (if (>= total-ohms (:factor factor))
+            (let [value (/ total-ohms (:factor factor))]
+              (let [formatted-value (if (== value (int value))
+                                      (str (int value))
+                                      (str value))]
+                (str formatted-value " " (:suffix factor))))
+            (recur (rest factors)))
+          (str total-ohms " ohms"))))))
+
+Wait, but in the loop, if none of the factors are >=, then it will return the else case, which is the last factor, which is 1, so it's handled.
+
+Wait, but in the loop, the first factor is 1e9. If total-ohms is less than that, it moves to the next factor, which is 1e6, and so on.
+
+But in the code above, the loop is written as:
+
+loop [factors factors]
+
+if-let [factor (first factors)] ... else ...
+
+But in the else case, it's (recur (rest factors)).
+
+Wait, but in the code, the loop is written as:
+
+if (>= total-ohms (:factor factor)), then compute value and return.
+
+Else, recur with the rest of the factors.
+
+So, the loop will go through each factor in order, and when it finds the first factor where total-ohms >= factor, it computes the value and returns.
+
+If none are found, which can't happen because the last factor is 1, which is always <= total-ohms.
+
+So, the code should work.
+
+But wait, in the code, the loop is written as:
+
+(if (>= total-ohms (:factor factor))
+  (compute and return)
+  (recur (rest factors)))
+
+So, for example, if total-ohms is 33000, which is 33e3.
+
+The first factor is 1e9: 33000 < 1e9, so move to next.
+
+Next factor is 1e6: 33000 < 1e6, move on.
+
+Next factor is 1e3: 33000 >= 1e3, so compute value as 33000 / 1e3 = 33.0.
+
+Then, check if 33.0 is integer: yes, so formatted as "33".
+
+Suffix is "kiloohms".
+
+So, the output is "33 kiloohms".
+
+Another example: 3300 ohms.
+
+3300 >= 1e3, so value is 3300 / 1e3 = 3.3.
+
+Formatted as "3.3".
+
+Suffix is "kiloohms".
+
+So, output is "3.3 kiloohms".
+
+Another example: 2200 ohms.
+
+2200 / 1e3 = 2.2.
+
+So, output is "2.2 kiloohms".
+
+Another example: 999 ohms.
+
+999 < 1e3, so suffix is "ohms", value is 999.
+
+So, output is "999 ohms".
+
+Another example: 1000 ohms.
+
+1000 >= 1e3, so value is 1.0, which is integer, so "1 kiloohms".
+
+Another example: 1234 ohms.
+
+1234 / 1e3 = 1.234, so output is "1.234 kiloohms".
+
+Wait, but the problem statement's examples only show integer values. So perhaps the function should represent the value as an integer when possible, else as a float.
+
+So, the code correctly handles that.
+
+Now, let's test the code.
+
+Wait, but in the code, the 'main-value' is computed as (digit1 * 10 + digit2). So for "orange", "orange", "black", it's 3*10 +3 =33.
+
+Then, multiplier is 0, so 33 * 10^0 =33.
+
+Then, 33 < 1e3, so suffix is "ohms", value is 33.
+
+So output is "33 ohms".
+
+Another test case: ["orange", "orange", "red"].
+
+Main value is 33, multiplier is 2. So 33 * 100 = 3300.
+
+3300 >= 1e3, so value is 3300 / 1e3 = 3.3, which is not integer. So output is "3.3 kiloohms".
+
+Wait, but in the problem statement, the sample for "orange", "orange", "red" is 3300 ohms, which is 3.3 kiloohms. So the output should be "3.3 kiloohms".
+
+Yes.
+
+Another test case: ["green", "blue", "violet"].
+
+Green is 5, blue is 6. So main value is 56.
+
+Violet is 7, so multiplier is 7. So 56 * 1e7 = 560000000 ohms.
+
+Which is 560,000,000 ohms.
+
+Which is 560e6 ohms, which is 560 megaohms.
+
+So, the code should output "560 megaohms".
+
+Wait, let's see:
+
+total-ohms is 56e7 = 560,000,000.
+
+Check against factors:
+
+1e9: 560e6 < 1e9? No, 560e6 is 560,000,000, which is less than 1e9 (1,000,000,000). So next factor is 1e6.
+
+560e6 >= 1e6: yes.
+
+So value is 560e6 / 1e6 = 560.0.
+
+Which is integer, so output is "560 megaohms".
+
+Yes.
+
+Another test case: ["red", "red", "green"].
+
+Red is 2, so main value is 22.
+
+Green is 5, so multiplier is 5.
+
+So 22 * 1e5 = 2,200,000 ohms.
+
+Which is 2.2e6 ohms.
+
+So, 2.2e6 >= 1e6: yes.
+
+So value is 2.2e6 / 1e6 = 2.2.
+
+So output is "2.2 megaohms".
+
+Yes.
+
+Another test case: ["white", "white", "white"].
+
+White is 9, so main value is 99.
+
+Multiplier is 9, so 99 * 1e9 = 99e9 ohms.
+
+Which is 99,000,000,000 ohms.
+
+Which is 99e9, so 99 gigaohms.
+
+So, the code should output "99 gigaohms".
+
+Yes.
+
+So, the code seems to handle all these cases.
+
+Now, let's think about possible edge cases.
+
+What if the main value is zero? Like ["black", "black", "black"].
+
+Main value is 0, multiplier is 0. So total is 0 ohms.
+
+Which is 0 ohms.
+
+So, the code should output "0 ohms".
+
+Another case: ["black", "black", "brown"].
+
+Main value is 0, multiplier is 1. So 0 * 10^1 = 0 ohms.
+
+So, output is "0 ohms".
+
+Another case: ["brown", "black", "black"].
+
+Main value is 10, multiplier 0. So 10 ohms.
+
+So, output is "10 ohms".
+
+Another case: ["brown", "black", "brown"].
+
+Main value is 10, multiplier 1: 10 * 10 = 100 ohms.
+
+Which is 100 ohms.
+
+So, output is "100 ohms".
+
+Another case: ["brown", "black", "green"].
+
+Main value 10, multiplier 5: 10 * 1e5 = 1e6 ohms.
+
+Which is 1e6 ohms, which is 1 megaohm.
+
+So, output is "1 megaohms".
+
+Yes.
+
+So, the code should handle all these cases.
+
+Now, let's think about the code structure.
+
+In the function, after extracting the colors, we compute the main value and the total ohms.
+
+Then, we loop through the factors to find the appropriate one.
+
+Wait, but in the code I wrote earlier, the loop is written as a loop with factors as a list, and in each step, it checks the first factor.
+
+But in Clojure, perhaps a better approach is to use a reduce or a function that iterates through the factors.
+
+Alternatively, perhaps using a cond statement.
+
+But the loop approach seems manageable.
+
+Wait, but in the code I wrote earlier, the loop is written as:
+
+(loop [factors factors]
+  (if-let [factor (first factors)]
+    (if (>= total-ohms (:factor factor))
+      (let [value (/ total-ohms (:factor factor))]
+        (let [formatted-value (if (== value (int value))
+                                (str (int value))
+                                (str value))]
+          (str formatted-value " " (:suffix factor))))
+      (recur (rest factors)))
+    (str total-ohms " ohms"))))
+
+Wait, but in the else case, when factor is nil, it returns the string.
+
+But in the factors list, the last factor is 1, so it's always >=.
+
+So, perhaps the else case is unnecessary, but it's there as a safeguard.
+
+But perhaps the code can be written more cleanly.
+
+Alternatively, perhaps using a cond statement.
+
+But perhaps the loop is manageable.
+
+Another thing to consider: the factors are in the correct order, from largest to smallest.
+
+Yes.
+
+Now, let's think about the code.
+
+Wait, in the code, the 'main-value' is computed as (digit1 * 10 + digit2). So for "brown", "black", it's 10.
+
+Yes.
+
+But what if the first color is "black"? Like ["black", "black", "black"].
+
+Then, main-value is 0, which is correct.
+
+Yes.
+
+Another thing: the colors are passed as a list of three strings. So, the function expects that the input is a list of exactly three elements.
+
+But the problem statement says that the function is given three colors, so we can assume that.
+
+So, the code should handle that.
+
+Now, let's think about the code in the function.
+
+Wait, in the code, the 'total-ohms' is computed as (* main-value (Math/pow 10 multiplier)).
+
+But Math/pow returns a double, so total-ohms is a double.
+
+But when main-value is 33 and multiplier is 3, 33 * 1000 is 33000.0.
+
+Which is correct.
+
+But when the total-ohms is an integer, like 33, it's 33.0.
+
+So, when checking if it's an integer, (== value (int value)) is true.
+
+So, the formatted value is "33".
+
+Yes.
+
+Another thing: when the value is something like 1000, which is 1e3, the code will represent it as 1 kiloohm.
+
+Yes.
+
+So, the code seems correct.
+
+Now, let's write the code.
+
+Wait, but in the code, the factors are defined as a list of maps.
+
+But perhaps it's more efficient to use a list of tuples or something else.
+
+But in Clojure, it's easier to use a list of maps.
+
+Alternatively, perhaps a list of vectors, where each vector contains the factor and the suffix.
+
+Like:
+
+factors = [[1e9, "gigaohms"], [1e6, "megaohms"], [1e3, "kiloohms"], [1, "ohms"]]
+
+Then, in the loop, for each factor, check if total-ohms >= factor.
+
+So, perhaps the code can be written as:
+
+(defn resistor-label [colors]
+  (let [color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9}
+        [c1 c2 c3] colors
+        digit1 (color-map c1)
+        digit2 (color-map c2)
+        multiplier (color-map c3)
+        main-value (+ (* digit1 10) digit2)
+        total-ohms (* main-value (Math/pow 10 multiplier))]
+    (let [factors [[1e9 "gigaohms"] [1e6 "megaohms"] [1e3 "kiloohms"] [1 "ohms"]]]
+      (loop [[factor suffix] factors]
+        (if (>= total-ohms factor)
+          (let [value (/ total-ohms factor)]
+            (let [formatted-value (if (== value (int value))
+                                    (str (int value))
+                                    (str value))]
+              (str formatted-value " " suffix)))
+          (recur (rest factors)))))))
+
+Wait, but in this version, the loop is written as taking the first element of factors as [factor suffix], and then the rest.
+
+But in the loop, the initial value is factors, which is a list of vectors.
+
+So, in the loop, the first element is [1e9, "gigaohms"], then [1e6, ...], etc.
+
+So, this should work.
+
+But in the code, the loop is written as:
+
+(loop [[factor suffix] factors]
+
+But in the first iteration, factors is the entire list, so [factor suffix] is the first vector.
+
+Then, in the next iteration, factors is the rest of the list.
+
+Yes.
+
+So, this code should work.
+
+Testing this code:
+
+For ["orange", "orange", "black"], main-value is 33, multiplier 0: 33 ohms.
+
+Loop:
+
+Check 33 >= 1e9? No.
+
+Check 33 >= 1e6? No.
+
+Check 33 >= 1e3? No.
+
+Check 33 >= 1? Yes.
+
+So, value is 33 / 1 = 33.0.
+
+Formatted as "33".
+
+Suffix is "ohms".
+
+So, output is "33 ohms".
+
+Another test case: ["orange", "orange", "orange"].
+
+Main-value 33, multiplier 3: 33 * 1e3 = 33000.
+
+Loop:
+
+33000 >= 1e9? No.
+
+33000 >= 1e6? No.
+
+33000 >= 1e3? Yes.
+
+So, value is 33000 / 1e3 = 33.0.
+
+Formatted as "33".
+
+Suffix is "kiloohms".
+
+So, output is "33 kiloohms".
+
+Another test case: ["green", "blue", "violet"].
+
+Main-value 56, multiplier 7: 56e7 = 560,000,000.
+
+Loop:
+
+560e6 >= 1e9? No.
+
+560e6 >= 1e6? Yes.
+
+So, value is 560e6 / 1e6 = 560.0.
+
+Formatted as "560".
+
+Suffix is "megaohms".
+
+So, output is "560 megaohms".
+
+Another test case: ["white", "white", "white"].
+
+Main-value 99, multiplier 9: 99e9.
+
+Loop:
+
+99e9 >= 1e9? Yes.
+
+So, value is 99e9 / 1e9 = 99.0.
+
+Formatted as "99".
+
+Suffix is "gigaohms".
+
+So, output is "99 gigaohms".
+
+Another test case: ["brown", "black", "green"].
+
+Main-value 10, multiplier 5: 10e5 = 1e6.
+
+Loop:
+
+1e6 >= 1e9? No.
+
+1e6 >= 1e6? Yes.
+
+So, value is 1e6 / 1e6 = 1.0.
+
+Formatted as "1".
+
+Suffix is "megaohms".
+
+So, output is "1 megaohms".
+
+Yes.
+
+So, the code seems correct.
+
+Now, let's write the code accordingly.
+
+</think>
+To solve this problem, we need to convert a given set of three color codes into their corresponding numerical values and then compute the total resistance in ohms. The result should be formatted appropriately, using the largest possible unit (ohms, kiloohms, megaohms, or gigaohms) for clarity.
+
+### Approach
+1. **Mapping Colors to Values**: Each color corresponds to a specific digit. We use a predefined mapping to convert the color codes into their respective numerical values.
+2. **Compute Main Value**: Using the first two colors, we compute the main value by treating the first color as the tens place and the second color as the units place.
+3. **Compute Total Resistance**: The third color determines the multiplier, which is used to scale the main value by a power of 10.
+4. **Determine Appropriate Unit**: We check the total resistance against predefined thresholds (1e9, 1e6, 1e3, and 1) to determine the largest unit that can be used without making the value less than 1. This helps in formatting the result in a more readable manner.
+5. **Format the Result**: Depending on whether the computed value is an integer or a float, we format it accordingly and append the appropriate unit suffix.
+
+### Solution Code
+```clojure
+(defn resistor-label [colors]
+  (let [color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9}
+        [c1 c2 c3] colors
+        digit1 (color-map c1)
+        digit2 (color-map c2)
+        multiplier (color-map c3)
+        main-value (+ (* digit1 10) digit2)
+        total-ohms (* main-value (Math/pow 10 multiplier))]
+    (let [factors [[1e9 "gigaohms"] [1e6 "megaohms"] [1e3 "kiloohms"] [1 "ohms"]]]
+      (loop [[factor suffix] factors]
+        (if (>= total-ohms factor)
+          (let [value (/ total-ohms factor)]
+            (let [formatted-value (if (== value (int value))
+                                    (str (int value))
+                                    (str value))]
+              (str formatted-value " " suffix)))
+          (recur (rest factors)))))))
+```
+
+### Explanation
+1. **Color Mapping**: The `color-map` dictionary converts each color to its corresponding digit.
+2. **Extracting Values**: The first two colors are converted to their respective digits

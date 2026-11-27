@@ -1,0 +1,263 @@
+<think>
+Okay, I need to solve this knapsack problem. Let's see. The problem is to find the maximum value Lhakpa can carry without exceeding the knapsack's maximum weight. Each item can be taken only once.
+
+Hmm, I remember that the knapsack problem is a classic dynamic programming problem. There are different variations, like 0/1 knapsack where each item is either taken or left. Since the problem says she can take only one of each item, this is the 0/1 knapsack problem.
+
+So, the approach is to use dynamic programming. The idea is to build a table where each entry dp[i][w] represents the maximum value achievable with the first i items and a maximum weight of w.
+
+Wait, but in C#, using a 2D array might be a bit memory-intensive, especially if the maximum weight is large. But given the constraints, maybe it's manageable.
+
+Let me think about the steps:
+
+1. Initialize a DP table. The dimensions would be (number of items + 1) x (maxWeight + 1). Because for each item, we consider including it or not.
+
+2. The base case is when there are no items or the weight is zero, the value is zero.
+
+3. For each item, for each possible weight from 1 to maxWeight, we decide whether to include the item or not.
+
+   - If the item's weight is more than the current weight, we can't include it. So the value is the same as without this item.
+   - If the item's weight is less than or equal to the current weight, we have two choices: include it or not. We take the maximum of both options.
+
+So, the recurrence relation is:
+
+dp[i][w] = max(dp[i-1][w], dp[i-1][w - weight_i] + value_i)
+
+But wait, in C#, how do I handle this? Let's think about the data structures.
+
+The items are given as an array of tuples, each with weight and value. So, I can loop through each item, and for each possible weight up to maximumWeight.
+
+Wait, but the maximum weight can be up to, say, 10^5 or something. But in the starter code, the function is given maximumWeight as an int, which is 32 bits, so it can handle up to 2 billion. Hmm, but for a DP approach, that's not feasible because the time and space would be too large.
+
+Wait, but in the problem statement, the sample input has a maximum weight of 10. So perhaps the constraints are small enough for a standard DP approach.
+
+Alternatively, maybe the maximum weight is up to 10^3 or 10^4, which is manageable.
+
+So, assuming that the maximum weight is manageable, let's proceed.
+
+Let me outline the steps in code:
+
+- Get the number of items, n = items.Length.
+
+- Create a 2D array dp with (n+1) rows and (maxWeight + 1) columns.
+
+- Initialize dp[0][w] = 0 for all w, since with 0 items, value is 0.
+
+- For each i from 1 to n:
+   For each w from 0 to maxWeight:
+      if items[i-1].weight > w:
+          dp[i][w] = dp[i-1][w]
+      else:
+          dp[i][w] = max(dp[i-1][w], dp[i-1][w - items[i-1].weight] + items[i-1].value)
+
+Wait, but in C#, the array indices start at 0, so for the i-th item, it's items[i-1].
+
+But wait, in the starter code, the function is given a (int weight, int value)[] items. So, for each item in the array, we process it.
+
+But wait, the problem is that the standard 0/1 knapsack approach uses a 2D array, but for larger weights, this can be memory-intensive. So, perhaps using a 1D array is more efficient.
+
+Yes, because in each step, we only need the previous row. So, we can optimize space by using a 1D array and updating it in reverse.
+
+Let me think about that.
+
+We can use a 1D array dp where dp[w] represents the maximum value for weight w.
+
+We initialize dp as all zeros.
+
+Then, for each item, we loop through the weights from maxWeight down to the item's weight. For each weight w, we check if including the item gives a better value.
+
+So, the steps are:
+
+Initialize dp as a 1D array of size maxWeight + 1, filled with 0.
+
+For each item in items:
+   for w from maxWeight down to item.weight:
+       dp[w] = max(dp[w], dp[w - item.weight] + item.value)
+
+This way, we avoid overwriting the values that we still need for the current item.
+
+Yes, this is more efficient in terms of space.
+
+So, in code:
+
+public static class Knapsack
+{
+    public static int MaximumValue(int maximumWeight, (int weight, int value)[] items)
+    {
+        int[] dp = new int[maximumWeight + 1];
+        
+        foreach (var item in items)
+        {
+            for (int w = maximumWeight; w >= item.weight; w--)
+            {
+                if (w - item.weight >= 0)
+                {
+                    dp[w] = Math.Max(dp[w], dp[w - item.weight] + item.value);
+                }
+            }
+        }
+        
+        return dp[maximumWeight];
+    }
+}
+
+Wait, but what if the maximumWeight is zero? Or if all items have weight larger than maximumWeight? Then, the function returns 0, which is correct.
+
+Testing the sample input:
+
+Sample input:
+
+Items: [
+  { "weight": 5, "value": 10 },
+  { "weight": 4, "value": 40 },
+  { "weight": 6, "value": 30 },
+  { "weight": 4, "value": 50 }
+]
+
+Maximum weight: 10.
+
+Let's see:
+
+Initialize dp as [0,0,0,0,0,0,0,0,0,0,0].
+
+Processing each item:
+
+First item: weight 5, value 10.
+
+Loop w from 10 down to 5.
+
+For w=5: dp[5] = max(0, dp[0] +10) = 10.
+
+w=6: dp[6] = max(0, dp[1] +10) = 10.
+
+Wait, no. Wait, for each w, we do:
+
+dp[w] = max(dp[w], dp[w - item.weight] + item.value).
+
+So for w=5: dp[5] becomes 10.
+
+w=6: dp[6] becomes 10.
+
+w=7: dp[7] becomes 10.
+
+w=8: dp[8] becomes 10.
+
+w=9: dp[9] becomes 10.
+
+w=10: dp[10] becomes 10.
+
+So after first item, dp[5] to dp[10] are 10.
+
+Second item: weight 4, value 40.
+
+Loop w from 10 down to 4.
+
+For w=10:
+
+Check if 10-4=6 >=0. dp[6] is 10. So 10 +40=50. Current dp[10] is 10. So set to 50.
+
+w=9: 9-4=5. dp[5] is 10. 10+40=50. Current dp[9] is 10. So set to 50.
+
+w=8: 8-4=4. dp[4] is 0. So 0+40=40. Current dp[8] is 10. So set to 40.
+
+w=7: 7-4=3. dp[3] is 0. So 40. Current dp[7] is 10. So set to 40.
+
+w=6: 6-4=2. dp[2] is 0. So 40. Current dp[6] is 10. So set to 40.
+
+w=5: 5-4=1. dp[1] is 0. So 40. Current dp[5] is 10. So set to 40.
+
+w=4: dp[4] is 0. 0+40=40. So set to 40.
+
+So after second item, dp[4] is 40, dp[5] is 40, dp[6] is 40, dp[7] is 40, dp[8] is 40, dp[9] is 50, dp[10] is 50.
+
+Third item: weight 6, value 30.
+
+Loop w from 10 down to 6.
+
+w=10: 10-6=4. dp[4] is 40. 40+30=70. Current dp[10] is 50. So set to 70.
+
+w=9: 9-6=3. dp[3] is 0. 30. Current dp[9] is 50. So no change.
+
+w=8: 8-6=2. dp[2] is 0. 30. Current dp[8] is 40. No change.
+
+w=7: 7-6=1. dp[1] is 0. 30. Current dp[7] is 40. No change.
+
+w=6: 6-6=0. dp[0] is 0. 30. Current dp[6] is 40. No change.
+
+So after third item, dp[10] is 70.
+
+Fourth item: weight 4, value 50.
+
+Loop w from 10 down to 4.
+
+w=10: 10-4=6. dp[6] is 40. 40+50=90. Current dp[10] is 70. So set to 90.
+
+w=9: 9-4=5. dp[5] is 40. 40+50=90. Current dp[9] is 50. So set to 90.
+
+w=8: 8-4=4. dp[4] is 40. 40+50=90. Current dp[8] is 40. So set to 90.
+
+w=7: 7-4=3. dp[3] is 0. 50. Current dp[7] is 40. So set to 50.
+
+w=6: 6-4=2. dp[2] is 0. 50. Current dp[6] is 40. So set to 50.
+
+w=5: 5-4=1. dp[1] is 0. 50. Current dp[5] is 40. So set to 50.
+
+w=4: 4-4=0. dp[0] is 0. 50. Current dp[4] is 40. So set to 50.
+
+So after processing all items, dp[10] is 90, which matches the sample.
+
+So the code should work.
+
+Wait, but in the code, the items are processed in the order they are given. So the order doesn't matter because the DP approach considers all possibilities.
+
+So the code should handle all cases correctly.
+
+Another test case: what if the maximum weight is zero? Then, the function returns zero.
+
+What if all items have weight larger than maximumWeight? Then, the function returns zero.
+
+What if one item's weight is exactly the maximum weight? Then, it's included if it's the best option.
+
+Yes, the code should handle all these cases.
+
+So the code seems correct.
+
+</think>
+To solve this problem, we need to determine the maximum value Lhakpa can carry in her knapsack without exceeding its weight limit. This is a classic 0/1 knapsack problem, where each item can either be included or excluded from the knapsack.
+
+### Approach
+The approach to solve this problem efficiently is to use dynamic programming. The idea is to build a table where each entry represents the maximum value achievable with a given weight limit. We use a 1D array to optimize space complexity, as we only need the previous state to compute the current state.
+
+1. **Initialization**: Create a 1D array `dp` where `dp[w]` represents the maximum value achievable with a weight limit `w`. Initialize this array with zeros.
+2. **Iterate through each item**: For each item, update the `dp` array from the maximum weight down to the item's weight. This ensures that each item is only considered once.
+3. **Update the dp array**: For each weight `w` from the maximum weight down to the item's weight, update `dp[w]` to be the maximum of its current value or the value obtained by including the current item.
+
+### Solution Code
+```csharp
+public static class Knapsack
+{
+    public static int MaximumValue(int maximumWeight, (int weight, int value)[] items)
+    {
+        int[] dp = new int[maximumWeight + 1];
+        
+        foreach (var item in items)
+        {
+            for (int w = maximumWeight; w >= item.weight; w--)
+            {
+                if (w - item.weight >= 0)
+                {
+                    dp[w] = Math.Max(dp[w], dp[w - item.weight] + item.value);
+                }
+            }
+        }
+        
+        return dp[maximumWeight];
+    }
+}
+```
+
+### Explanation
+- **Initialization**: The `dp` array is initialized to store the maximum value for each possible weight from 0 to `maximumWeight`.
+- **Processing each item**: For each item, we iterate from the maximum weight down to the item's weight. This ensures that each item is only considered once per weight limit.
+- **Updating the dp array**: For each weight `w`, we check if including the current item (which has weight `item.weight` and value `item.value`) provides a higher value than excluding it. If it does, we update `dp[w]` to this higher value.
+
+This approach efficiently computes the maximum value using dynamic programming with a time complexity of O(n * W), where `n` is the number of items and `W` is the maximum weight capacity of the knapsack. The space complexity is O(W), which is optimized by using a 1D array.

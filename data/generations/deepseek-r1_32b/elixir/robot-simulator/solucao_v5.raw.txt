@@ -1,0 +1,855 @@
+<think>
+Okay, I need to solve this problem where I have to write a robot simulator in Elixir. The robot can move on a grid, and I have to handle its direction and position based on a series of instructions. Let's break this down.
+
+First, the robot can face north, east, south, or west. The initial position is given, and then a string of instructions tells it what to do. Each instruction is either 'R' for right, 'L' for left, or 'A' for advance.
+
+So, the first thing I need to do is model the robot's state. The state includes its current position (x, y) and its current direction. I'll represent the robot as a struct or a tuple containing these two pieces of information.
+
+Looking at the starter code, the create function takes a direction and position. So, I'll need to handle cases where these are nil or invalid. Wait, the function signature says that create takes direction and position, both optional with default nil. So, if either is nil, I should return an error. Also, the direction must be one of the four valid options, and the position must be a tuple of two integers.
+
+So, in the create function, I'll check if direction is nil or not one of the allowed values. Similarly, check if position is nil or not a tuple of two integers. If any of these are invalid, return {:error, ...}.
+
+Next, the simulate function. It takes the robot and a string of instructions. For each character in the string, I need to update the robot's state accordingly.
+
+Let's think about how each instruction affects the robot:
+
+- 'R' (turn right): Changes the direction. For example, if facing north, turning right makes it east. East becomes south, south becomes west, west becomes north.
+- 'L' (turn left): Opposite of right. North becomes west, west becomes south, south becomes east, east becomes north.
+- 'A' (advance): Moves the robot one step in the current direction. So, depending on the direction, x or y increases or decreases.
+
+Wait, the grid's coordinates increase to the north and east. So, north increases y, east increases x, south decreases y, west decreases x.
+
+So, for each 'A', the position changes as follows:
+- North: y += 1
+- East: x += 1
+- South: y -= 1
+- West: x -= 1
+
+So, I'll need a way to map each direction to the delta x and delta y for an advance.
+
+Let me think about the data structures. Maybe represent the robot as a struct with direction and position. Or perhaps a tuple like {direction, position}.
+
+In Elixir, structs are more readable, but for this problem, maybe a tuple is sufficient. But since the functions need to extract direction and position, perhaps a struct is better.
+
+Wait, the starter code defines robot() as any(), so it's flexible. So, perhaps I'll create a struct inside the module, like %Robot{direction: ..., position: ...}.
+
+So, in the create function, I'll validate the inputs and return the struct if valid, else an error.
+
+Now, for the simulate function, I'll process each instruction in order. For each step, I'll update the robot's state.
+
+So, for each character in the instructions string:
+
+- If it's 'R', change direction to the right.
+- If it's 'L', change direction to the left.
+- If it's 'A', update the position based on the current direction.
+
+So, I need helper functions or a way to map the current direction to the next direction when turning right or left.
+
+Let me think about the order of directions for turning. Let's list them in order so that turning right cycles through them.
+
+The order for right turns is: north → east → south → west → north, etc.
+
+So, for a right turn, the next direction is the next in this list. For a left turn, it's the previous.
+
+So, perhaps I can represent the directions in a list in the order that right turns cycle through. Then, for a right turn, the index increases by 1 mod 4. For a left turn, the index decreases by 1 mod 4.
+
+So, the list would be [:north, :east, :south, :west]. So, index 0 is north, 1 east, etc.
+
+Wait, let's see:
+
+If current direction is north (index 0), right turn would be east (index 1). Left turn would be west (index 3, since 0-1 mod 4 is 3).
+
+Yes, that makes sense.
+
+So, for a given direction, find its index in this list. Then, for a right turn, add 1 mod 4. For a left turn, subtract 1 mod 4.
+
+So, I can create a helper function to get the next direction when turning right or left.
+
+Alternatively, I can have a map that for each direction, gives the right and left directions.
+
+Like:
+
+right_turn = %{
+  north: :east,
+  east: :south,
+  south: :west,
+  west: :north
+}
+
+left_turn = %{
+  north: :west,
+  west: :south,
+  south: :east,
+  east: :north
+}
+
+Wait, let's test this:
+
+If facing north, left turn is west. Then, another left turn would be south. Then east, then north again.
+
+Yes, that's correct.
+
+So, perhaps using these maps is easier than dealing with indexes.
+
+So, in the simulate function, for each instruction:
+
+- If 'R', get the next direction from right_turn map.
+- If 'L', get the next direction from left_turn map.
+- If 'A', update the position.
+
+So, for the position, I'll need to calculate the new x and y based on the current direction.
+
+So, another map for the deltas:
+
+deltas = %{
+  north: {0, 1},
+  east: {1, 0},
+  south: {0, -1},
+  west: {-1, 0}
+}
+
+So, for 'A', get the delta x and delta y from this map, and add to the current position.
+
+So, putting it all together:
+
+In the simulate function, for each instruction in the string, process it step by step.
+
+Now, the functions:
+
+- create/2: validates direction and position, returns robot struct or error.
+- simulate/2: processes each instruction, returns new robot or error if invalid instruction.
+- direction/1: returns the direction of the robot.
+- position/1: returns the position.
+
+Wait, but the simulate function can also receive invalid instructions. So, for any character that's not 'R', 'L', or 'A', it should return an error.
+
+So, in simulate, for each char in instructions, check if it's valid. If any invalid, return {:error, ...}.
+
+So, the steps for simulate:
+
+1. Check if the robot is valid. Wait, how? Because the robot is created via create, which returns a struct or error. So, in simulate, the robot is assumed to be valid, but perhaps we should check if it's a struct with the correct keys.
+
+But according to the starter code, simulate is called with a robot, which is created via create. So, perhaps in simulate, we can assume that the robot is a valid struct. But perhaps, to be safe, we can check if the robot has the direction and position keys.
+
+But for now, perhaps proceed under the assumption that the robot is valid.
+
+So, for each instruction in the string:
+
+Loop through each character:
+
+- If the character is 'R', update direction using right_turn map.
+- If 'L', update direction using left_turn map.
+- If 'A', update position using deltas.
+- Else, return error.
+
+So, in code:
+
+def simulate(robot, instructions) do
+  # process each instruction
+  Enum.reduce(instructions, robot, fn char, acc ->
+    case char do
+      'R' ->
+        # turn right
+        current_dir = direction(acc)
+        new_dir = right_turn[current_dir]
+        %Robot{acc | direction: new_dir}
+      'L' ->
+        # turn left
+        current_dir = direction(acc)
+        new_dir = left_turn[current_dir]
+        %Robot{acc | direction: new_dir}
+      'A' ->
+        # advance
+        current_dir = direction(acc)
+        {dx, dy} = deltas[current_dir]
+        {x, y} = position(acc)
+        new_x = x + dx
+        new_y = y + dy
+        %Robot{acc | position: {new_x, new_y}}
+      _ ->
+        # invalid instruction
+        return {:error, "Invalid instruction"}
+    end
+  end)
+end
+
+Wait, but in Elixir, the reduce function can't return an error in the middle. So, perhaps we need to process each instruction, and if any is invalid, return an error.
+
+So, perhaps we can process each instruction, and if any is invalid, return an error.
+
+So, perhaps in simulate, we can first check all instructions are valid.
+
+Wait, but that's not efficient for large instruction strings. Alternatively, process each instruction, and if any is invalid, return an error.
+
+So, perhaps:
+
+def simulate(robot, instructions) do
+  Enum.each_char(instructions, fn char ->
+    case char do
+      'R' -> :ok
+      'L' -> :ok
+      'A' -> :ok
+      _ -> 
+        # invalid instruction
+        return {:error, "Invalid instruction"}
+    end
+  end)
+
+  # Now process each instruction
+  Enum.reduce(instructions, robot, fn char, acc ->
+    case char do
+      'R' ->
+        current_dir = direction(acc)
+        new_dir = right_turn[current_dir]
+        %Robot{acc | direction: new_dir}
+      'L' ->
+        current_dir = direction(acc)
+        new_dir = left_turn[current_dir]
+        %Robot{acc | direction: new_dir}
+      'A' ->
+        current_dir = direction(acc)
+        {dx, dy} = deltas[current_dir]
+        {x, y} = position(acc)
+        new_x = x + dx
+        new_y = y + dy
+        %Robot{acc | position: {new_x, new_y}}
+    end
+  end)
+end
+
+Wait, but in Elixir, functions can't return inside a loop like that. So, perhaps the initial approach is to check each character as we process it.
+
+Alternatively, perhaps process each instruction, and if any is invalid, return an error.
+
+So, perhaps in the reduce function, for each character, if it's invalid, return an error.
+
+But in Elixir, the reduce function can't return early. So, perhaps the approach is to first check all instructions are valid before processing.
+
+So, first, check each character in instructions is either 'R', 'L', or 'A'. If any is not, return error.
+
+Then, process each instruction.
+
+So, in code:
+
+def simulate(robot, instructions) do
+  # Check all instructions are valid
+  valid = Enum.all?(instructions, fn c -> c in ['R', 'L', 'A'] end)
+  if not valid do
+    {:error, "Invalid instruction"}
+  else
+    # Process each instruction
+    Enum.reduce(instructions, robot, fn char, acc ->
+      case char do
+        'R' ->
+          current_dir = direction(acc)
+          new_dir = right_turn[current_dir]
+          %Robot{acc | direction: new_dir}
+        'L' ->
+          current_dir = direction(acc)
+          new_dir = left_turn[current_dir]
+          %Robot{acc | direction: new_dir}
+        'A' ->
+          current_dir = direction(acc)
+          {dx, dy} = deltas[current_dir]
+          {x, y} = position(acc)
+          new_x = x + dx
+          new_y = y + dy
+          %Robot{acc | position: {new_x, new_y}}
+      end
+    end)
+  end
+end
+
+But wait, in the starter code, the simulate function returns robot() or {:error, ...}. So, in the case of invalid instructions, it returns an error.
+
+So, that's handled.
+
+Now, the create function:
+
+def create(direction \\ nil, position \\ nil) do
+  # Check direction is valid
+  valid_directions = [:north, :east, :south, :west]
+  if direction not in valid_directions or direction == nil do
+    {:error, "Invalid direction"}
+  end
+
+  # Check position is a tuple of two integers
+  if position == nil or not is_tuple(position) or tuple_size(position) != 2 do
+    {:error, "Invalid position"}
+  else
+    x = elem(position, 0)
+    y = elem(position, 1)
+    if not is_integer(x) or not is_integer(y) do
+      {:error, "Invalid position"}
+    else
+      # Create the robot struct
+      %Robot{direction: direction, position: position}
+    end
+  end
+end
+
+Wait, but in Elixir, the function will return the last expression. So, perhaps I need to structure it with if-else properly.
+
+Wait, perhaps:
+
+def create(direction \\ nil, position \\ nil) do
+  if direction not in [:north, :east, :south, :west] or direction == nil do
+    {:error, "Invalid direction"}
+  else
+    if position == nil or not is_tuple(position) or tuple_size(position) != 2 do
+      {:error, "Invalid position"}
+    else
+      x = elem(position, 0)
+      y = elem(position, 1)
+      if is_integer(x) and is_integer(y) do
+        %Robot{direction: direction, position: position}
+      else
+        {:error, "Invalid position"}
+      end
+    end
+  end
+end
+
+Yes, that makes sense.
+
+Now, the direction and position functions are straightforward:
+
+def direction(robot) do
+  robot.direction
+end
+
+def position(robot) do
+  robot.position
+end
+
+Wait, but in Elixir, structs are accessed with dot notation. So, if the robot is a struct with keys :direction and :position, then yes.
+
+So, putting it all together.
+
+Wait, but in the starter code, the robot is defined as any(). So, perhaps the robot is a struct with these keys.
+
+So, the module will have a Robot struct defined inside.
+
+Wait, but in the starter code, the module is RobotSimulator, and the functions are inside it. So, perhaps define a Robot struct within the module.
+
+So, in the code:
+
+defmodule RobotSimulator do
+  @type robot() :: %Robot{direction: direction(), position: position()}
+  # ... rest of the code
+
+  defstruct direction: nil, position: nil
+
+  # ... functions
+end
+
+Wait, but in the starter code, the create function is supposed to return robot() or error. So, perhaps the struct is defined as Robot with direction and position.
+
+So, in the code, I'll define the struct.
+
+Putting it all together.
+
+Wait, but in the starter code, the create function has default parameters of nil. So, if someone calls create without arguments, direction and position are nil, which is invalid.
+
+So, the create function will return an error in that case.
+
+So, the code outline is:
+
+- Define the Robot struct with direction and position.
+- In create, validate direction and position, return struct or error.
+- In simulate, process each instruction, updating the robot's state.
+- In direction and position functions, return the respective fields.
+
+Now, let's think about the test case given.
+
+Example:
+
+Robot starts at {7,3} facing north.
+
+Instructions: "RAALAL"
+
+Breaking it down:
+
+R: turn right → east.
+
+A: advance → x increases by 1 → (8,3).
+
+A: advance again → x becomes 9, y remains 3.
+
+L: turn left → from east, left is north.
+
+A: advance → y increases by 1 → (9,4).
+
+L: turn left → from north, left is west.
+
+So, final position is {9,4}, facing west.
+
+So, the code should handle this correctly.
+
+Testing the code:
+
+Create robot: direction :north, position {7,3}.
+
+Simulate "RAALAL".
+
+Let's see:
+
+Initial state: {7,3}, north.
+
+R → east.
+
+A → x becomes 8.
+
+A → x becomes 9.
+
+L → north.
+
+A → y becomes 4.
+
+L → west.
+
+So, final position is {9,4}, direction west.
+
+Which matches the example.
+
+So, the code should handle this.
+
+Now, what about invalid instructions? Like 'B' in the string.
+
+In simulate, it should return an error.
+
+What about invalid initial direction or position?
+
+Create should return error.
+
+Now, edge cases:
+
+- Empty instruction string: robot remains as is.
+
+- All 'R's: direction cycles.
+
+- All 'A's: position changes accordingly.
+
+Now, implementing the code.
+
+Wait, in the simulate function, the initial code I thought of uses Enum.reduce, but in the case of invalid instructions, it returns an error. But in the code I wrote earlier, I first check all instructions are valid, then process. That's better because it avoids processing any invalid instructions.
+
+So, the simulate function first checks if all characters are valid. If not, returns error. Else, processes each instruction.
+
+So, in code:
+
+def simulate(robot, instructions) do
+  # Check all instructions are valid
+  valid = Enum.all?(instructions, fn c -> c in ['R', 'L', 'A'] end)
+  if not valid do
+    {:error, "Invalid instruction"}
+  else
+    # Process each instruction
+    Enum.reduce(instructions, robot, fn char, acc ->
+      case char do
+        'R' ->
+          current_dir = direction(acc)
+          new_dir = right_turn[current_dir]
+          %Robot{acc | direction: new_dir}
+        'L' ->
+          current_dir = direction(acc)
+          new_dir = left_turn[current_dir]
+          %Robot{acc | direction: new_dir}
+        'A' ->
+          current_dir = direction(acc)
+          {dx, dy} = deltas[current_dir]
+          {x, y} = position(acc)
+          new_x = x + dx
+          new_y = y + dy
+          %Robot{acc | position: {new_x, new_y}}
+      end
+    end)
+  end
+end
+
+But wait, in Elixir, the reduce function returns the accumulated value. So, in this case, it's the robot after processing all instructions.
+
+But what if during processing, an error occurs? Like, perhaps the robot is invalid. But in our case, the robot is created via create, which ensures it's valid. So, simulate can assume the robot is valid.
+
+So, the code should work.
+
+Now, the helper maps:
+
+right_turn = %{
+  north: :east,
+  east: :south,
+  south: :west,
+  west: :north
+}
+
+left_turn = %{
+  north: :west,
+  east: :north,
+  south: :east,
+  west: :south
+}
+
+Wait, wait. Let me recheck the left_turn mapping.
+
+When facing north, a left turn is west.
+
+When facing west, a left turn is south.
+
+When facing south, a left turn is east.
+
+When facing east, a left turn is north.
+
+Yes, that's correct.
+
+So, the left_turn map is:
+
+%{
+  north: :west,
+  west: :south,
+  south: :east,
+  east: :north
+}
+
+Yes.
+
+And the deltas map is:
+
+%{
+  north: {0, 1},
+  east: {1, 0},
+  south: {0, -1},
+  west: {-1, 0}
+}
+
+Yes.
+
+So, in the code, I'll define these as private functions or just inline them.
+
+Wait, in Elixir, functions can't have variables defined outside, unless they are module attributes or function parameters.
+
+So, perhaps define them as private functions or just inline.
+
+Alternatively, define them as private functions inside the module.
+
+So, perhaps:
+
+defp right_turn do
+  %{
+    north: :east,
+    east: :south,
+    south: :west,
+    west: :north
+  }
+end
+
+defp left_turn do
+  %{
+    north: :west,
+    west: :south,
+    south: :east,
+    east: :north
+  }
+end
+
+defp deltas do
+  %{
+    north: {0, 1},
+    east: {1, 0},
+    south: {0, -1},
+    west: {-1, 0}
+  }
+end
+
+But then, in the simulate function, I have to call these functions each time, which is a bit inefficient, but manageable.
+
+Alternatively, define them as module attributes.
+
+But perhaps, for clarity, it's better to define them as private functions.
+
+So, in the code:
+
+defmodule RobotSimulator do
+  @type robot() :: %Robot{direction: direction(), position: position()}
+  @type direction() :: :north | :east | :south | :west
+  @type position() :: {integer(), integer()}
+
+  defstruct direction: nil, position: nil
+
+  @doc """
+  Create a Robot Simulator given an initial direction and position.
+
+  Valid directions are: `:north`, `:east`, `:south`, `:west`
+  """
+  @spec create(direction, position) :: robot() | {:error, String.t()}
+  def create(direction \\ nil, position \\ nil) do
+    if direction not in [:north, :east, :south, :west] or direction == nil do
+      {:error, "Invalid direction"}
+    else
+      if position == nil or not is_tuple(position) or tuple_size(position) != 2 do
+        {:error, "Invalid position"}
+      else
+        x = elem(position, 0)
+        y = elem(position, 1)
+        if is_integer(x) and is_integer(y) do
+          %Robot{direction: direction, position: position}
+        else
+          {:error, "Invalid position"}
+        end
+      end
+    end
+  end
+
+  @doc """
+  Simulate the robot's movement given a string of instructions.
+
+  Valid instructions are: "R" (turn right), "L", (turn left), and "A" (advance)
+  """
+  @spec simulate(robot, String.t()) :: robot() | {:error, String.t()}
+  def simulate(robot, instructions) do
+    # Check all instructions are valid
+    valid = Enum.all?(instructions, fn c -> c in ['R', 'L', 'A'] end)
+    if not valid do
+      {:error, "Invalid instruction"}
+    else
+      # Process each instruction
+      Enum.reduce(instructions, robot, fn char, acc ->
+        case char do
+          'R' ->
+            current_dir = direction(acc)
+            new_dir = right_turn()[current_dir]
+            %Robot{acc | direction: new_dir}
+          'L' ->
+            current_dir = direction(acc)
+            new_dir = left_turn()[current_dir]
+            %Robot{acc | direction: new_dir}
+          'A' ->
+            current_dir = direction(acc)
+            {dx, dy} = deltas()[current_dir]
+            {x, y} = position(acc)
+            new_x = x + dx
+            new_y = y + dy
+            %Robot{acc | position: {new_x, new_y}}
+        end
+      end)
+    end
+  end
+
+  defp right_turn do
+    %{
+      north: :east,
+      east: :south,
+      south: :west,
+      west: :north
+    }
+  end
+
+  defp left_turn do
+    %{
+      north: :west,
+      west: :south,
+      south: :east,
+      east: :north
+    }
+  end
+
+  defp deltas do
+    %{
+      north: {0, 1},
+      east: {1, 0},
+      south: {0, -1},
+      west: {-1, 0}
+    }
+  end
+
+  @doc """
+  Return the robot's direction.
+
+  Valid directions are: `:north`, `:east`, `:south`, `:west`
+  """
+  @spec direction(robot) :: direction()
+  def direction(robot) do
+    robot.direction
+  end
+
+  @doc """
+  Return the robot's position.
+  """
+  @spec position(robot) :: position()
+  def position(robot) do
+    robot.position
+  end
+end
+
+Wait, but in the simulate function, when processing each instruction, the reduce function is called with the robot as the initial value. So, for each character, it's processed, and the robot is updated.
+
+Yes.
+
+Testing this code with the example:
+
+robot = create(:north, {7,3})
+IO.inspect robot
+# Should be %Robot{direction: :north, position: {7,3}}
+
+sim_result = simulate(robot, "RAALAL")
+IO.inspect sim_result
+# Should be %Robot{direction: :west, position: {9,4}}
+
+Yes.
+
+Another test case: invalid instruction.
+
+sim_result = simulate(robot, "RAB")
+# Should return {:error, "Invalid instruction"}
+
+Yes.
+
+What about an empty instruction string?
+
+sim_result = simulate(robot, "")
+# Should return the same robot.
+
+Yes.
+
+What about a robot facing south and advancing:
+
+robot = create(:south, {0,0})
+simulate(robot, "A")
+# Should be {0, -1}
+
+Yes.
+
+So, the code should handle all these cases.
+
+I think this should solve the problem.
+
+</think>
+To solve this problem, we need to create a robot simulator that can process a series of movement instructions on an infinite grid. The robot can face four directions (north, east, south, west) and can turn right, turn left, or advance forward based on the given instructions.
+
+### Approach
+1. **Model the Robot State**: The robot's state includes its current position (x, y) and its current direction. We represent this state using a struct with two fields: `direction` and `position`.
+2. **Create the Robot**: The `create` function initializes the robot with a given direction and position. It validates the inputs to ensure the direction is one of the allowed values and the position is a valid tuple of integers.
+3. **Simulate Movements**: The `simulate` function processes each instruction in the given string. It updates the robot's state based on whether the instruction is to turn right, turn left, or advance. The function first checks if all instructions are valid before processing them.
+4. **Helper Functions**: We use helper functions to map directions to their respective right and left turns, as well as to determine the movement deltas for advancing in each direction.
+
+### Solution Code
+```elixir
+defmodule RobotSimulator do
+  @type robot() :: %Robot{direction: direction(), position: position()}
+  @type direction() :: :north | :east | :south | :west
+  @type position() :: {integer(), integer()}
+
+  defstruct direction: nil, position: nil
+
+  @doc """
+  Create a Robot Simulator given an initial direction and position.
+
+  Valid directions are: `:north`, `:east`, `:south`, `:west`
+  """
+  @spec create(direction, position) :: robot() | {:error, String.t()}
+  def create(direction \\ nil, position \\ nil) do
+    if direction not in [:north, :east, :south, :west] or direction == nil do
+      {:error, "Invalid direction"}
+    else
+      if position == nil or not is_tuple(position) or tuple_size(position) != 2 do
+        {:error, "Invalid position"}
+      else
+        x = elem(position, 0)
+        y = elem(position, 1)
+        if is_integer(x) and is_integer(y) do
+          %Robot{direction: direction, position: position}
+        else
+          {:error, "Invalid position"}
+        end
+      end
+    end
+  end
+
+  @doc """
+  Simulate the robot's movement given a string of instructions.
+
+  Valid instructions are: "R" (turn right), "L", (turn left), and "A" (advance)
+  """
+  @spec simulate(robot, String.t()) :: robot() | {:error, String.t()}
+  def simulate(robot, instructions) do
+    # Check all instructions are valid
+    valid = Enum.all?(instructions, fn c -> c in ['R', 'L', 'A'] end)
+    if not valid do
+      {:error, "Invalid instruction"}
+    else
+      # Process each instruction
+      Enum.reduce(instructions, robot, fn char, acc ->
+        case char do
+          'R' ->
+            current_dir = direction(acc)
+            new_dir = right_turn()[current_dir]
+            %Robot{acc | direction: new_dir}
+          'L' ->
+            current_dir = direction(acc)
+            new_dir = left_turn()[current_dir]
+            %Robot{acc | direction: new_dir}
+          'A' ->
+            current_dir = direction(acc)
+            {dx, dy} = deltas()[current_dir]
+            {x, y} = position(acc)
+            new_x = x + dx
+            new_y = y + dy
+            %Robot{acc | position: {new_x, new_y}}
+        end
+      end)
+    end
+  end
+
+  defp right_turn do
+    %{
+      north: :east,
+      east: :south,
+      south: :west,
+      west: :north
+    }
+  end
+
+  defp left_turn do
+    %{
+      north: :west,
+      west: :south,
+      south: :east,
+      east: :north
+    }
+  end
+
+  defp deltas do
+    %{
+      north: {0, 1},
+      east: {1, 0},
+      south: {0, -1},
+      west: {-1, 0}
+    }
+  end
+
+  @doc """
+  Return the robot's direction.
+
+  Valid directions are: `:north`, `:east`, `:south`, `:west`
+  """
+  @spec direction(robot) :: direction()
+  def direction(robot) do
+    robot.direction
+  end
+
+  @doc """
+  Return the robot's position.
+  """
+  @spec position(robot) :: position()
+  def position(robot) do
+    robot.position
+  end
+end
+```
+
+### Explanation
+1. **Robot Struct**: The robot is represented as a struct with `direction` and `position` fields.
+2. **Create Function**: Validates the initial direction and position, returning an error if either is invalid.
+3. **Simulate Function**: Processes each instruction, updating the robot's state. It first checks for invalid instructions and returns an error if any are found.
+4. **Helper Functions**: `right_turn`, `left_turn`, and `deltas` provide mappings for direction changes and movement deltas, respectively.
+
+This approach ensures that the robot's movements are accurately simulated based on the given instructions, handling all edge cases and invalid inputs appropriately.

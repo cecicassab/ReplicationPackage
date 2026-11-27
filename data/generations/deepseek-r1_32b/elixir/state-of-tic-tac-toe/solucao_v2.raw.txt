@@ -1,0 +1,893 @@
+<think>
+Okay, I need to solve this problem where I have to determine the state of a tic-tac-toe game based on a given board. The function should return whether the game is ongoing, a draw, a win, or if the board is invalid. Hmm, let's think about how to approach this.
+
+First, I should parse the input board. The board is given as a string, but I'm not exactly sure how it's formatted. Looking at the examples, it seems like the board is represented with lines and separators. For example, the first example shows a 3x3 grid with X and O in certain positions. So I need to parse this string into a 3x3 grid structure that I can work with.
+
+Wait, how is the board structured? Let me look at the examples. Each row is separated by lines, and within each row, the cells are separated by |. So for example, the first example's board is:
+
+   |   |
+ X |   |
+___|___|___
+   |   |
+   | X | O
+___|___|___
+   |   |
+ O | X |
+   |   |
+
+So each row is three cells, and the lines are separators. So I can split the board into lines, ignoring the separators, and then process each line into the cells.
+
+So the plan is: split the input string into lines, filter out the separator lines (like ___|___|___), then for each remaining line, split by | and trim whitespace to get the cells. That will give me a 3x3 grid.
+
+Once I have the grid, I need to check several things:
+
+1. Validate the board. The board is invalid if:
+   a. The counts of X and O are incorrect. Since X starts, the number of Xs should be equal to Os or one more than Os. So if X count is O count +1, or equal, it's okay. Otherwise, invalid.
+   b. The game was played after it ended. For example, if someone has already won, but more moves were made.
+
+2. Determine the game state:
+   a. Check if X has a winning condition. If yes, then check if O also has a winning condition, which would be invalid.
+   b. Check if O has a winning condition. Since X starts, O can't have more Xs than Os, but if O has a winning condition, it's only possible if X has the same count, which is possible only if O has a winning condition but X has one more move. Wait, no, because O can't have a winning condition if X has more moves. Wait, no, because X starts, so if X has a winning condition, O can't have more moves than X. Hmm, perhaps I need to check for both players' winning conditions and see if they are both winning, which is impossible.
+
+Wait, let's think about the rules. The game ends when a player wins or the grid is full. So if both players have winning conditions, that's impossible because the game would have ended when the first player won. So that's an invalid board.
+
+So first, I need to check for the counts of X and O.
+
+Let me outline the steps:
+
+1. Parse the board into a 3x3 grid.
+2. Count the number of Xs and Os.
+   - If X_count is not equal to O_count and not O_count +1, invalid.
+3. Check for winning conditions for X and O.
+   - If both X and O have winning lines, invalid.
+   - If X has a winning line:
+     - Then, since X starts, X must have exactly one more than O. So X_count must be O_count +1.
+     - Also, after X wins, no more moves should be made. So the total moves should be 3 (for X's winning) plus O's moves. Wait, no, the game ends as soon as someone wins. So if X has a winning line, the game should have ended, so the number of moves should be such that X has exactly one more than O, and the total cells filled is 3 + 2 (since X makes the last move). Or wait, the winning condition can be achieved in 3, 4, 5, etc., moves, but the game ends immediately upon the winning move.
+
+Wait, no. The game ends when a player gets three in a row. So if X has a winning line, the game ends, and no more moves are made. So the number of Xs must be O_count +1, and the total cells filled is 2n +1, where n is the number of O moves.
+
+Wait, for example, if X wins on the third move: X has 3, O has 2. Or wait, no. Because X starts, the sequence is X, O, X, O, X. So if X wins on the fifth move, then X has 3, O has 2. Or wait, no: X makes the first, third, fifth moves. So if X wins on the third move, then X has 3, O has 2? No, wait, no. Let's see:
+
+Move 1: X
+Move 2: O
+Move 3: X (wins)
+So X has 2, O has 1. Because X made the third move, which is the winning move. So in this case, X has 2, O has 1.
+
+Wait, no. Wait, the first move is X, so after three moves, X has two moves, O has one. So if X wins on the third move, then X has two, O has one. So X_count is O_count +1.
+
+Similarly, if X wins on the fifth move, X has three, O has two. So X_count is O_count +1.
+
+So in any case, if X has a winning line, then X_count must be O_count +1.
+
+Similarly, if O has a winning line, then O_count must be equal to X_count, because O can only win on their turn, which is after X's move. So O's winning move is the sixth move, for example.
+
+So, in the code, after checking for X and O's winning conditions:
+
+- If both have winning lines: invalid.
+- If X has a winning line:
+   - Check if X_count is O_count +1. If not, invalid.
+   - Also, check that the game hasn't continued after the win. So if X has a winning line, the game should have ended, so no more moves should have been made. So the total cells filled should be X_count + O_count = 3 (for X's win on third move) or 5 (for fifth move), etc. But wait, the game ends as soon as someone wins, so any moves after that are invalid.
+
+Wait, that's a key point. So if someone has already won, but the board has more moves, that's invalid.
+
+So, for example, in the 'invalid' example where the board is:
+
+X | X | X
+O | O | O
+
+That's invalid because X has a winning line, but then O made another move, which is impossible because the game would have ended when X won.
+
+So, the steps are:
+
+1. Parse the board into a 3x3 grid.
+2. Count X and O.
+   - If X_count not in [O_count, O_count +1], invalid.
+3. Check if X has a winning line.
+   - If yes:
+      a. Check if X_count is O_count +1. If not, invalid.
+      b. Check if any moves were made after the win. So the total cells filled should be X_count + O_count = 3 + (O_count). Wait, no. Because X wins on their turn, which is when X_count is O_count +1. So after that, no more moves can be made. So if X has a winning line, then O_count must be X_count -1, and the total cells filled is X_count + O_count = 2*X_count -1. But the board can't have any more moves beyond that.
+
+Wait, perhaps the way to check is: if X has a winning line, then the game should have ended, so the number of moves is X_count + O_count, which must be equal to X_count + (X_count -1) = 2X_count -1. But wait, that's not necessarily the case. For example, if X wins on the third move (X_count=2, O_count=1), then the total moves are 3. So 2+1=3. So in that case, the board can't have any more moves beyond that.
+
+So, if X has a winning line, then the total moves (X_count + O_count) must be equal to 2X_count -1. Because O_count = X_count -1.
+
+Wait, X_count + O_count = X_count + (X_count -1) = 2X_count -1.
+
+So, for example, X_count=3, O_count=2: total moves 5. So if X has a winning line, the total moves must be 2X_count -1.
+
+Wait, no. Because 3+2=5, which is 2*3 -1=5. So yes.
+
+So, if X has a winning line, then the total moves must be 2X_count -1. So, if the board has more moves than that, it's invalid.
+
+Similarly, if O has a winning line, then O_count must be equal to X_count, and the total moves must be 2O_count.
+
+So, in code:
+
+- Check if X_win and O_win are both true: invalid.
+- If X_win is true:
+   - Check if X_count != O_count +1: invalid.
+   - Check if X_count + O_count != 2*X_count -1: invalid.
+- If O_win is true:
+   - Check if O_count != X_count: invalid.
+   - Check if X_count + O_count != 2*O_count: invalid.
+
+Wait, but O can't have a winning line unless the game is over. So, if O has a winning line, then the game ended, and no more moves can be made. So the total moves must be 2*O_count, since O_count = X_count.
+
+So, for example, O wins on their third move: X_count=3, O_count=3. So total moves 6.
+
+So, in code:
+
+After checking that X_win and O_win are not both true:
+
+If X_win is true:
+
+   if X_count != O_count +1 → invalid.
+
+   if (X_count + O_count) != (X_count * 2 -1) → invalid.
+
+Because X_count + O_count = X_count + (X_count -1) = 2X_count -1.
+
+Similarly, if O_win is true:
+
+   if O_count != X_count → invalid.
+
+   if (X_count + O_count) != (2 * O_count) → invalid.
+
+Because X_count = O_count, so total is 2O_count.
+
+So, that's one part.
+
+Now, the next step is to determine the game state.
+
+If the board is valid, then:
+
+- If X has a winning line: game state is :win.
+
+- Else if O has a winning line: game state is :win.
+
+Wait, no. Because the problem says the function should return :win, :draw, or :ongoing.
+
+Wait, the problem says:
+
+The function should return one of the three states: win, ongoing, draw.
+
+So, if either X or O has a winning line, the game is in a win state.
+
+But wait, the problem says that the function should return :win if the game ended in a win. So, if either player has a winning line, and the board is valid, then the game is in a win state.
+
+Wait, but in the case where the game is a draw, it's when all cells are filled and no one has a winning line.
+
+So, the steps after validation:
+
+If the board is valid:
+
+   Check if X has a winning line or O has a winning line.
+
+   If either, then the game is :win.
+
+   Else, check if the board is full. If yes, then :draw.
+
+   Else, :ongoing.
+
+So, putting it all together.
+
+Now, how to implement this in Elixir.
+
+First, parse the board.
+
+The input is a string. Let's split it into lines.
+
+In Elixir, we can split the string into lines using String.split(board, "\n"), but we need to handle any leading or trailing whitespace.
+
+Wait, looking at the examples, each row is represented by a line that has three cells separated by |. The separator lines are like ___|___|___, which we can ignore.
+
+So, the plan is:
+
+- Split the board into lines.
+
+- For each line, check if it's a separator line (like starts with ___). If not, process it as a row.
+
+- Each row is split into cells by |, and each cell is trimmed of whitespace.
+
+So, for example, the first row in the first example is "   |   |   ", which splits into ["", "", ""], but after trimming, each cell is empty.
+
+Wait, no. Let's see: "   |   |   " → split into ["   ", "   ", "   "], then trimming each gives ["", "", ""].
+
+Wait, but in the first example, the first row is empty, the second row has X in the first cell, etc.
+
+So, the code for parsing:
+
+lines = String.split(board, "\n")
+rows = []
+for line in lines do
+  line = String.trim(line)
+  if String.starts_with?(line, "___") do
+    # separator line, skip
+  else
+    # split into cells
+    cells = String.split(line, "|")
+    # trim each cell
+    cells = Enum.map(cells, &String.trim/1)
+    # add to rows
+    rows = [cells | rows]
+  end
+end
+# Now, rows should have 3 elements, each a list of 3 cells.
+
+Wait, but the order may be reversed. Because in the first example, the first line is the top row, but when we process lines, the first line is the top, then the separator, then the middle, etc. So the rows list after processing would be [top_row, middle_row, bottom_row], but in the code above, we are adding to the front of the list. So rows would be [bottom, middle, top], which is incorrect.
+
+Wait, no. Let's see: the first line is the top row, then the separator, then the middle row, then separator, then bottom row.
+
+So, when processing each line:
+
+- top row is added as the first element of rows.
+
+- then, the separator is skipped.
+
+- then, middle row is added to the front of rows, making rows = [middle, top].
+
+- then, separator is skipped.
+
+- then, bottom row is added to the front, making rows = [bottom, middle, top].
+
+Which is incorrect. So the order is reversed.
+
+So, perhaps we should collect the rows in the correct order.
+
+Alternative approach: collect the rows in a list, appending each non-separator line.
+
+So:
+
+rows = []
+for line in lines do
+  line = String.trim(line)
+  if String.starts_with?(line, "___") do
+    # skip
+  else
+    cells = String.split(line, "|")
+    cells = Enum.map(cells, &String.trim/1)
+    rows = rows ++ [cells]
+  end
+end
+
+Wait, but in the example, the first line is the top row, then the separator, then the middle, then separator, then bottom. So the rows list would be [top, middle, bottom], which is correct.
+
+Yes, that's better.
+
+So, after this, rows should be a list of three elements, each a list of three strings, representing the cells.
+
+Each cell can be "X", "O", or empty string.
+
+Now, count the Xs and Os.
+
+x_count = Enum.count(rows, fn row -> Enum.count(row, fn cell -> cell == "X" end) end) |> Enum.sum()
+o_count = Enum.count(rows, fn row -> Enum.count(row, fn cell -> cell == "O" end) end) |> Enum.sum()
+
+Wait, no. Because for each row, we can count the Xs and Os.
+
+x_count = Enum.sum(Enum.map(rows, fn row -> Enum.count(row, fn cell -> cell == "X" end) end))
+o_count = Enum.sum(Enum.map(rows, fn row -> Enum.count(row, fn cell -> cell == "O" end) end))
+
+Yes.
+
+Now, check the counts.
+
+if x_count not in [o_count, o_count + 1] do
+  return {:error, "Invalid board: incorrect counts"}
+end
+
+Wait, but what if x_count is less than o_count? Because X starts, o_count can't be more than x_count.
+
+So, if o_count > x_count, invalid.
+
+So, the condition is:
+
+if x_count != o_count and x_count != o_count + 1 do
+  return {:error, "Invalid board: incorrect counts"}
+end
+
+Yes.
+
+Next, check for winning conditions.
+
+We need a function to check if a player has a winning line.
+
+defp winning?(player, rows) do
+  # Check rows
+  Enum.any?(rows, fn row -> Enum.all?(row, fn cell -> cell == player end) end) or
+  # Check columns
+  Enum.any?(0..2, fn col ->
+    Enum.all?(0..2, fn row -> rows[row][col] == player end)
+  end) or
+  # Check diagonals
+  (Enum.all?(0..2, fn i -> rows[i][i] == player end)) or
+  (Enum.all?(0..2, fn i -> rows[i][2 - i] == player end))
+end
+
+Wait, but in Elixir, the rows are lists, so rows[0] is the first row, rows[1] the second, etc.
+
+So, for the columns, for each column index (0,1,2), check if all three rows have the same player in that column.
+
+For the diagonals, check the main diagonal (0,0), (1,1), (2,2) and the anti-diagonal (0,2), (1,1), (2,0).
+
+So, the function would return true if any of these conditions are met.
+
+So, in code:
+
+defp winning?(player, rows) do
+  # Check rows
+  row_win = Enum.any?(rows, fn row -> Enum.all?(row, fn cell -> cell == player end) end)
+  if row_win, do: return true
+
+  # Check columns
+  col_win = Enum.any?(0..2, fn col ->
+    Enum.all?(0..2, fn row -> rows[row][col] == player end)
+  end)
+  if col_win, do: return true
+
+  # Check diagonals
+  diag1 = Enum.all?(0..2, fn i -> rows[i][i] == player end)
+  diag2 = Enum.all?(0..2, fn i -> rows[i][2 - i] == player end)
+  diag1 || diag2
+end
+
+Wait, but in Elixir, functions can't return in the middle like that. So perhaps better to structure it as:
+
+row_win = Enum.any?(rows, fn row -> Enum.all?(row, fn cell -> cell == player end) end)
+if row_win, do: true
+
+Else, check columns, etc.
+
+Alternatively, structure it as:
+
+row_win = Enum.any?(rows, fn row -> Enum.all?(row, fn cell -> cell == player end) end)
+col_win = Enum.any?(0..2, fn col ->
+  Enum.all?(0..2, fn row -> rows[row][col] == player end)
+end)
+diag1 = Enum.all?(0..2, fn i -> rows[i][i] == player end)
+diag2 = Enum.all?(0..2, fn i -> rows[i][2 - i] == player end)
+row_win || col_win || diag1 || diag2
+
+Yes, that's better.
+
+So, in code:
+
+defp winning?(player, rows) do
+  row_win = Enum.any?(rows, fn row -> Enum.all?(row, fn cell -> cell == player end) end)
+  col_win = Enum.any?(0..2, fn col ->
+    Enum.all?(0..2, fn row -> rows[row][col] == player end)
+  end)
+  diag1 = Enum.all?(0..2, fn i -> rows[i][i] == player end)
+  diag2 = Enum.all?(0..2, fn i -> rows[i][2 - i] == player end)
+  row_win || col_win || diag1 || diag2
+end
+
+Now, check if X or O has a winning line.
+
+x_win = winning?("X", rows)
+o_win = winning?("O", rows)
+
+If both are true, invalid.
+
+if x_win and o_win do
+  return {:error, "Invalid board: both players have winning lines"}
+end
+
+Now, check the conditions based on who has a winning line.
+
+If x_win is true:
+
+   if x_count != o_count + 1 → invalid.
+
+   Also, check that the total moves are 2x_count -1.
+
+   Because, after X wins, no more moves can be made.
+
+   So, total_moves = x_count + o_count
+
+   if total_moves != 2 * x_count - 1 → invalid.
+
+Similarly, if o_win is true:
+
+   if o_count != x_count → invalid.
+
+   total_moves = x_count + o_count
+
+   if total_moves != 2 * o_count → invalid.
+
+So, in code:
+
+if x_win do
+  if x_count != o_count + 1 do
+    return {:error, "Invalid board: X has a winning line but counts are wrong"}
+  end
+  total_moves = x_count + o_count
+  if total_moves != 2 * x_count - 1 do
+    return {:error, "Invalid board: game continued after X's win"}
+  end
+end
+
+if o_win do
+  if o_count != x_count do
+    return {:error, "Invalid board: O has a winning line but counts are wrong"}
+  end
+  total_moves = x_count + o_count
+  if total_moves != 2 * o_count do
+    return {:error, "Invalid board: game continued after O's win"}
+  end
+end
+
+Now, after all these validations, determine the game state.
+
+If x_win or o_win → :win.
+
+Else, check if the board is full. If yes → :draw.
+
+Else → :ongoing.
+
+So, how to check if the board is full.
+
+full = Enum.all?(rows, fn row -> Enum.all?(row, fn cell -> cell != "" end) end)
+
+If full → :draw.
+
+Else → :ongoing.
+
+Putting it all together.
+
+Now, let's think about possible errors.
+
+What about a board where a cell has more than one character, or invalid characters?
+
+Like a cell with "XX" or "A".
+
+In the problem statement, the board is given as a string, but the function should throw an error if the board is invalid. So, any cell that is not "X", "O", or empty is invalid.
+
+So, during parsing, after splitting into cells, we should check each cell.
+
+So, in the parsing step:
+
+cells = String.split(line, "|")
+cells = Enum.map(cells, &String.trim/1)
+invalid_cell = Enum.any?(cells, fn cell -> cell not in ["", "X", "O"] end)
+if invalid_cell do
+  return {:error, "Invalid cell"}
+end
+
+Wait, but in the code, the function is supposed to return {:error, String.t()}.
+
+So, during parsing, after splitting into cells, check each cell.
+
+So, in the parsing loop:
+
+for line in lines do
+  line = String.trim(line)
+  if String.starts_with?(line, "___") do
+    # skip
+  else
+    cells = String.split(line, "|")
+    cells = Enum.map(cells, &String.trim/1)
+    # Check each cell
+    invalid = Enum.any?(cells, fn cell -> cell not in ["", "X", "O"] end)
+    if invalid do
+      return {:error, "Invalid cell"}
+    end
+    # Check that there are exactly 3 cells
+    if length(cells) != 3 do
+      return {:error, "Invalid row"}
+    end
+    rows = rows ++ [cells]
+  end
+end
+
+Wait, but in the example, each row is split into three cells. So, if a line doesn't split into exactly three cells, it's invalid.
+
+So, during parsing, for each non-separator line, split into cells, and check that there are exactly three.
+
+So, in code:
+
+cells = String.split(line, "|")
+if length(cells) != 3 do
+  return {:error, "Invalid row"}
+end
+
+cells = Enum.map(cells, &String.trim/1)
+invalid = Enum.any?(cells, fn cell -> cell not in ["", "X", "O"] end)
+if invalid do
+  return {:error, "Invalid cell"}
+end
+
+So, that's another validation step.
+
+So, putting all these together.
+
+Now, let's outline the code step by step.
+
+Function game_state(board) do:
+
+1. Split the board into lines.
+
+2. Parse each line, ignoring separators.
+
+3. For each non-separator line:
+
+   a. Split into cells.
+
+   b. Check that there are exactly 3 cells.
+
+   c. Trim each cell.
+
+   d. Check that each cell is either "", "X", or "O".
+
+   e. Add to rows.
+
+4. After parsing, check that there are exactly 3 rows.
+
+   a. If not, invalid.
+
+5. Count X and O.
+
+6. Check counts: X must be O or O+1.
+
+7. Check for X and O winning lines.
+
+8. If both have winning lines: invalid.
+
+9. If X has a winning line:
+
+   a. Check X_count is O_count +1.
+
+   b. Check total moves is 2X_count -1.
+
+10. If O has a winning line:
+
+    a. Check O_count == X_count.
+
+    b. Check total moves is 2O_count.
+
+11. If any of these checks fail, return error.
+
+12. Else, determine the game state:
+
+    a. If X or O has a winning line: :win.
+
+    b. Else, if board is full: :draw.
+
+    c. Else: :ongoing.
+
+So, now, let's write the code.
+
+But wait, what about the case where the board is full but no one has a winning line? That's a draw.
+
+So, in code:
+
+defmodule StateOfTicTacToe do
+  @doc """
+  Determine the state a game of tic-tac-toe where X starts.
+  """
+  @spec game_state(board :: String.t()) :: {:ok, :win | :ongoing | :draw} | {:error, String.t()}
+  def game_state(board) do
+    # Parse the board
+    lines = String.split(board, "\n")
+    rows = []
+    for line <- lines do
+      line = String.trim(line)
+      if String.starts_with?(line, "___") do
+        # Skip separator lines
+        nil
+      else
+        cells = String.split(line, "|")
+        if length(cells) != 3 do
+          return {:error, "Invalid row"}
+        end
+        cells = Enum.map(cells, &String.trim/1)
+        invalid = Enum.any?(cells, fn cell -> cell not in ["", "X", "O"] end)
+        if invalid do
+          return {:error, "Invalid cell"}
+        end
+        rows = rows ++ [cells]
+      end
+    end
+
+    if length(rows) != 3 do
+      return {:error, "Invalid number of rows"}
+    end
+
+    # Count X and O
+    x_count = Enum.sum(Enum.map(rows, fn row -> Enum.count(row, fn cell -> cell == "X" end) end))
+    o_count = Enum.sum(Enum.map(rows, fn row -> Enum.count(row, fn cell -> cell == "O" end) end))
+
+    # Check counts
+    if x_count != o_count and x_count != o_count + 1 do
+      return {:error, "Invalid counts"}
+    end
+
+    # Check winning conditions
+    x_win = winning?("X", rows)
+    o_win = winning?("O", rows)
+
+    if x_win and o_win do
+      return {:error, "Both players have winning lines"}
+    end
+
+    if x_win do
+      if x_count != o_count + 1 do
+        return {:error, "X has a winning line but counts are wrong"}
+      end
+      total_moves = x_count + o_count
+      if total_moves != 2 * x_count - 1 do
+        return {:error, "Game continued after X's win"}
+      end
+    end
+
+    if o_win do
+      if o_count != x_count do
+        return {:error, "O has a winning line but counts are wrong"}
+      end
+      total_moves = x_count + o_count
+      if total_moves != 2 * o_count do
+        return {:error, "Game continued after O's win"}
+      end
+    end
+
+    # Determine game state
+    if x_win or o_win do
+      {:ok, :win}
+    else
+      full = Enum.all?(rows, fn row -> Enum.all?(row, fn cell -> cell != "" end) end)
+      if full do
+        {:ok, :draw}
+      else
+        {:ok, :ongoing}
+      end
+    end
+  end
+
+  defp winning?(player, rows) do
+    # Check rows
+    row_win = Enum.any?(rows, fn row -> Enum.all?(row, fn cell -> cell == player end) end)
+    if row_win, do: return true
+
+    # Check columns
+    col_win = Enum.any?(0..2, fn col ->
+      Enum.all?(0..2, fn row -> rows[row][col] == player end)
+    end)
+    if col_win, do: return true
+
+    # Check diagonals
+    diag1 = Enum.all?(0..2, fn i -> rows[i][i] == player end)
+    diag2 = Enum.all?(0..2, fn i -> rows[i][2 - i] == player end)
+    diag1 || diag2
+  end
+end
+
+Wait, but in the code above, after parsing, we have rows as a list of three elements, each a list of three cells.
+
+But in the code, when checking columns, rows[row][col] is accessed. But in Elixir, rows is a list, so rows[0] is the first row, rows[1] the second, etc. So that's correct.
+
+Testing this code with the examples.
+
+Let's test the 'invalid' example where O starts:
+
+The board is:
+
+   |   |
+ O | O | X
+___|___|___
+   |   |
+   |   |
+___|___|___
+   |   |
+   |   |
+   |   |
+
+Parsing this:
+
+The first non-separator line is "   |   |   " → cells ["", "", ""]
+Second line: " O | O | X" → cells ["O", "O", "X"]
+Third line: "   |   |   " → cells ["", "", ""]
+Fourth line: "   |   |   " → cells ["", "", ""]
+Wait, no. Let me re-examine the example.
+
+Wait, the example given is:
+
+Wrong turn order:
+
+   |   |
+ O | O | X
+___|___|___
+   |   |
+   |   |
+___|___|___
+   |   |
+   |   |
+   |   |
+
+So, the first row is empty, second row has O, O, X, third row is empty, fourth row is empty.
+
+Wait, no. Let me see:
+
+The first line is "   |   |   " → row 0: ["", "", ""]
+Then separator.
+Second line: " O | O | X" → row 1: ["O", "O", "X"]
+Then separator.
+Third line: "   |   |   " → row 2: ["", "", ""]
+Then separator.
+Fourth line: "   |   |   " → but that's beyond the three rows. So in the code, rows would be [row0, row1, row2], each with three cells.
+
+So, x_count is 1 (from row1, third cell), o_count is 2 (row1, first and second cells).
+
+So x_count is 1, o_count is 2 → x_count is not o_count +1, so the counts are invalid. So the function should return an error.
+
+Which is correct.
+
+Another test case: the 'win' example.
+
+The board is:
+
+   |   |
+ X | X | X
+___|___|___
+   |   |
+   | O | O
+___|___|___
+   |   |
+   |   |
+   |   |
+
+Parsing:
+
+Row0: ["", "", ""]
+Row1: ["X", "X", "X"]
+Row2: ["", "O", "O"]
+
+x_count: 3 (from row1)
+o_count: 2 (from row2)
+
+So x_count is 3, o_count is 2 → x_count is o_count +1 → valid.
+
+Check for X's win: yes.
+
+Check if x_count is o_count +1 → yes.
+
+Check total moves: 3 + 2 =5 → 2*3 -1 =5 → yes.
+
+So, no error.
+
+Then, since X has a winning line, the game state is :win.
+
+Another test case: the 'invalid' example where both have winning lines.
+
+But that's not possible, but let's see.
+
+Wait, perhaps a board where X has a row and O has a column.
+
+But in reality, that's impossible because the game would have ended when the first player won.
+
+But the code should catch that.
+
+Another test case: the 'draw' example.
+
+The board is filled, no winning lines.
+
+So, the function should return :draw.
+
+Another test case: the 'ongoing' example.
+
+The board is not full, no winning lines.
+
+So, function returns :ongoing.
+
+So, the code should handle all these cases.
+
+Now, what about a board where X has a winning line, but O has more moves.
+
+Like:
+
+X | X | X
+O | O | 
+   |   |
+   |   |
+
+In this case, x_count is 3, o_count is 2 → x_count is o_count +1.
+
+But the total moves is 5 → 2*3 -1 =5 → correct.
+
+So, no error.
+
+But if the board is:
+
+X | X | X
+O | O | O
+   |   |
+   |   |
+
+Then, x_win is true, o_win is true → code returns error.
+
+Which is correct.
+
+Another test case: O has a winning line but counts are wrong.
+
+Like:
+
+O | O | O
+X | X | 
+   |   |
+   |   |
+
+x_count is 2, o_count is 3 → o_count > x_count → invalid.
+
+So, code returns error.
+
+Another test case: O has a winning line, counts are correct, but total moves is wrong.
+
+Like:
+
+O | O | O
+X | X | X
+   |   |
+   |   |
+
+x_count is 3, o_count is 3 → counts are correct.
+
+But O has a winning line.
+
+Total moves is 6 → 2*3=6 → correct.
+
+So, no error.
+
+But in this case, both have winning lines → code returns error.
+
+Which is correct.
+
+So, the code seems to handle all these cases.
+
+Potential issues:
+
+- Parsing the rows correctly.
+
+- Handling the cell checks.
+
+- Correctly calculating the counts.
+
+- Correctly checking the winning conditions.
+
+- Correctly handling the total moves after a win.
+
+I think the code covers all these aspects.
+
+</think>
+To solve this problem, we need to determine the state of a tic-tac-toe game given a board configuration. The possible states are a win for either player, a draw, or an ongoing game. Additionally, we need to validate the board configuration to ensure it adheres to the rules of tic-tac-toe.
+
+### Approach
+1. **Parse the Board**: Convert the input string into a structured format (rows and columns) to facilitate easier validation and state determination.
+2. **Validate Cells**: Ensure each cell contains only valid characters ("X", "O", or empty).
+3. **Count Pieces**: Count the number of "X" and "O" pieces to ensure they follow the rules (X can be equal to or one more than O).
+4. **Check Winning Conditions**: Determine if either player has a winning line (row, column, or diagonal).
+5. **Validate Game Continuation**: Ensure the game did not continue after a win, which would make the board invalid.
+6. **Determine Game State**: Based on the counts and winning conditions, determine if the game is a win, draw, or ongoing.
+
+### Solution Code
+```elixir
+defmodule StateOfTicTacToe do
+  @doc """
+  Determine the state of a tic-tac-toe game given a board configuration.
+  """
+  @spec game_state(board :: String.t()) :: {:ok, :win | :ongoing | :draw} | {:error, String.t()}
+  def game_state(board) do
+    lines = String.split(board, "\n")
+    rows = []
+
+    for line <- lines do
+      line = String.trim(line)
+      if String.starts_with?(line, "___") do
+        nil
+      else
+        cells = String.split(line, "|")
+        if length(cells) != 3 do
+          return {:error, "Invalid row"}
+        end
+        cells = Enum.map(cells, &String.trim/1)
+        invalid = Enum.any?(cells, fn cell -> cell not in ["", "X", "O"] end)
+        if invalid do
+          return {:error, "Invalid cell

@@ -1,0 +1,405 @@
+<think>
+Okay, I need to solve this problem where I have to check if a string has all its brackets, braces, and parentheses properly matched and nested. The other characters should be ignored. Hmm, so the function is called IsPaired and it's in the MatchingBrackets class. 
+
+Let me think about how to approach this. Oh right, this is a classic stack problem. The idea is to use a stack to keep track of the opening brackets. When I encounter a closing bracket, I check if it matches the top of the stack. If it does, I pop the stack; if not, it's unbalanced.
+
+So first, I'll need to process each character in the input string. For each character, I'll check if it's one of the opening brackets: '(', '{', '['. If it is, I push it onto the stack. If it's a closing bracket: ')', '}', ']', then I need to see if the stack is empty. If it is, that means there's nothing to match, so it's unbalanced. Otherwise, I pop the top element and check if it's the corresponding opening bracket.
+
+Wait, but what about other characters? Oh right, we ignore them. So I should only process the brackets, braces, and parentheses, and skip everything else.
+
+So the steps are:
+1. Initialize a stack.
+2. Iterate over each character in the input string.
+3. For each character:
+   a. If it's an opening bracket, push it onto the stack.
+   b. If it's a closing bracket, check if the stack is empty. If yes, return false.
+   c. Pop the top element and see if it matches the closing bracket. If not, return false.
+4. After processing all characters, check if the stack is empty. If not, some opening brackets were not closed, so return false.
+
+Wait, but how do I map the closing brackets to their corresponding opening ones? Maybe a dictionary can help. Like, for each closing bracket, the value is the opening one. So when I encounter a closing bracket, I look it up in the dictionary to find what the matching opening should be.
+
+So the dictionary would be something like:
+')' -> '(',
+'}' -> '{',
+']' -> '['.
+
+That makes sense. So when I see a closing bracket, I check the top of the stack against this value.
+
+Let me outline the code structure.
+
+In C#, I can use a Stack<char> for the stack. Then, for each character in the input string, I check if it's one of the opening or closing types.
+
+Wait, but how do I determine if a character is an opening or closing bracket? Maybe I can have two sets: one for opening and one for closing. Or perhaps, for each character, check if it's a closing bracket first. If it is, then proceed to check the stack. Otherwise, if it's an opening bracket, push it. Ignore others.
+
+So in code:
+
+foreach (char c in input)
+{
+    if (closingBrackets.ContainsKey(c))
+    {
+        // it's a closing bracket
+        if (stack.Count == 0)
+            return false;
+        char expected = closingBrackets[c];
+        char actual = stack.Pop();
+        if (actual != expected)
+            return false;
+    }
+    else if (openingBrackets.Contains(c))
+    {
+        // it's an opening bracket
+        stack.Push(c);
+    }
+    // else, ignore
+}
+
+Wait, but what defines the opening brackets? They are '(', '{', '['. So perhaps a set containing these.
+
+So in the code, I can have a HashSet<char> for opening brackets and a dictionary for closing to opening.
+
+So in the function:
+
+var opening = new HashSet<char> { '(', '{', '[' };
+var closing = new Dictionary<char, char>
+{
+    { ')', '(' },
+    { '}', '{' },
+    { ']', '[' }
+};
+
+Then, for each character:
+
+if (closing.ContainsKey(c))
+{
+    // handle closing
+}
+else if (opening.Contains(c))
+{
+    stack.Push(c);
+}
+else
+{
+    // ignore
+}
+
+Yes, that makes sense.
+
+Now, what about the stack? I'll need to initialize it before the loop.
+
+Stack<char> stack = new Stack<char>();
+
+After processing all characters, I need to check if the stack is empty. Because if there are any opening brackets left, they were not closed.
+
+So after the loop:
+
+return stack.Count == 0;
+
+Putting it all together.
+
+Wait, but what about the case where the input is empty? Then the stack is empty, so it returns true. Which is correct.
+
+What about a single opening bracket? Then the stack has one element, so returns false.
+
+Testing some examples:
+
+Example 1: "{what is (42)}?" 
+
+Processing:
+- '{' is opening, push.
+- 'w' ignored.
+- 'h' ignored.
+- ... all letters ignored until '(' is found, push.
+- Then '42' ignored.
+- Then '}' is closing. Pop the stack, which was '(', but the expected is '{' for '}'. Wait no, wait: the closing bracket is '}', which maps to '{'. So when we pop, we get '(', which is not equal to '{', so it returns false. Wait, but the example says it's balanced. Oh wait, no, in the example, the string is "{what is (42)}?" which should be balanced. So in this case, the stack would have '{' pushed, then '('. Then when the '}' is encountered, the stack's top is '(', which is not the expected '{', so it would return false. But that's incorrect because the example is supposed to be balanced.
+
+Wait, that's a problem. So my approach is wrong.
+
+Wait, no. Let me think again. The string is "{what is (42)}?".
+
+So the brackets are { and }, and inside is ( and ). So the stack should process as:
+
+- '{' is pushed.
+- Then, when '(' is encountered, it's pushed.
+- Then, when '}' is encountered, it's a closing bracket. So we look up the expected opening, which is '{'. But the top of the stack is '(', which is not equal to '{', so the function returns false. But according to the problem statement, this string is balanced. So my logic is wrong.
+
+Wait, that's a problem. So what's wrong here?
+
+Ah, I see. Because the stack is expecting the last opening bracket to be closed first. So in this case, the order is wrong. So the stack should have '(', and when '}' is encountered, which expects '{', but the top is '(', which is not matching. So the function would return false, but the correct answer is true.
+
+Wait, that's a problem. So my approach is incorrect.
+
+Wait, no. Wait, the string is "{what is (42)}?".
+
+So the structure is { ... ( ... ) ... }, which is correct. So the stack should process as:
+
+- Push '{' when '{' is found.
+- Then, when '(' is found, push '('.
+- Then, when '}' is found, which is a closing bracket. So the expected is '{'. But the top of the stack is '(', which is not equal to '{', so the function returns false. But the correct answer is true.
+
+So my approach is wrong. So why?
+
+Because the stack is expecting the last opening bracket to be closed first. So in this case, the '}' is trying to close the '{', but the stack's top is '(', which is not matching. So the function would incorrectly return false.
+
+Wait, that can't be right. So what's wrong with my logic.
+
+Wait, no. Because the '}' is a closing bracket for '{', but in the string, the '}' comes after the '('. So the stack should have '{' and '('. So when '}' is encountered, the top is '(', which is not matching, so the function returns false. But the correct answer is that the string is balanced.
+
+Wait, that's a problem. So my approach is incorrect.
+
+Hmm, so what's the issue here. Oh wait, no. Because the string is "{what is (42)}?". So the structure is { ... ( ... ) ... }, which is correct. So the stack should process as:
+
+- Push '{' when '{' is found.
+- Then, when '(' is found, push '('.
+- Then, when ')' is found, it's a closing bracket. So we check the top of the stack, which is '(', which matches. So we pop it.
+- Then, when '}' is found, it's a closing bracket. The top of the stack is '{', which matches. So we pop it.
+
+So in this case, the function should return true.
+
+Wait, but in the example I thought earlier, the function would process '}' before the ')', which is not the case. So perhaps I made a mistake in the example.
+
+Wait, the string is "{what is (42)}?". So the order is '{', then '(', then ')', then '}'. So the stack would have:
+
+- Push '{' → stack: [ '{' ]
+- Push '(' → stack: [ '{', '(' ]
+- Then, when ')' is encountered, it's a closing bracket. So we check the top, which is '(', which matches. So we pop, stack becomes [ '{' ].
+- Then, when '}' is encountered, it's a closing bracket. The top is '{', which matches. So we pop, stack is empty.
+
+So the function would correctly return true.
+
+Wait, so in my earlier analysis, I thought that the '}' comes before the ')', but that's not the case. So the function would process correctly.
+
+So perhaps my initial approach is correct.
+
+Wait, but in the example I thought earlier, the function would process the '}' before the ')', which is not the case. So perhaps I was wrong in that analysis.
+
+So the function should correctly handle the example.
+
+So perhaps my approach is correct.
+
+Another test case: "[text}". The string is "[text}". So the brackets are [ and }, which don't match. So the function should return false.
+
+Processing:
+
+- '[' is pushed.
+- Then, 't', 'e', 'x', 't' are ignored.
+- Then, '}' is encountered. It's a closing bracket. The expected is '{', but the top is '[', which doesn't match. So function returns false. Correct.
+
+Another test case: "(()". The stack would have '(', '(', and then no closing. So function returns false.
+
+Another test case: "())". The stack would have '(', then ')', which pops, then another ')', which would cause the stack to be empty, so function returns false.
+
+So the approach seems correct.
+
+So now, the code.
+
+In the function, I'll create a stack, a dictionary for closing to opening, and a set for opening brackets.
+
+Wait, but in C#, the stack is a generic type, so Stack<char> is correct.
+
+So code:
+
+public static class MatchingBrackets
+{
+    public static bool IsPaired(string input)
+    {
+        Stack<char> stack = new Stack<char>();
+        var closingBrackets = new Dictionary<char, char>
+        {
+            { ')', '(' },
+            { '}', '{' },
+            { ']', '[' }
+        };
+        var openingBrackets = new HashSet<char> { '(', '{', '[' };
+
+        foreach (char c in input)
+        {
+            if (closingBrackets.ContainsKey(c))
+            {
+                if (stack.Count == 0)
+                {
+                    return false;
+                }
+                char expected = closingBrackets[c];
+                char actual = stack.Pop();
+                if (actual != expected)
+                {
+                    return false;
+                }
+            }
+            else if (openingBrackets.Contains(c))
+            {
+                stack.Push(c);
+            }
+            // else, ignore
+        }
+
+        return stack.Count == 0;
+    }
+}
+
+Wait, but what about the case where the input is null? Well, the function is called with a string, which can be null. But in C#, foreach on a null string would throw a NullReferenceException. So perhaps we should handle that.
+
+Wait, but in the starter code, the function is declared as taking a string input. So if input is null, the function will throw an exception when trying to iterate over it. So perhaps we should handle that case.
+
+So in the function, first check if input is null. If it is, perhaps return false, since a null string can't have any brackets.
+
+So adding:
+
+if (input == null)
+{
+    return false;
+}
+
+Alternatively, perhaps the function should return true for null, but according to the problem statement, the input is a string containing brackets, etc. So perhaps null is considered as balanced? Or not.
+
+Wait, the problem says "any and all pairs are matched and nested correctly." So a null string has no brackets, so it's balanced. So perhaps the function should return true for null.
+
+Wait, but in the starter code, the function is called with a string. So perhaps the function should handle null as a valid input.
+
+So in code:
+
+if (input == null)
+{
+    return true; // because there are no brackets to check.
+}
+
+But wait, in C#, if input is null, the foreach loop will throw a NullReferenceException. So to prevent that, we need to handle null.
+
+So in the function:
+
+if (input == null)
+{
+    return true;
+}
+
+Alternatively, perhaps the function should return true for null, as there are no brackets to check.
+
+So adding that condition.
+
+So the code becomes:
+
+public static class MatchingBrackets
+{
+    public static bool IsPaired(string input)
+    {
+        if (input == null)
+        {
+            return true;
+        }
+
+        Stack<char> stack = new Stack<char>();
+        var closingBrackets = new Dictionary<char, char>
+        {
+            { ')', '(' },
+            { '}', '{' },
+            { ']', '[' }
+        };
+        var openingBrackets = new HashSet<char> { '(', '{', '[' };
+
+        foreach (char c in input)
+        {
+            if (closingBrackets.ContainsKey(c))
+            {
+                if (stack.Count == 0)
+                {
+                    return false;
+                }
+                char expected = closingBrackets[c];
+                char actual = stack.Pop();
+                if (actual != expected)
+                {
+                    return false;
+                }
+            }
+            else if (openingBrackets.Contains(c))
+            {
+                stack.Push(c);
+            }
+            // else, ignore
+        }
+
+        return stack.Count == 0;
+    }
+}
+
+Wait, but what about empty string? It returns true, which is correct.
+
+Another test case: "()" → returns true.
+
+Another test case: ")(" → returns false.
+
+Another test case: "([)]" → returns false.
+
+Yes, because the stack would process '(', then '['. Then when ')' is encountered, it expects '(', but the top is '[', so returns false.
+
+So the code seems correct.
+
+I think this should handle all cases.
+
+</think>
+To solve this problem, we need to verify if a given string containing brackets `[]`, braces `{}`, and parentheses `()` has all pairs matched and nested correctly. Any other characters in the string should be ignored.
+
+### Approach
+The problem can be efficiently solved using a stack data structure. The stack helps keep track of the opening brackets as we iterate through the string. When encountering a closing bracket, we check if it correctly matches the most recent opening bracket (the top of the stack). If it does, we pop the stack; if not, the string is unbalanced. 
+
+Here's a step-by-step breakdown of the approach:
+1. **Initialize a Stack**: Use a stack to keep track of opening brackets.
+2. **Dictionary for Closing Brackets**: Create a dictionary to map each closing bracket to its corresponding opening bracket.
+3. **Iterate Through the String**: For each character in the string:
+   - If it's an opening bracket, push it onto the stack.
+   - If it's a closing bracket, check if the stack is empty (indicating an unmatched closing bracket) or if the top of the stack doesn't match the expected opening bracket. If either condition is met, return false.
+4. **Check Stack at End**: After processing all characters, if the stack is empty, all opening brackets have been matched correctly; otherwise, return false.
+
+### Solution Code
+```csharp
+public static class MatchingBrackets
+{
+    public static bool IsPaired(string input)
+    {
+        if (input == null)
+        {
+            return true;
+        }
+
+        Stack<char> stack = new Stack<char>();
+        var closingBrackets = new Dictionary<char, char>
+        {
+            { ')', '(' },
+            { '}', '{' },
+            { ']', '[' }
+        };
+        var openingBrackets = new HashSet<char> { '(', '{', '[' };
+
+        foreach (char c in input)
+        {
+            if (closingBrackets.ContainsKey(c))
+            {
+                if (stack.Count == 0)
+                {
+                    return false;
+                }
+                char expected = closingBrackets[c];
+                char actual = stack.Pop();
+                if (actual != expected)
+                {
+                    return false;
+                }
+            }
+            else if (openingBrackets.Contains(c))
+            {
+                stack.Push(c);
+            }
+        }
+
+        return stack.Count == 0;
+    }
+}
+```
+
+### Explanation
+- **Stack Initialization**: The stack is used to track the opening brackets in the order they appear.
+- **Dictionary Mapping**: The dictionary `closingBrackets` maps each closing bracket to its corresponding opening bracket, facilitating quick lookup.
+- **Character Processing**: Each character is checked to see if it's an opening or closing bracket. Opening brackets are pushed onto the stack, while closing brackets trigger a check against the stack's top element.
+- **Final Check**: After processing all characters, an empty stack indicates all brackets were properly matched and nested, returning true. A non-empty stack indicates unmatched opening brackets, returning false.
+
+This approach ensures that we efficiently check for balanced brackets using a stack, providing an optimal solution to the problem.

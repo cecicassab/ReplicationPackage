@@ -1,0 +1,978 @@
+<think>
+Okay, I need to solve this problem where I have to implement the square code encoding method in Elixir. Let's see what the problem says.
+
+So, the steps are: first, normalize the input string by removing all spaces and punctuation, and converting everything to lowercase. Then, arrange the characters into a rectangle as square as possible. The rectangle's rows and columns have to satisfy certain conditions. Once arranged, the encoded message is read by columns, left to right, top to bottom. Finally, the output is split into chunks that form perfect rectangles, with padding if necessary.
+
+Let me break this down step by step.
+
+First, normalization. I need to process the input string to remove all non-alphanumeric characters and spaces, then convert to lowercase. So, for example, the input "If man was..." becomes "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots".
+
+How do I do that in Elixir? Well, I can use a regular expression to replace all non-letters with empty strings. So something like String.replace(str, ~r/[^a-zA-Z]/, "") and then downcase it.
+
+Next, determine the rectangle dimensions. The rectangle should be as square as possible. The conditions are: r*c >= length, c >= r, and c - r <=1. So, for a given length, find r and c such that these conditions are met.
+
+Let's think about how to compute r and c. The length is the number of characters after normalization. Let's call it len.
+
+We need to find the smallest possible c such that r*c >= len, c >= r, and c - r <=1.
+
+Wait, no. The problem says to find the smallest possible c such that r*c >= len, c >= r, and c - r <=1. Or is it the other way around? Let me read again.
+
+The problem says: find the smallest possible integer c such that r*c >= len, c >= r, and c - r <=1. Wait, no, the problem says: "find the smallest possible integer c such that: r*c >= len, c >= r, and c - r <=1."
+
+Wait, no, the problem says: "find the smallest possible integer c such that: r * c >= length of message, c >= r, and c - r <=1." So, for the rectangle, c is the number of columns, r is the number of rows. So, for a given len, find r and c where c is the smallest possible such that c >= r, c - r <=1, and r*c >= len.
+
+Wait, no. Wait, the problem says: "the size of the rectangle should be decided by the length of the message. If c is the number of columns and r is the number of rows, then for the rectangle r x c find the smallest possible integer c such that: r * c >= len, c >= r, and c - r <=1."
+
+Wait, no, the problem says: "find the smallest possible integer c such that: r * c >= len, c >= r, and c - r <=1." So, for a given len, find r and c where c is the smallest possible that satisfies these conditions.
+
+Wait, but how do we find r and c? Because for a given len, there could be multiple possibilities. For example, len=54: the rectangle is 7 rows and 8 columns. Because 7*8=56 >=54, and 8-7=1 <=1.
+
+So, how to compute r and c.
+
+Let me think: the rectangle should be as square as possible. So, the rows and columns should be as close as possible. So, for len, the square root is the starting point.
+
+Compute the square root of len, then find the smallest c >= r, c - r <=1, and r*c >= len.
+
+Wait, perhaps the approach is to find r as the floor of the square root of len, and then compute c as the ceiling of len / r. But that might not always satisfy c >= r and c - r <=1.
+
+Alternatively, perhaps the correct way is to compute r as the integer part of the square root, and then find c as the smallest integer >= r such that r*c >= len and c - r <=1.
+
+Wait, perhaps the correct approach is:
+
+Compute r as the floor of the square root of len. Then, compute c as the ceiling of len / r. But if c is less than r, then we need to adjust.
+
+Wait, no, because c must be >= r. So, perhaps the steps are:
+
+1. Compute the square root of len, take the floor as r.
+
+2. If r*r >= len, then c = r.
+
+3. Else, compute c as the ceiling of len / r. But if c is less than r, then we need to increase r.
+
+Wait, perhaps another approach is to find the minimal c such that c >= r, c - r <=1, and r*c >= len.
+
+Let me think of len as 54. The square root is ~7.35. So r is 7, c is 8. Because 7*8=56 >=54, and 8-7=1.
+
+Another example: len=4. Square root is 2. So r=2, c=2. 2*2=4.
+
+Another example: len=5. Square root is ~2.236. So r=2. Then c must be >=2, and c - r <=1. So c can be 3, because 2*3=6 >=5. So r=2, c=3.
+
+Wait, but what if len is 6? Square root is ~2.449. So r=2, c=3. 2*3=6 >=6. So that's correct.
+
+Another example: len=7. Square root is ~2.645. So r=2, c=4? Because 2*4=8 >=7. But wait, c - r is 2, which is more than 1. So that's not allowed. So perhaps I need to find r and c such that c is the smallest possible, but c >= r, c - r <=1, and r*c >= len.
+
+Wait, perhaps the correct way is to find r as the floor of the square root, and then compute c as the ceiling of len / r. But if c is less than r, then we have to adjust.
+
+Wait, maybe I should compute r as the integer part of the square root, and then compute c as the ceiling of len / r. But if c is less than r, then we have to set c to r. Or perhaps, if c is less than r, then we have to increase r.
+
+Wait, perhaps the correct approach is:
+
+Compute r as the floor of the square root of len.
+
+If r*r >= len, then c = r.
+
+Else, compute c as the ceiling of len / r. But if c is less than r, then we have to set c to r, and then compute r as the ceiling of len / c.
+
+Wait, perhaps not. Let me think of len=5.
+
+r = 2 (floor of sqrt(5) is 2). c = ceiling(5/2) = 3. 3 >=2, c - r =1, which is acceptable. So 2x3=6 >=5.
+
+Another example: len=6. r=2, c=3. 2*3=6 >=6.
+
+Another example: len=7. r=2, c=4. 2*4=8 >=7. But c - r is 2, which is more than 1. So that's not acceptable.
+
+Wait, so in that case, perhaps r should be 3. Because 3*3=9 >=7, and c=3, which is equal to r. So that's acceptable.
+
+So for len=7, r=3, c=3.
+
+Hmm, so perhaps the approach is:
+
+Compute r as the floor of the square root of len.
+
+If r*r >= len, then c = r.
+
+Else, compute c as the ceiling of len / r.
+
+But then, if c - r >1, then we need to adjust.
+
+Wait, perhaps another approach is to find the minimal c such that c >= r, c - r <=1, and r*c >= len.
+
+So, for len=7:
+
+We can try r=2, c=4: but c - r is 2, which is more than 1. So not acceptable.
+
+So, next possible is r=3, c=3: 3*3=9 >=7, and c - r=0 <=1. So that's acceptable.
+
+So, for len=7, r=3, c=3.
+
+So, how to compute r and c.
+
+Another approach: The rectangle must be as square as possible, which implies that r is the floor of the square root, and c is the ceiling of the square root. But if r*c is less than len, then perhaps we need to adjust.
+
+Wait, perhaps the correct way is:
+
+r is the integer part of the square root of len.
+
+c is the smallest integer >= r such that r*c >= len and c - r <=1.
+
+Wait, but that might not always be possible. So perhaps the steps are:
+
+1. Compute r as the floor of the square root of len.
+
+2. Compute c as the ceiling of len / r.
+
+3. If c < r, then set c = r.
+
+4. If c - r >1, then set r = c -1, and compute c as the ceiling of len / r.
+
+Wait, perhaps not. Let me think of len=7.
+
+r = 2, c = ceiling(7/2) =4. c - r=2>1. So not acceptable.
+
+So, in this case, we have to find a c such that c >= r, c - r <=1, and r*c >= len.
+
+So, for len=7, r=2, c=4 is not acceptable because c - r is 2. So we have to find a c that is 3. Because 2*3=6 <7, so that's not enough. So we have to increase r to 3, c=3: 3*3=9 >=7.
+
+So, perhaps the algorithm is:
+
+Compute r as the floor of the square root of len.
+
+Compute c as the ceiling of len / r.
+
+If c - r <=1, and r*c >= len, then that's acceptable.
+
+Else, set r = c, and compute c as the ceiling of len / r.
+
+Wait, perhaps not. Let me think of len=8.
+
+sqrt(8) is ~2.828, so r=2.
+
+c= ceiling(8/2)=4. c - r=2>1. So not acceptable.
+
+So, we have to find another r and c.
+
+We can try r=3, c=3. 3*3=9 >=8. c - r=0 <=1. So that's acceptable.
+
+So for len=8, r=3, c=3.
+
+Wait, but 3*3=9 is more than 8. So the rectangle is 3x3, but the message is 8 characters. So the last row will have one space.
+
+So, the process is:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of len / r.
+
+If c - r <=1 and r*c >= len, then proceed.
+
+Else, set r = c, and compute c as the ceiling of len / r.
+
+Wait, perhaps not. Let me think of len=10.
+
+sqrt(10) is ~3.16, so r=3.
+
+c= ceiling(10/3)=4. c - r=1 <=1. 3*4=12 >=10. So acceptable.
+
+So, r=3, c=4.
+
+Yes, that's correct.
+
+Another example: len=12.
+
+sqrt(12) is ~3.464, so r=3.
+
+c= ceiling(12/3)=4. c - r=1 <=1. 3*4=12 >=12. So acceptable.
+
+Another example: len=13.
+
+r=3, c= ceiling(13/3)=5. c - r=2>1. So not acceptable.
+
+So, we need to find another r and c.
+
+We can try r=4, c=4. 4*4=16 >=13. c - r=0 <=1. So that's acceptable.
+
+So, for len=13, r=4, c=4.
+
+So, the algorithm seems to be:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of len / r.
+
+If c - r <=1 and r*c >= len, then use r and c.
+
+Else, set r = c, and compute c as the ceiling of len / r.
+
+Wait, but in the case of len=7, when r=2, c=4, which is not acceptable. So, we set r=4, but then c= ceiling(7/4)=2. But c=2 is less than r=4, which violates c >= r.
+
+So, perhaps the correct approach is:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of len / r.
+
+If c < r, then set c = r.
+
+If c - r >1, then set r = c -1, and compute c as the ceiling of len / r.
+
+Wait, perhaps that's not the right approach.
+
+Alternatively, perhaps the correct approach is to compute r as the integer part of the square root, and then compute c as the smallest integer >= r such that c >= r, c - r <=1, and r*c >= len.
+
+So, for len=7:
+
+r=2.
+
+c must be >=2, c - r <=1, and 2*c >=7.
+
+So, possible c values are 3 (since 2*3=6 <7, no), 4 (2*4=8 >=7). But c - r is 2>1, so not acceptable.
+
+So, we have to find a c where c >= r, c - r <=1, and r*c >= len.
+
+Wait, but for r=2, c can be 3 (c - r=1), but 2*3=6 <7. So not enough.
+
+So, perhaps we need to increase r.
+
+So, try r=3.
+
+c must be >=3, c - r <=1. So c can be 3 or 4.
+
+3*3=9 >=7. So that's acceptable.
+
+So, r=3, c=3.
+
+So, the algorithm is:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of len / r.
+
+If c - r <=1 and r*c >= len, then use r and c.
+
+Else, set r = c, and compute c as the ceiling of len / r.
+
+Wait, but in the case of len=7:
+
+r=2, c=4.
+
+c - r=2>1. So, not acceptable.
+
+So, set r=4, c= ceiling(7/4)=2. But c=2 < r=4, which is not allowed.
+
+So, perhaps the correct approach is to find the minimal c >= r, c - r <=1, and r*c >= len.
+
+So, perhaps the steps are:
+
+1. Compute r as the floor of sqrt(len).
+
+2. Compute c as the ceiling of len / r.
+
+3. If c - r <=1 and r*c >= len, then use r and c.
+
+4. Else, increment r by 1, and compute c as the ceiling of len / r.
+
+5. Repeat until c - r <=1.
+
+Wait, but that might not always work.
+
+Alternatively, perhaps the correct approach is:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of len / r.
+
+If c - r <=1, then proceed.
+
+Else, set r = c -1, and compute c as the ceiling of len / r.
+
+Wait, let's test this for len=7.
+
+r=2, c=4.
+
+c - r=2>1.
+
+So, set r=3, c= ceiling(7/3)=3.
+
+c - r=0 <=1. So acceptable.
+
+Yes.
+
+Another example: len=8.
+
+r=2, c=4.
+
+c - r=2>1.
+
+Set r=3, c= ceiling(8/3)=3.
+
+c - r=0 <=1. So acceptable.
+
+Another example: len=13.
+
+r=3, c=5.
+
+c - r=2>1.
+
+Set r=4, c= ceiling(13/4)=4.
+
+c - r=0 <=1. So acceptable.
+
+Another example: len=10.
+
+r=3, c=4.
+
+c - r=1 <=1. So acceptable.
+
+So, the algorithm seems to be:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of len / r.
+
+If c - r <=1, then proceed.
+
+Else, set r = c -1, and compute c as the ceiling of len / r.
+
+Wait, but what if after setting r = c-1, c is still larger than r by more than 1?
+
+Wait, perhaps not, because when you set r = c-1, then c is the ceiling of len / r.
+
+But let's see.
+
+Wait, perhaps the correct approach is:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of len / r.
+
+If c - r <=1, then proceed.
+
+Else, set r = c -1, and compute c as the ceiling of len / r.
+
+But what if after this, c - r is still >1?
+
+Wait, perhaps not, because when you set r = c-1, then c is the ceiling of len / r.
+
+But let's see.
+
+For len=14.
+
+r=3, c=5.
+
+c - r=2>1.
+
+Set r=4, c= ceiling(14/4)=4.
+
+c - r=0 <=1. So acceptable.
+
+Yes.
+
+Another example: len=15.
+
+r=3, c=5.
+
+c - r=2>1.
+
+Set r=4, c= ceiling(15/4)=4.
+
+c - r=0 <=1.
+
+Yes.
+
+Another example: len=16.
+
+r=4, c=4.
+
+c - r=0 <=1.
+
+Yes.
+
+Another example: len=17.
+
+r=4, c=5.
+
+c - r=1 <=1.
+
+Yes.
+
+So, the algorithm seems to work.
+
+So, in code, how to compute r and c.
+
+In Elixir, I can compute the square root using :math.sqrt, but since len can be 0, I need to handle that.
+
+Wait, but the input string can be empty, but according to the problem statement, the function is given a string, which can be empty. So, in that case, the output is an empty string.
+
+So, first, handle the case where len is 0.
+
+Else:
+
+Compute r as the floor of sqrt(len).
+
+Compute c as the ceiling of len / r.
+
+If c - r <=1, then proceed.
+
+Else, set r = c -1, compute c as the ceiling of len / r.
+
+Wait, but in code, how to compute ceiling.
+
+In Elixir, the ceiling of a division can be computed as (len + r -1) // r.
+
+So, for example, 7 / 2 is 3.5, ceiling is 4. (7 +2-1)/2 = (8)/2=4.
+
+Yes.
+
+So, in code:
+
+len = String.length(normalized_str)
+
+if len == 0, return ""
+
+r = floor(sqrt(len))
+
+c = (len + r -1) // r
+
+if c - r <=1 and r * c >= len, then proceed.
+
+else:
+
+r = c -1
+
+c = (len + r -1) // r
+
+Wait, but what if after this, c - r is still >1?
+
+Wait, perhaps not, because when r is set to c-1, and c is computed as the ceiling of len / r, which is (len + r -1) // r.
+
+But let's see.
+
+Wait, perhaps the code can be written as:
+
+len = String.length(normalized_str)
+
+if len == 0, return ""
+
+r = floor(sqrt(len))
+
+c = (len + r -1) // r
+
+if c - r > 1 or r * c < len do
+
+  r = c -1
+
+  c = (len + r -1) // r
+
+end
+
+Wait, but perhaps this isn't sufficient. Let me test with len=7.
+
+r=2, c=4.
+
+c - r=2>1.
+
+So, set r=3, c= (7+3-1)/3= (9)/3=3.
+
+c - r=0 <=1.
+
+Yes.
+
+Another example: len=8.
+
+r=2, c=4.
+
+c - r=2>1.
+
+Set r=3, c= (8+3-1)/3=10/3=3.
+
+c - r=0 <=1.
+
+Yes.
+
+Another example: len=10.
+
+r=3, c=4.
+
+c - r=1 <=1.
+
+So, no change.
+
+Yes.
+
+Another example: len=13.
+
+r=3, c=5.
+
+c - r=2>1.
+
+Set r=4, c= (13+4-1)/4=16/4=4.
+
+c - r=0 <=1.
+
+Yes.
+
+So, the code seems to handle these cases.
+
+Once r and c are determined, the next step is to arrange the normalized string into a rectangle of r rows and c columns.
+
+But wait, the rectangle is r rows and c columns. So, the total number of characters is r*c. If the normalized string is shorter than r*c, we need to pad it with spaces to make it fit.
+
+Wait, no. The problem says that the message is broken into rows, which can be regarded as forming a rectangle when printed with intervening newlines. So, the rows are filled left to right, top to bottom, and if the message is shorter than r*c, the last few characters are padded with spaces.
+
+Wait, no. Let me read the problem statement again.
+
+In the example, the normalized text is 54 characters, which is 7 rows of 8 columns each (7*8=56). So, the last two characters are padded with spaces.
+
+So, the process is:
+
+- The normalized string is filled into a grid of r rows and c columns, row-wise.
+
+- If the length is less than r*c, pad the string with spaces to make it exactly r*c characters.
+
+So, in code:
+
+padded_str = normalized_str ++ String.duplicate(" ", r*c - len)
+
+Then, split this into rows of c characters each.
+
+Wait, no. Because each row is c characters. So, the first row is the first c characters, the second row is the next c, etc.
+
+Wait, no, wait: the rows are r in number, each of c characters. So, the total is r*c.
+
+So, the code would be:
+
+padded_str = normalized_str ++ String.duplicate(" ", r*c - len)
+
+rows = for i <- 0..r-1, do: String.slice(padded_str, i*c, c)
+
+Wait, no, because in Elixir, String.slice takes the starting index and the length. So, for each row i, the starting index is i*c, and the length is c.
+
+Wait, no, because for i=0, it's 0 to c-1, which is correct.
+
+Yes.
+
+Once the rows are formed, the encoded message is obtained by reading down the columns, left to right.
+
+So, for each column index j (from 0 to c-1), read the j-th character of each row, and concatenate them.
+
+So, for each j in 0..c-1:
+
+column = Enum.join(Enum.map(rows, fn row -> String.at(row, j) end))
+
+Then, concatenate all columns.
+
+Wait, but in the example, the rows are:
+
+"ifmanwas"
+
+"meanttos"
+
+"tayonthe"
+
+"groundgo"
+
+"dwouldha"
+
+"vegivenu"
+
+"sroots  "
+
+So, for column 0: i, m, t, g, d, v, s → "imtgdvs"
+
+Column 1: f, e, a, r, w, e, e → "fearwee"? Wait, no, in the example, the encoded message is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, perhaps I'm misunderstanding the way the columns are read.
+
+Wait, the example's encoded message is formed by reading down each column, left to right.
+
+So, for each column j from 0 to c-1:
+
+Take the j-th character of each row, in order from row 0 to row r-1.
+
+So, for the example, column 0 is 'i', 'm', 't', 'g', 'd', 'v', 's' → "imtgdvs".
+
+Column 1 is 'f', 'e', 'a', 'r', 'w', 'e', 'e' → "fea rwee"? Wait, but in the example, the second chunk is "fearwer".
+
+Wait, perhaps I made a mistake in the example.
+
+Wait, the example's encoded message is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Looking at the first column: "imtgdvs" → 7 characters.
+
+Second column: "fearwer" → 7 characters.
+
+So, perhaps the rows are 7 rows of 8 characters each.
+
+So, for column 0: i, m, t, g, d, v, s → 7 characters.
+
+Column 1: f, e, a, r, w, e, e → 7 characters.
+
+Wait, but in the example, the second column is "fearwer", which is 7 letters.
+
+So, perhaps the code is correct.
+
+So, in code, for each column j in 0..c-1:
+
+column = Enum.join(Enum.map(rows, fn row -> String.at(row, j) end))
+
+Then, the encoded string is the concatenation of all columns.
+
+Once the encoded string is formed, it is split into chunks of r characters each, with c chunks.
+
+Wait, no. The output is the encoded text in chunks that fill perfect rectangles (r X c), with c chunks of r length, separated by spaces.
+
+Wait, the output is the encoded text split into c chunks, each of r characters.
+
+Wait, no, the problem says: "Output the encoded text in chunks that fill perfect rectangles (r X c), with c chunks of r length, separated by spaces."
+
+Wait, that's a bit confusing.
+
+Wait, the example shows that the encoded text is split into c chunks, each of r length.
+
+In the example, r=7, c=8.
+
+Encoded text is 56 characters (7*8), so 8 chunks of 7 characters each.
+
+So, the output is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Each chunk is 7 characters, and there are 8 chunks.
+
+So, the encoded string is split into c chunks, each of r characters.
+
+So, in code, after forming the encoded string, which is of length r*c, we split it into c chunks, each of r characters.
+
+So, for i in 0..c-1:
+
+chunk = String.slice(encoded_str, i*r, r)
+
+Then, join these chunks with spaces.
+
+But wait, the example shows that the last chunk may have trailing spaces. So, in the example, the last chunk is "sseoau " (assuming that the padding was added to make the rows 8 characters each).
+
+Wait, but in the example, the last row is "sroots  " (8 characters). So, when reading the columns, the last column is 's', 'e', 'o', 'o', 'u', 'u', ' ' → "seooouu " ?
+
+Wait, perhaps I'm getting confused.
+
+Wait, perhaps the encoded string is formed by reading each column, top to bottom, left to right.
+
+So, for each column j:
+
+for each row i:
+
+   take row i's j-th character.
+
+So, the encoded string is the concatenation of all these.
+
+So, for the example, the encoded string is 56 characters (7 rows * 8 columns).
+
+Then, the output is split into 8 chunks, each of 7 characters.
+
+So, each chunk is 7 characters, and there are 8 chunks.
+
+So, the output is the encoded string split into c chunks, each of r characters.
+
+So, in code:
+
+encoded_str = Enum.reduce(0..c-1, "", fn j, acc ->
+  column = Enum.join(Enum.map(rows, fn row -> String.at(row, j) end))
+  acc <> column
+end)
+
+Then, split into c chunks, each of r characters.
+
+chunks = for i <- 0..c-1, do: String.slice(encoded_str, i*r, r)
+
+Then, join with spaces.
+
+But wait, the problem says that for phrases that are n characters short of the perfect rectangle, pad each of the last n chunks with a single trailing space.
+
+Wait, no, the problem says: "For phrases that are n characters short of the perfect rectangle, pad each of the last n chunks with a single trailing space."
+
+Wait, perhaps I'm misunderstanding.
+
+Wait, the encoded string is of length r*c, which is a perfect rectangle. So, when split into c chunks of r characters each, each chunk is exactly r characters.
+
+So, perhaps the padding is not needed in the encoded string, but perhaps in the way the chunks are formed.
+
+Wait, no. Because the encoded string is exactly r*c characters, so when split into c chunks of r characters each, each chunk is exactly r characters. So, no padding is needed.
+
+Wait, but in the example, the last chunk is "sseoau " which is 7 characters, including a space.
+
+So, perhaps the padding is part of the encoded string.
+
+So, the process is:
+
+- The normalized string is padded to r*c length with spaces.
+
+- The rows are formed as r rows of c characters each.
+
+- The encoded string is formed by reading each column, top to bottom, left to right.
+
+- The encoded string is then split into c chunks of r characters each.
+
+- Each chunk is exactly r characters, so no further padding is needed.
+
+Wait, but in the example, the encoded string is 56 characters, which is 7*8. So, when split into 8 chunks of 7, each is 7 characters.
+
+So, the output is the chunks joined by spaces.
+
+So, in code:
+
+After forming the encoded_str, which is r*c characters, split into c chunks of r characters each.
+
+So, in Elixir:
+
+chunks = for i <- 0..c-1 do
+  String.slice(encoded_str, i * r, r)
+end
+
+Then, join with spaces.
+
+So, the final output is Enum.join(chunks, " ").
+
+But wait, in the example, the output is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, the last chunk is "sseoau " which is 7 characters, including a space.
+
+So, the code seems to handle that.
+
+So, putting it all together:
+
+The steps are:
+
+1. Normalize the input string: remove all non-alphanumeric characters, downcase.
+
+2. Compute len = length of normalized string.
+
+3. If len is 0, return empty string.
+
+4. Compute r as floor(sqrt(len)).
+
+5. Compute c as ceiling(len / r) → (len + r -1) // r.
+
+6. If c - r >1 or r*c < len, then set r = c -1, and compute c as ceiling(len / r).
+
+7. Pad the normalized string with spaces to make its length r*c.
+
+8. Split into rows: each row is c characters.
+
+9. For each column j from 0 to c-1:
+
+   a. For each row i, take the j-th character.
+
+   b. Concatenate these to form the column string.
+
+10. Concatenate all column strings to form the encoded_str.
+
+11. Split encoded_str into c chunks of r characters each.
+
+12. Join these chunks with spaces.
+
+Now, let's think about the code.
+
+In Elixir:
+
+defmodule CryptoSquare do
+  @doc """
+  Encode string square methods
+  ## Examples
+
+    iex> CryptoSquare.encode("abcd")
+    "ac bd"
+  """
+  @spec encode(String.t()) :: String.t()
+  def encode(str) do
+    # Step 1: Normalize the string
+    normalized = String.downcase(str) |> String.replace(~r/[^a-z]/, "")
+    len = String.length(normalized)
+    if len == 0 do
+      return ""
+    end
+
+    # Step 2: Compute r and c
+    r = floor(:math.sqrt(len))
+    c = (len + r - 1) // r
+
+    # Check if c - r > 1 or r*c < len
+    if c - r > 1 or r * c < len do
+      r = c - 1
+      c = (len + r - 1) // r
+    end
+
+    # Ensure that r*c >= len
+    # Because in some cases, after setting r = c-1, len might be larger than r*c
+    # Wait, no. Because c is computed as ceiling(len / r), so r*c >= len.
+
+    # Step 3: Pad the normalized string
+    pad_length = r * c - len
+    padded = normalized <> String.duplicate(" ", pad_length)
+
+    # Step 4: Split into rows
+    rows = for i <- 0..r-1 do
+      String.slice(padded, i * c, c)
+    end
+
+    # Step 5: Read columns
+    encoded_str = Enum.reduce(0..c-1, "", fn j, acc ->
+      column = Enum.join(Enum.map(rows, fn row ->
+        String.at(row, j)
+      end))
+      acc <> column
+    end)
+
+    # Step 6: Split into chunks
+    chunks = for i <- 0..c-1 do
+      String.slice(encoded_str, i * r, r)
+    end
+
+    # Join with spaces
+    Enum.join(chunks, " ")
+  end
+
+  defp floor(x), do: trunc(x)
+end
+
+Wait, but in the example, the function returns "ac bd" for input "abcd".
+
+Let's test this.
+
+Input: "abcd"
+
+Normalized: "abcd" → len=4.
+
+Compute r = floor(sqrt(4))=2.
+
+c = (4 +2-1)/2=5/2=2.
+
+c - r=0 <=1.
+
+So, r=2, c=2.
+
+Pad to 4 characters: "abcd".
+
+Rows: ["ab", "cd"].
+
+Read columns:
+
+j=0: 'a' and 'c' → "ac"
+
+j=1: 'b' and 'd' → "bd"
+
+Encoded_str: "acbd".
+
+Split into c=2 chunks of r=2: "ac" and "bd".
+
+Join with space: "ac bd".
+
+Which matches the example.
+
+Another test case: empty string → returns empty string.
+
+Another test case: "Hello, World!".
+
+Normalized: "helloworld" → len=10.
+
+Compute r = floor(sqrt(10))=3.
+
+c = (10 +3-1)/3=12/3=4.
+
+c - r=1 <=1.
+
+So, r=3, c=4.
+
+Pad to 12 characters: "helloworld  ".
+
+Rows:
+
+"hell"
+
+"owor"
+
+"ld  "
+
+Encoded_str is formed by reading each column:
+
+j=0: h, o, l → hol
+
+j=1: e, w, d → ewd
+
+j=2: l, o, ' ' → lo 
+
+j=3: l, r, ' ' → lr 
+
+Wait, no:
+
+Wait, rows are:
+
+row 0: "hell"
+
+row 1: "owor"
+
+row 2: "ld  "
+
+So, for j=0:
+
+row0[0] = 'h'
+
+row1[0] = 'o'
+
+row2[0] = 'l'
+
+→ "hol"
+
+j=1:
+
+row0[1] = 'e'
+
+row1[1] = 'w'
+
+row2[1] = 'd'
+
+→ "ewd"
+
+j=2:
+
+row0[2] = 'l'
+
+row1[2] = 'o'
+
+row2[2] = ' '
+
+→ "lo "
+
+j=3:
+
+row0[3] = 'l'
+
+row1[3] = 'r'
+
+row2[3] = ' '
+
+→ "lr "
+
+So, encoded_str is "hol ewd lo  lr  " ?
+
+Wait, no, the encoded_str is the concatenation of all columns:
+
+"hol" + "ewd" + "lo " + "lr " → "holewdlo lr " ?
+
+Wait, no, let's see:
+
+j=0: "hol"
+
+j=1: "ewd"
+
+j=2: "lo "
+
+j=3: "lr "
+
+So, encoded_str is "holewdlo lr " ?
+
+Wait, no, it's "hol" + "ewd" + "lo " + "lr " → "holewdlo lr ".
+
+Wait, but the length is 3+3+3+3=12.
+
+Then, split into c=4 chunks of r=3:
+
+chunk 0: 
+</think>

@@ -1,0 +1,717 @@
+<think>
+Okay, I need to implement a zipper for a binary tree in Elixir. Hmm, let's think about what a zipper is. From what I remember, a zipper is a data structure that allows you to navigate and modify a tree in a functional way. It keeps track of the current focus node and the path to it, so you can move up, down, left, right, and make changes without mutating the original structure.
+
+The starter code defines a module Zipper with several functions. The main functions I need to implement are from_tree, to_tree, value, left, right, up, set_value, set_left, and set_right. Oh wait, but the initial problem description mentioned operations like prev, next, insert_before, insert_after, and delete. But the starter code doesn't include those. So maybe the problem has been adjusted, and I should focus on the functions provided in the starter code.
+
+Wait, the initial problem says it's for a binary tree, but the starter code mentions BinTree, which I assume is a binary tree with left and right children. So each node has a value, a left child, and a right child.
+
+So, the zipper needs to represent the current focus node and the context (path) to it. The context includes the parent and the position (left or right child) so that we can navigate up and down.
+
+Let me think about the structure of the zipper. Each zipper can be represented as a struct containing the current node and a path. The path is a list of ancestors, each with information about whether the current node is the left or right child of that ancestor.
+
+Wait, but in a binary tree, each node has at most two children. So, when moving left or right, the focus changes to that child. The up function would move back to the parent.
+
+So, for the zipper, the state should include:
+
+- The current node (focus)
+- The path to the root, which is a list of parent nodes and their left/right status.
+
+Wait, perhaps the zipper can be represented as a struct with the current node and a list of ancestors. Each ancestor is a tuple containing the parent node and a direction (left or right) indicating whether the current node is the left or right child of the parent.
+
+So, the struct might look like:
+
+defstruct current: nil, path: []
+
+Wait, but the current node is the focus, and the path is a list of ancestors. Each element in the path is a tuple {parent, direction}, where direction is :left or :right.
+
+So, when you call from_tree, you create a zipper where the current node is the root, and the path is empty because there's no parent.
+
+Now, let's think about each function.
+
+Starting with from_tree. This function takes a BinTree and returns a zipper focused on the root. So, the current node is the root, and the path is empty.
+
+But wait, what's the structure of BinTree? I assume it's a struct with value, left, and right. So, from_tree would create a zipper struct with current set to the root node and path empty.
+
+Next, to_tree. This function takes a zipper and reconstructs the entire binary tree. To do this, we need to rebuild the tree from the current node and the path. The path tells us how to reconstruct the parents and their children.
+
+Wait, the path is a list of ancestors. Each ancestor has a parent and the direction (left or right) that the current node is in. So, to reconstruct the tree, we can start from the current node and then, for each ancestor in reverse order, set the appropriate child (left or right) to the current node, then move up.
+
+For example, if the path is [ {parent1, :left}, {parent2, :right} ], then the current node is the left child of parent1, which is the right child of parent2. So, to build the tree, we start with current node, then set parent1's left to current, then set parent2's right to parent1, and so on.
+
+So, to_tree would start with the current node, then iterate through the path in reverse, building up the tree.
+
+Now, the value function is straightforward: it returns the value of the current node.
+
+The left function: it should return a new zipper where the focus is on the left child of the current node. But if the current node has no left child, it returns nil. So, in the zipper, the current node becomes the left child, and the path is updated to include the current node as the parent, with direction :left.
+
+Wait, no. Because when you move to the left child, the new current node is the left child, and the path is the current path plus the current node as the parent, with direction :left. So, the new zipper's current is the left child, and the path is [ {current, :left} | path ].
+
+Wait, no. Because the path is a list of ancestors. So, when you move down to the left child, the current node becomes the left child, and the path is the current path with the current node added as the parent, with direction :left.
+
+Wait, perhaps the path is a list where each element is {parent, direction}, where direction is :left or :right. So, when you move to the left child, the new current is the left child, and the new path is [ {current, :left} | path ].
+
+Wait, no. Because the path is built as you go down. So, when you start at the root, the path is empty. When you move to the left child, the path becomes [ {root, :left} ]. Then, if you move to the left child of that node, the path becomes [ {root, :left}, {left_child, :left} ].
+
+So, for the left function, if the current node's left is not nil, then the new zipper's current is the left child, and the path is the current path plus {current, :left}.
+
+Similarly for the right function.
+
+The up function: it moves the focus to the parent. So, if the path is not empty, the new current is the parent, and the new path is the path without the last element. Wait, no. Because the path is a list of ancestors, each with their direction. So, to move up, you take the last element of the path, which is the parent and the direction, and set the current to the parent. The new path is the path without that last element.
+
+Wait, no. Because the path is a list of ancestors, each step up removes the last element. So, for example, if the path is [ {p1, :left}, {p2, :right} ], then moving up once would make the current node p2, and the path becomes [ {p1, :left} ].
+
+So, in the up function, if the path is not empty, we take the last element (the most recent ancestor), set the current to that parent, and the new path is the path without that element.
+
+Wait, but in the zipper struct, the path is a list. So, when moving up, we need to pop the last element. But in Elixir, lists are not efficient for popping from the end. So perhaps the path should be represented as a list where the first element is the closest ancestor. Or maybe it's better to represent the path as a list where the first element is the parent, then the grandparent, etc. So, when moving up, you take the first element.
+
+Wait, perhaps the path is a list where each element is {parent, direction}, and the first element is the immediate parent. So, when moving up, you take the first element, set current to parent, and the new path is the rest of the list.
+
+Wait, that makes more sense. Because when you move down, you add the current node to the front of the path. So, for example:
+
+- Start at root, path is empty.
+- Move left: current is root.left, path is [ {root, :left} ].
+- Move left again: current is root.left.left, path is [ {root.left, :left}, {root, :left} ].
+
+So, when moving up, you take the first element of the path, which is the immediate parent, and set current to that parent, and the new path is the rest of the list.
+
+So, in the up function, if the path is not empty, the new current is the parent (from the first element of the path), and the new path is the tail of the path.
+
+Wait, but then the path is a list where each element is {parent, direction}, and the first element is the immediate parent. So, when moving up, you take the first element, and the path becomes the rest.
+
+So, for the up function:
+
+If the path is not empty, then the new current is the parent (the first element's parent), and the new path is the path without the first element.
+
+Wait, no. Because the path is a list of {parent, direction} where each represents the parent and the direction from that parent to the current node. So, when you are at a node, the path tells you how to get back up. So, the first element in the path is the immediate parent, and the direction indicates whether the current node is the left or right child of that parent.
+
+So, when moving up, you set the current node to the parent, and the path becomes the rest of the list (without the first element).
+
+So, in the up function:
+
+If the path is not empty, then the new current is the parent (from the first element), and the new path is the path without the first element.
+
+So, the up function would look like:
+
+def up(zipper) do
+  if zipper.path == [] do
+    nil
+  else
+    {parent, _} = List.first(zipper.path)
+    new_path = List.rest(zipper.path, 1)
+    %Zipper{current: parent, path: new_path}
+  end
+end
+
+Wait, but the parent is the first element's parent. So, the new current is parent, and the path is the rest.
+
+But wait, in the zipper struct, the current node is the focus, and the path is the list of ancestors. So, when moving up, the new current is the parent, and the path is the path without the first element.
+
+Yes.
+
+Now, the set_value function: it sets the value of the current node. Since we're in a functional language, we can't mutate the current node. So, we create a new node with the same structure but with the new value.
+
+So, in the set_value function, we create a new current node with the new value, same left and right children. Then, the zipper's current is updated to this new node.
+
+Wait, but the current node is part of the path. So, when we set the value, it affects the current node, but the path remains the same.
+
+So, the set_value function would create a new current node with the new value, and the same left and right children. Then, the zipper's current is set to this new node, and the path remains the same.
+
+So, in code:
+
+def set_value(zipper, value) do
+  new_current = %BinTree{zipper.current | value: value}
+  %Zipper{zipper | current: new_current}
+end
+
+Wait, assuming that BinTree is a struct with value, left, and right.
+
+Similarly, set_left and set_right functions: they replace the left or right child of the current node.
+
+So, set_left would create a new current node with the same value and right child, but the left child is replaced with the new left tree.
+
+So, in code:
+
+def set_left(zipper, left) do
+  new_current = %BinTree{zipper.current | left: left}
+  %Zipper{zipper | current: new_current}
+end
+
+Same for set_right.
+
+Now, the left and right functions: they return the zipper focused on the left or right child, if any.
+
+So, for the left function:
+
+def left(zipper) do
+  if zipper.current.left == nil do
+    nil
+  else
+    new_path = [{zipper.current, :left}] ++ zipper.path
+    %Zipper{current: zipper.current.left, path: new_path}
+  end
+end
+
+Wait, no. Because when moving to the left child, the new path is the current node added to the front of the path, with direction :left.
+
+Wait, earlier I thought that the path is a list where each element is {parent, direction}, and the first element is the immediate parent. So, when moving to the left child, the new path is [ {current, :left} ] ++ path.
+
+Wait, no. Because when you move down, the current node becomes the child, and the path is updated to include the current node as the parent for the next move up.
+
+So, for example, when you have a path [p1, p2], and you move to the left child, the new path is [ {current, :left}, p1, p2 ].
+
+Wait, no. Because when you move down, the current node is the child, and the path is the list of ancestors. So, the new path is the current node added to the front of the path, with the direction indicating whether the child is left or right.
+
+So, when you call left on a zipper, the new current is the left child, and the new path is [ {current, :left} ] ++ path.
+
+Wait, no. Because the path is a list of ancestors. So, when you move to the left child, the current node becomes the left child, and the path is the current node's parent (the previous current) added to the front of the path, with direction :left.
+
+So, the new path is [ {current, :left} ] ++ path.
+
+Wait, but the path is a list where each element is {parent, direction}, and the first element is the immediate parent. So, when you move to the left child, the new path is [ {current, :left} ] ++ path.
+
+Wait, no. Because the current node is the parent of the left child. So, when you move to the left child, the new path is [ {current, :left} ] ++ path.
+
+Yes.
+
+So, in the left function:
+
+If the current node's left is not nil, then the new current is current.left, and the new path is [ {current, :left} ] ++ path.
+
+So, in code:
+
+def left(zipper) do
+  if zipper.current.left == nil do
+    nil
+  else
+    new_path = [ {zipper.current, :left} ] ++ zipper.path
+    %Zipper{current: zipper.current.left, path: new_path}
+  end
+end
+
+Wait, but in Elixir, lists are built with [h | t], so [ {current, :left} ] ++ path would add the new element to the front.
+
+Yes.
+
+Similarly for the right function.
+
+Now, the to_tree function needs to reconstruct the entire tree from the current node and the path.
+
+So, starting from the current node, we need to build up the tree by going through each ancestor in the path and setting the appropriate child.
+
+For example, if the path is [ {p1, :left}, {p2, :right} ], then:
+
+- The current node is the left child of p1.
+- p1 is the right child of p2.
+
+So, to build the tree, we start with the current node. Then, for each ancestor in the path, we create a new parent node where the current node is either the left or right child, depending on the direction.
+
+So, the process is:
+
+1. Start with the current node as the root.
+2. For each {parent, direction} in the path, in reverse order (since the first element is the immediate parent), create a new node where the current node is the left or right child, and the parent is the new root.
+3. After processing all ancestors, the root is the original root of the tree.
+
+Wait, no. Because the path is a list of ancestors from the current node up to the root. So, the first element is the immediate parent, the next is the grandparent, etc.
+
+So, to reconstruct the tree, we need to process the path in reverse order. Because the current node is the deepest node, and each step up adds a parent.
+
+Wait, perhaps the correct approach is to start from the current node and then, for each ancestor in the path, create a new parent node with the current node as the left or right child, and then set the current node to this new parent.
+
+So, for example:
+
+current = node C
+path = [ {B, :left}, {A, :right} ]
+
+We process each element in the path in order:
+
+- Take {B, :left}: create a new node B, set its left child to C. Now, current is B.
+- Take {A, :right}: create a new node A, set its right child to B. Now, current is A.
+
+So, the final current is A, which is the root.
+
+So, in code, to_tree would:
+
+- Start with the current node.
+- Iterate over each {parent, direction} in the path in order.
+- For each, create a new parent node with the current node as the left or right child.
+- Update current to be this new parent.
+
+So, in Elixir:
+
+def to_tree(zipper) do
+  current = zipper.current
+  Enum.reduce(zipper.path, current, fn {parent, direction}, acc ->
+    case direction do
+      :left ->
+        %BinTree{parent | left: acc}
+      :right ->
+        %BinTree{parent | right: acc}
+    end
+  end)
+end
+
+Wait, but the parent in the path is the node before moving down. So, for example, when we have a path element {B, :left}, it means that the current node is the left child of B. So, when reconstructing, B's left is set to the current node.
+
+Yes.
+
+So, the to_tree function would take the current node and for each {parent, direction} in the path, create a new parent node where the current node is the left or right child, and then the current node becomes this new parent.
+
+So, the code above should work.
+
+Now, the from_tree function is straightforward: it creates a zipper with the given tree as current, and an empty path.
+
+def from_tree(bin_tree) do
+  %Zipper{current: bin_tree, path: []}
+end
+
+Wait, but what if the bin_tree is nil? Because in a binary tree, a node can have nil as left or right. So, from_tree should handle that.
+
+But according to the starter code, from_tree takes a BinTree.t(), which I assume is a struct, so it can't be nil. Or perhaps the BinTree.t() can be nil, representing an empty tree.
+
+Hmm, but in the starter code, the functions like left and right return a zipper or nil. So, perhaps the BinTree can have left and right as nil.
+
+So, in from_tree, if the bin_tree is nil, then the zipper can't be created. Or perhaps the function expects a non-nil tree.
+
+But according to the problem statement, from_tree is called on a binary tree, which may have a root node. So, perhaps the function should handle the case where the bin_tree is nil, returning a zipper with current as nil and path as empty.
+
+But looking at the starter code, the functions like left and right return a zipper or nil. So, perhaps the zipper can have a current node of nil, but that's a bit unclear.
+
+But for now, let's proceed under the assumption that from_tree is called with a valid BinTree struct.
+
+So, the from_tree function is:
+
+def from_tree(bin_tree) do
+  %Zipper{current: bin_tree, path: []}
+end
+
+Now, putting it all together.
+
+Wait, but what about the functions like insert_before, insert_after, delete? The starter code doesn't include them, so perhaps they are not required for this problem. The initial problem description mentioned them, but the starter code only includes certain functions.
+
+So, I think the problem has been adjusted, and I should only implement the functions provided in the starter code.
+
+So, the functions to implement are:
+
+- from_tree
+- to_tree
+- value
+- left
+- right
+- up
+- set_value
+- set_left
+- set_right
+
+So, I think I have a plan for each function.
+
+Now, let's think about the struct representation.
+
+The Zipper struct should have:
+
+- current: the current node (can be nil if we're at a position where there's no node, like after deleting the root)
+- path: a list of {parent, direction} tuples, where direction is :left or :right.
+
+Wait, but if the current node is nil, then the path should be empty, because you can't have a parent of nil.
+
+But in the case where the current node is nil, perhaps the zipper is in a state where it's pointing to a position where a node could be inserted.
+
+But for now, perhaps the current node is always a BinTree struct, except when the tree is empty.
+
+Wait, but in the case of an empty tree, from_tree would return a zipper with current as nil and path as empty.
+
+But perhaps the BinTree.t() is a struct that can't be nil, so from_tree is only called with a non-nil tree.
+
+But I'm not sure. So, perhaps in the functions, we need to handle cases where current is nil.
+
+But for now, let's proceed.
+
+So, the struct is:
+
+defmodule Zipper do
+  defstruct current: nil, path: []
+end
+
+Wait, but in the starter code, the module is already defined, and the functions are to be filled. So, perhaps the struct is defined elsewhere, or perhaps it's part of the module.
+
+Wait, the starter code doesn't include the struct definition. So, I think I need to define the struct inside the Zipper module.
+
+So, in the code, I'll have:
+
+defmodule Zipper do
+  defstruct current: nil, path: []
+
+  # functions here
+end
+
+Yes.
+
+Now, let's think about the functions.
+
+The from_tree function is straightforward.
+
+The to_tree function, as discussed, uses Enum.reduce to build the tree.
+
+The value function returns the current node's value.
+
+The left function returns a new zipper if the current node has a left child.
+
+The right function is similar.
+
+The up function returns a new zipper if there's a parent.
+
+The set_value function creates a new current node with the new value.
+
+The set_left and set_right functions replace the left or right child of the current node.
+
+Now, let's think about edge cases.
+
+For example, when the current node is the root, the path is empty. So, up returns nil.
+
+When the current node is a leaf node, left and right return nil.
+
+When setting the left or right child, if the current node's left is nil, set_left with a new tree would replace it.
+
+Now, let's think about the to_tree function.
+
+Suppose the current node is nil. Then, to_tree would return nil.
+
+But in the case where the current node is nil and the path is not empty, that's an invalid state. Because the path represents the ancestors, but the current node is nil, which can't have parents.
+
+So, perhaps in such cases, to_tree would return nil.
+
+But I think the zipper is designed such that the current node is always a valid node, except when the tree is empty.
+
+So, perhaps the functions ensure that the zipper is always in a valid state.
+
+Now, let's think about the implementation.
+
+Wait, in the left function, if the current node's left is nil, we return nil. So, the function returns nil, which is correct.
+
+Similarly for the right function.
+
+The up function returns nil if the path is empty.
+
+Now, let's think about the set_left and set_right functions.
+
+They replace the left or right child of the current node with the given tree.
+
+So, for example, if the current node's left is nil, set_left with a new tree would set it as the left child.
+
+Yes.
+
+Now, putting it all together.
+
+So, the code would look like:
+
+defmodule Zipper do
+  defstruct current: nil, path: []
+
+  @doc """
+  Get a zipper focused on the root node.
+  """
+  @spec from_tree(BinTree.t()) :: Zipper.t()
+  def from_tree(bin_tree) do
+    %Zipper{current: bin_tree, path: []}
+  end
+
+  @doc """
+  Get the complete tree from a zipper.
+  """
+  @spec to_tree(Zipper.t()) :: BinTree.t()
+  def to_tree(zipper) do
+    Enum.reduce(zipper.path, zipper.current, fn {parent, direction}, acc ->
+      case direction do
+        :left ->
+          %BinTree{parent | left: acc}
+        :right ->
+          %BinTree{parent | right: acc}
+      end
+    end)
+  end
+
+  @doc """
+  Get the value of the focus node.
+  """
+  @spec value(Zipper.t()) :: any
+  def value(zipper) do
+    zipper.current.value
+  end
+
+  @doc """
+  Get the left child of the focus node, if any.
+  """
+  @spec left(Zipper.t()) :: Zipper.t() | nil
+  def left(zipper) do
+    if zipper.current.left == nil do
+      nil
+    else
+      new_path = [ {zipper.current, :left} ] ++ zipper.path
+      %Zipper{current: zipper.current.left, path: new_path}
+    end
+  end
+
+  @doc """
+  Get the right child of the focus node, if any.
+  """
+  @spec right(Zipper.t()) :: Zipper.t() | nil
+  def right(zipper) do
+    if zipper.current.right == nil do
+      nil
+    else
+      new_path = [ {zipper.current, :right} ] ++ zipper.path
+      %Zipper{current: zipper.current.right, path: new_path}
+    end
+  end
+
+  @doc """
+  Get the parent of the focus node, if any.
+  """
+  @spec up(Zipper.t()) :: Zipper.t() | nil
+  def up(zipper) do
+    if zipper.path == [] do
+      nil
+    else
+      {parent, _} = List.first(zipper.path)
+      new_path = List.rest(zipper.path, 1)
+      %Zipper{current: parent, path: new_path}
+    end
+  end
+
+  @doc """
+  Set the value of the focus node.
+  """
+  @spec set_value(Zipper.t(), any) :: Zipper.t()
+  def set_value(zipper, value) do
+    new_current = %BinTree{zipper.current | value: value}
+    %Zipper{zipper | current: new_current}
+  end
+
+  @doc """
+  Replace the left child tree of the focus node.
+  """
+  @spec set_left(Zipper.t(), BinTree.t() | nil) :: Zipper.t()
+  def set_left(zipper, left) do
+    new_current = %BinTree{zipper.current | left: left}
+    %Zipper{zipper | current: new_current}
+  end
+
+  @doc """
+  Replace the right child tree of the focus node.
+  """
+  @spec set_right(Zipper.t(), BinTree.t() | nil) :: Zipper.t()
+  def set_right(zipper, right) do
+    new_current = %BinTree{zipper.current | right: right}
+    %Zipper{zipper | current: new_current}
+  end
+end
+
+Wait, but in the to_tree function, what if the current node is nil? Then, the reduce would start with nil, and each step would try to modify the parent's left or right. But if the current is nil, and the path is not empty, that's an invalid state.
+
+But perhaps the zipper is designed such that the current node is always a valid node, except when the tree is empty.
+
+So, in the case where the current node is nil, to_tree would return nil.
+
+But in the code above, if zipper.current is nil, then the reduce starts with nil, and for each {parent, direction}, it tries to create a new parent with left or right set to nil. So, the resulting tree would have the parent's left or right as nil, which is correct.
+
+Wait, but if the current node is nil, and the path is not empty, that's an invalid state. Because the path represents the ancestors of the current node, but the current node is nil, which can't have ancestors.
+
+So, perhaps the zipper should ensure that if current is nil, the path is empty.
+
+But in the functions, when you move up from a node, you can't have a path that leads to a nil current.
+
+Hmm, perhaps the functions are designed to prevent such invalid states.
+
+In any case, the code above should handle the cases where the current node is nil, but I'm not sure.
+
+Another thing to consider: in the left and right functions, if the current node's left or right is nil, the function returns nil. So, the zipper can't be focused on a nil node.
+
+So, the current node is always a valid BinTree struct, except when the tree is empty.
+
+So, in the to_tree function, if the current node is nil, it returns nil, which is correct.
+
+But in the case where the current node is nil and the path is not empty, that's an invalid state, but perhaps the functions ensure that this doesn't happen.
+
+So, the code should be correct.
+
+Now, let's test some cases.
+
+Test case 1: A single node tree.
+
+tree = %BinTree{value: 1, left: nil, right: nil}
+zipper = Zipper.from_tree(tree)
+assert zipper.current.value == 1
+assert zipper.path == []
+
+Test case 2: Moving left and right.
+
+tree = %BinTree{value: 1, left: %BinTree{value: 2}, right: nil}
+zipper = Zipper.from_tree(tree)
+left_zipper = Zipper.left(zipper)
+assert left_zipper.current.value == 2
+assert left_zipper.path == [ {tree, :left} ]
+
+Test case 3: Moving up.
+
+zipper = Zipper.from_tree(tree)
+left_zipper = Zipper.left(zipper)
+up_zipper = Zipper.up(left_zipper)
+assert up_zipper.current.value == 1
+assert up_zipper.path == []
+
+Test case 4: Setting value.
+
+zipper = Zipper.from_tree(tree)
+new_zipper = Zipper.set_value(zipper, 3)
+assert new_zipper.current.value == 3
+
+Test case 5: Setting left.
+
+tree = %BinTree{value: 1, left: nil, right: nil}
+zipper = Zipper.from_tree(tree)
+new_left = %BinTree{value: 2}
+new_zipper = Zipper.set_left(zipper, new_left)
+assert new_zipper.current.left.value == 2
+
+Test case 6: to_tree after modifications.
+
+tree = %BinTree{value: 1, left: nil, right: nil}
+zipper = Zipper.from_tree(tree)
+new_zipper = Zipper.set_left(zipper, %BinTree{value: 2})
+new_tree = Zipper.to_tree(new_zipper)
+assert new_tree.left.value == 2
+assert new_tree.right == nil
+
+Yes, this should work.
+
+So, the code should handle these cases correctly.
+
+</think>
+To solve this problem, we need to implement a zipper for a binary tree. A zipper is a functional data structure that allows us to navigate and modify a tree efficiently without mutating the original structure. The zipper keeps track of the current focus node and the path to it, enabling operations like moving up, down, left, right, and modifying the tree.
+
+### Approach
+The approach involves creating a zipper structure that can be used to navigate and modify a binary tree. The zipper is represented as a struct containing the current node (focus) and a path to the root. The path is a list of tuples, each containing a parent node and the direction (left or right) from that parent to the current node.
+
+Key operations include:
+1. **from_tree**: Creates a zipper focused on the root node of the given binary tree.
+2. **to_tree**: Reconstructs the binary tree from the zipper.
+3. **value**: Retrieves the value of the current focus node.
+4. **left, right**: Moves the focus to the left or right child, if any.
+5. **up**: Moves the focus to the parent node, if any.
+6. **set_value**: Sets the value of the current focus node.
+7. **set_left, set_right**: Replaces the left or right child of the current focus node.
+
+### Solution Code
+```elixir
+defmodule Zipper do
+  defstruct current: nil, path: []
+
+  @doc """
+  Get a zipper focused on the root node.
+  """
+  @spec from_tree(BinTree.t()) :: Zipper.t()
+  def from_tree(bin_tree) do
+    %Zipper{current: bin_tree, path: []}
+  end
+
+  @doc """
+  Get the complete tree from a zipper.
+  """
+  @spec to_tree(Zipper.t()) :: BinTree.t()
+  def to_tree(zipper) do
+    Enum.reduce(zipper.path, zipper.current, fn {parent, direction}, acc ->
+      case direction do
+        :left ->
+          %BinTree{parent | left: acc}
+        :right ->
+          %BinTree{parent | right: acc}
+      end
+    end)
+  end
+
+  @doc """
+  Get the value of the focus node.
+  """
+  @spec value(Zipper.t()) :: any
+  def value(zipper) do
+    zipper.current.value
+  end
+
+  @doc """
+  Get the left child of the focus node, if any.
+  """
+  @spec left(Zipper.t()) :: Zipper.t() | nil
+  def left(zipper) do
+    if zipper.current.left == nil do
+      nil
+    else
+      new_path = [ {zipper.current, :left} ] ++ zipper.path
+      %Zipper{current: zipper.current.left, path: new_path}
+    end
+  end
+
+  @doc """
+  Get the right child of the focus node, if any.
+  """
+  @spec right(Zipper.t()) :: Zipper.t() | nil
+  def right(zipper) do
+    if zipper.current.right == nil do
+      nil
+    else
+      new_path = [ {zipper.current, :right} ] ++ zipper.path
+      %Zipper{current: zipper.current.right, path: new_path}
+    end
+  end
+
+  @doc """
+  Get the parent of the focus node, if any.
+  """
+  @spec up(Zipper.t()) :: Zipper.t() | nil
+  def up(zipper) do
+    if zipper.path == [] do
+      nil
+    else
+      {parent, _} = List.first(zipper.path)
+      new_path = List.rest(zipper.path, 1)
+      %Zipper{current: parent, path: new_path}
+    end
+  end
+
+  @doc """
+  Set the value of the focus node.
+  """
+  @spec set_value(Zipper.t(), any) :: Zipper.t()
+  def set_value(zipper, value) do
+    new_current = %BinTree{zipper.current | value: value}
+    %Zipper{zipper | current: new_current}
+  end
+
+  @doc """
+  Replace the left child tree of the focus node.
+  """
+  @spec set_left(Zipper.t(), BinTree.t() | nil) :: Zipper.t()
+  def set_left(zipper, left) do
+    new_current = %BinTree{zipper.current | left: left}
+    %Zipper{zipper | current: new_current}
+  end
+
+  @doc """
+  Replace the right child tree of the focus node.
+  """
+  @spec set_right(Zipper.t(), BinTree.t() | nil) :: Zipper.t()
+  def set_right(zipper, right) do
+    new_current = %BinTree{zipper.current | right: right}
+    %Zipper{zipper | current: new_current}
+  end
+end
+```
+
+### Explanation
+- **from_tree**: Initializes the zipper with the root node of the given binary tree and an empty path.
+- **to_tree**: Reconstructs the binary tree by iterating over the path and setting each node's left or right child based on the direction.
+- **value**: Returns the value of the current focus node.
+- **left, right**: Move the focus to the left or right child, updating the path accordingly.
+- **up**: Moves the focus to the parent node by removing the first element from the path.
+- **set_value**: Updates the value of the current focus node.
+- **set_left, set_right**: Replace the left or right child of the current focus node with a new tree.
+
+This approach ensures efficient navigation and modification of the binary tree while maintaining the integrity of the tree structure.

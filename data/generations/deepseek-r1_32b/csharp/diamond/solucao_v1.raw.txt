@@ -1,0 +1,900 @@
+<think>
+Okay, I need to solve this Diamond problem in C#. Let's see what the requirements are.
+
+The diamond is built with a given target letter, and it's supposed to form a diamond shape. The first row has one 'A', the last row one 'A' again. All other rows except first and last have two identical letters. The diamond is symmetric both horizontally and vertically, and it's square, meaning the width equals the height.
+
+Looking at the examples helps. For 'C', the diamond is 5 rows high. The middle row is 'C···C', which is 5 characters wide. So for 'C', the size is 5x5. Wait, no, the example shows 5 rows, each with 5 characters. So the size is 2n-1, where n is the position of the target letter in the alphabet. For 'A' it's 1, 'B' is 3, 'C' is 5, etc.
+
+Wait, 'A' is 1, 'B' is 2, 'C' is 3 letters in the alphabet. So the size is 2*(targetPosition) -1. For 'C', 2*3-1=5, which matches the example.
+
+So the diamond's height is 2n-1, where n is the position of the target letter. So for 'E', it's 2*5-1=9 rows.
+
+Each row has a certain number of letters and spaces. The top half is in ascending order, the bottom in descending. The middle row is the target letter.
+
+Let me think about how to construct each row.
+
+For each row i (starting from 0), the diamond has a certain pattern. The middle row is when i is equal to the middle index.
+
+Wait, for 'C', the rows are:
+
+0: ··A·· → length 5
+1: ·B·B· → length 5
+2: C···C → length 5
+3: ·B·B· → length 5
+4: ··A·· → length 5
+
+Wait, no, the example for 'C' shows 5 rows, each with 5 characters. So for 'C', the diamond is 5x5.
+
+So for a target letter, the size is 2*(targetPosition - 'A' +1) -1. Wait, 'A' is position 1, so 2*1-1=1. 'B' is 2*2-1=3, etc.
+
+Wait, 'A' is the first letter, so targetPosition is 1. So the size is 2*1-1=1. 'C' is 3, so 2*3-1=5.
+
+So the size is 2n-1, where n is the position of the target letter in the alphabet.
+
+So first, I need to find the position of the target letter. For example, 'A' is 1, 'B' is 2, etc.
+
+Once I have the size, I can loop through each row and construct the string.
+
+Each row has a certain number of leading spaces, then a letter, then some spaces, then another letter (except for the first and last rows), then trailing spaces equal to leading spaces.
+
+Wait, the problem says all rows except first and last have exactly two identical letters. So for row i, if it's not the first or last, it has two letters.
+
+So for each row, I need to determine:
+
+- The current level. The top is level 0, then level 1, etc., up to the middle level, then back down.
+
+Wait, perhaps it's better to model each row as being in a certain 'distance' from the top. For example, the middle row is the target letter, and the rows above and below mirror each other.
+
+Alternatively, for each row, determine what letter to display and how many leading spaces.
+
+Let me think about the structure.
+
+The diamond is symmetric, so the first half (up to the middle) is mirrored in the second half.
+
+So for each row i in 0 to size-1:
+
+- The middle row is when i is equal to (size-1)/2.
+
+For each row, the number of leading spaces is equal to the distance from the middle row. Wait, perhaps not. Let's see.
+
+In the 'C' example:
+
+Row 0: ··A·· → leading spaces 2, then A, then 2 spaces.
+
+Row 1: ·B·B· → leading space 1, then B, then a space, then B, then space.
+
+Row 2: C···C → leading space 0, then C, then 3 spaces, then C.
+
+Wait, no. Wait, the row is 5 characters. So for row 0, it's two spaces on each side of A. So leading spaces are 2, then A, then two spaces.
+
+Wait, no, the row is "··A··", which is 5 characters. So leading spaces are 2, then A, then two trailing spaces.
+
+Wait, but the problem says all rows have as many trailing spaces as leading spaces. So for each row, leading and trailing spaces are equal.
+
+So for each row, the structure is:
+
+[leading spaces][letters][trailing spaces]
+
+But the letters part can vary.
+
+So for the first row (i=0), it's 'A' in the middle, with leading and trailing spaces such that the total length is size.
+
+Wait, the size is 2n-1, where n is the target's position. So for 'C', size is 5.
+
+So for each row, the total length is size.
+
+So for each row, the number of leading spaces is (max_spaces - current_level) ?
+
+Wait, perhaps the number of leading spaces is equal to the distance from the middle row.
+
+Wait, in the 'C' example, the middle row is row 2. For row 0, the distance is 2. So leading spaces are 2.
+
+For row 1, distance is 1, leading spaces 1.
+
+For row 2, distance 0, leading spaces 0.
+
+Then, for row 3, it's the same as row 1, leading spaces 1.
+
+Row 4, same as row 0, leading spaces 2.
+
+So the leading spaces for row i is (middle_row - i) if i <= middle_row, else (i - middle_row).
+
+Wait, for 'C', middle_row is 2.
+
+i=0: 2-0=2 → leading spaces 2.
+
+i=1: 2-1=1 → leading spaces 1.
+
+i=2: 0 → leading spaces 0.
+
+i=3: 3-2=1 → leading spaces 1.
+
+i=4: 4-2=2 → leading spaces 2.
+
+Yes, that seems correct.
+
+So the leading spaces for row i is the absolute value of (i - middle_row).
+
+Wait, no. Because for i=3, middle_row is 2, so 3-2=1. So leading spaces are 1.
+
+Yes, that's correct.
+
+So leading_spaces = Math.Abs(i - middle_row).
+
+But wait, in the 'C' example, the middle row is 2. For i=2, leading spaces are 0.
+
+Yes.
+
+So for each row, the leading spaces are equal to the distance from the middle row.
+
+Once the leading spaces are determined, the letters part comes next.
+
+The letters part depends on the row's level.
+
+In the top half (i <= middle_row), the letters are in ascending order.
+
+In the bottom half, they are in descending order.
+
+Wait, no. The top half is from row 0 to middle_row, and the letters are in ascending order. The bottom half is from middle_row+1 to size-1, and letters are in descending order.
+
+Wait, for 'C', the letters go A, B, C, then B, A.
+
+So for row i, the current letter is determined by the distance from the top.
+
+Wait, perhaps the current level is the distance from the top.
+
+Wait, for row i, the level is i for the top half, and (size-1 - i) for the bottom half.
+
+Wait, let's think about 'C' again.
+
+Middle row is 2.
+
+For i=0: level is 0 → letter is A.
+
+i=1: level 1 → B.
+
+i=2: level 2 → C.
+
+i=3: level is (4-3)=1 → B.
+
+i=4: level is (4-4)=0 → A.
+
+So the current level is the minimum of i and (size-1 - i).
+
+Wait, no. Because for i=3, size is 5, size-1 is 4. 4-3=1. So the level is 1.
+
+So the current level is the minimum of i and (size-1 - i).
+
+Wait, for i=0: min(0,4) =0.
+
+i=1: min(1,3)=1.
+
+i=2: min(2,2)=2.
+
+i=3: min(3,1)=1.
+
+i=4: min(4,0)=0.
+
+Yes, that's correct.
+
+So the current level is min(i, size-1 -i).
+
+Then, the letter for that level is 'A' + level.
+
+Wait, for level 0: 'A'.
+
+Level 1: 'B'.
+
+Level 2: 'C'.
+
+Yes.
+
+So the letter is (char)('A' + level).
+
+But wait, for the middle row, the letter is the target letter. So for 'C', level 2 is 'C'.
+
+Yes.
+
+So for each row, the letter is 'A' + level.
+
+But wait, what about the rows that have two letters?
+
+Like in 'C' example, row 1 is ·B·B·. So the letters are B and B.
+
+So for each row, except the first and last, the letters are two copies of the current letter, separated by some spaces.
+
+Wait, but the first row is only one letter, and the last row is the same.
+
+Wait, no. The first row is row 0, which is the top, and the last row is row 4, which is the same as row 0.
+
+So for each row, except the middle row, the letters are two copies.
+
+Wait, no. The middle row is the target letter, which is only one letter? Or two letters?
+
+Looking at the examples:
+
+For 'C', the middle row is 'C···C' → two Cs.
+
+Wait, no, the example shows 'C···C' which is 5 characters. So it's C followed by three spaces and then C? Or is it C, then three dots (spaces), then C.
+
+Wait, the example for 'C' is:
+
+··A··
+·B·B·
+C···C
+·B·B·
+··A··
+
+So the middle row is 'C···C' which is 5 characters: C, three spaces, then C.
+
+Wait, no, the string is "C···C" which is 5 characters. So the letters are C and C, with three spaces in between.
+
+Wait, but that's not the case for the first row. The first row is "A" in the middle, with two spaces on each side.
+
+Wait, no, the first row is "··A··" which is 5 characters. So leading spaces 2, then A, then two trailing spaces.
+
+So for each row, the letters are:
+
+- If it's the middle row, then the target letter is in the middle, but wait no: in the 'C' example, the middle row is 'C···C' which is two Cs.
+
+Wait, that's confusing. So the middle row has two Cs, but the first and last rows have one A.
+
+Wait, but the problem says that all rows except the first and last have exactly two identical letters. So the middle row is not the first or last, so it has two letters.
+
+Wait, but in the 'C' example, the middle row is the third row (index 2), which is the target letter. So the middle row has two Cs.
+
+So for each row, except the first and last, the letters are two copies of the current letter.
+
+Wait, but the first row is the first, so it has one letter. The last row is the same as the first.
+
+So the general approach is:
+
+For each row i from 0 to size-1:
+
+1. Calculate leading_spaces = Math.Abs(i - middle_row).
+
+2. Calculate the current level: level = Math.Min(i, size-1 -i).
+
+3. The current letter is 'A' + level.
+
+4. The letters part is:
+
+   a. If it's the first row (i=0) or last row (i=size-1), then it's just one letter.
+
+   b. Else, it's two letters, separated by (size - 2*leading_spaces - 2) spaces.
+
+Wait, let's think about the 'C' example.
+
+For row 0:
+
+leading_spaces = 2.
+
+letters part is 'A'.
+
+So the row is "  A  " (with two leading and two trailing spaces).
+
+For row 1:
+
+leading_spaces =1.
+
+letters part is 'B' and 'B', with (5 - 2*1 - 2) = 5-2-2=1 space between them.
+
+So 'B·B' → but with leading and trailing spaces.
+
+Wait, the row is ·B·B·.
+
+Wait, the letters part is 'B' followed by one space, then 'B', making 'B·B'.
+
+Then, leading spaces 1, trailing spaces 1.
+
+So the row is '·B·B·'.
+
+Yes.
+
+For row 2 (middle row):
+
+leading_spaces 0.
+
+letters part is 'C' followed by (5 - 0*2 -2) = 5-0-2=3 spaces, then 'C'.
+
+So 'C···C'.
+
+Yes.
+
+So the letters part for non-middle rows is:
+
+if i is 0 or size-1: single letter.
+
+else: two letters separated by (size - 2*leading_spaces - 2) spaces.
+
+Wait, let's see for row 3 in 'C' example:
+
+i=3.
+
+leading_spaces = 1.
+
+level is 1.
+
+letter is 'B'.
+
+letters part is 'B' + (5 - 2*1 -2) = 5-2-2=1 space → 'B·B'.
+
+So the row is ·B·B·.
+
+Yes.
+
+So the formula for the letters part is:
+
+if i is 0 or size-1:
+
+   letters = current_letter.ToString();
+
+else:
+
+   spaces_between = size - 2*leading_spaces - 2;
+
+   letters = current_letter + new string(' ', spaces_between) + current_letter;
+
+Wait, but wait: the total length of the letters part is 2*current_letter's length plus the spaces between.
+
+Wait, no, each letter is one character. So for two letters, it's 2 + spaces_between.
+
+So the letters part is current_letter + (spaces_between) + current_letter.
+
+So the letters part's length is 2 + spaces_between.
+
+But the total row length is size.
+
+So the leading_spaces + letters_part_length + trailing_spaces = size.
+
+But leading_spaces = trailing_spaces.
+
+So 2*leading_spaces + letters_part_length = size.
+
+So letters_part_length = size - 2*leading_spaces.
+
+Which for two letters is 2 + spaces_between.
+
+So 2 + spaces_between = size - 2*leading_spaces.
+
+Which implies spaces_between = size - 2*leading_spaces - 2.
+
+Yes.
+
+So for each row, the letters part is:
+
+if it's the first or last row:
+
+   letters = current_letter.
+
+else:
+
+   letters = current_letter + (spaces_between) + current_letter.
+
+So putting it all together.
+
+Now, the steps to generate each row:
+
+1. Determine the size: 2n -1, where n is the position of the target letter in the alphabet.
+
+   For example, target 'C' is position 3, size is 5.
+
+2. middle_row = (size -1)/2 → for size 5, it's 2.
+
+3. For each row i from 0 to size-1:
+
+   a. leading_spaces = Math.Abs(i - middle_row).
+
+   b. level = Math.Min(i, size-1 -i).
+
+   c. current_letter = (char)('A' + level).
+
+   d. if i is 0 or size-1:
+
+       letters = current_letter.ToString();
+
+   e. else:
+
+       spaces_between = size - 2*leading_spaces - 2;
+
+       letters = current_letter.ToString() + new string(' ', spaces_between) + current_letter.ToString();
+
+   f. construct the row as:
+
+       new string(' ', leading_spaces) + letters + new string(' ', leading_spaces).
+
+Wait, but wait: the row should have leading_spaces, then letters, then trailing_spaces equal to leading_spaces.
+
+So the row is:
+
+string row = new string(' ', leading_spaces) + letters + new string(' ', leading_spaces);
+
+But wait, the letters part is already the correct length, so adding leading and trailing spaces would make the total length correct.
+
+Wait, let's test for 'C' row 0:
+
+leading_spaces = 2.
+
+letters is 'A' → length 1.
+
+row is "  A  " → 2 +1 +2 =5.
+
+Yes.
+
+Row 1:
+
+leading_spaces 1.
+
+letters is 'B·B' → length 3.
+
+row is " ·B·B· " → no, wait, leading_spaces is 1, letters is 3, so 1 +3 +1=5.
+
+Yes.
+
+Row 2:
+
+leading_spaces 0.
+
+letters is 'C···C' → length 5.
+
+row is "C···C" → 0 +5 +0=5.
+
+Yes.
+
+So the formula seems correct.
+
+Now, the code.
+
+The function is public static string Make(char target).
+
+So first, we need to compute the size.
+
+Compute n as target - 'A' +1.
+
+Wait, 'A' is 1, 'B' is 2, etc.
+
+So n = target - 'A' +1.
+
+size = 2*n -1.
+
+Then, middle_row = (size -1)/2.
+
+Then, for each row i from 0 to size-1:
+
+compute leading_spaces, level, current_letter.
+
+Then, letters.
+
+Then, construct the row.
+
+But wait, the letters for the middle row are two copies of the target letter.
+
+Wait, no. For the middle row, level is middle_row.
+
+Wait, for 'C', middle_row is 2, level is 2, current_letter is 'C'.
+
+So letters for the middle row is 'C' + spaces_between + 'C'.
+
+Which is correct.
+
+So the code can proceed as follows.
+
+Now, in C#, the function is:
+
+public static string Make(char target) {
+
+   // code here.
+
+}
+
+So steps:
+
+1. Compute n: int n = target - 'A' +1;
+
+2. Compute size: int size = 2*n -1;
+
+3. Compute middle_row: int middle_row = (size -1)/2;
+
+4. For each row i from 0 to size-1:
+
+   a. leading_spaces = Math.Abs(i - middle_row);
+
+   b. level = Math.Min(i, size-1 -i);
+
+   c. current_letter = (char)('A' + level);
+
+   d. if (i ==0 || i == size-1) {
+
+       letters = current_letter.ToString();
+
+   } else {
+
+       int spaces_between = size - 2*leading_spaces -2;
+
+       letters = current_letter.ToString() + new string(' ', spaces_between) + current_letter.ToString();
+
+   }
+
+   e. row = new string(' ', leading_spaces) + letters + new string(' ', leading_spaces);
+
+   f. add row to the result.
+
+}
+
+Wait, but wait: the letters part for the middle row is two letters, but the middle row is the target letter. So for 'C', the middle row is 'C···C', which is correct.
+
+So the code seems to handle that.
+
+Now, let's test for 'A' case.
+
+n=1, size=1.
+
+middle_row=0.
+
+i=0:
+
+leading_spaces=0.
+
+level=0.
+
+current_letter 'A'.
+
+i is 0, so letters is 'A'.
+
+row is "A".
+
+Which is correct.
+
+Another test case: 'B'.
+
+n=2, size=3.
+
+middle_row=1.
+
+Rows:
+
+i=0:
+
+leading_spaces=1.
+
+level=0.
+
+letters 'A'.
+
+row is "  A  " → no, wait size is 3.
+
+Wait, size is 3, so row is 3 characters.
+
+Wait, for i=0:
+
+leading_spaces =1.
+
+letters is 'A'.
+
+row is " A " → leading 1, letters 1, trailing 1: total 3.
+
+i=1:
+
+leading_spaces=0.
+
+level=1.
+
+current_letter 'B'.
+
+since i is not 0 or 2, letters is 'B' + (3 - 0*2 -2) = 3-0-2=1 space → 'B B'.
+
+so row is "B B".
+
+i=2:
+
+leading_spaces=1.
+
+letters 'A'.
+
+row is " A ".
+
+So the diamond for 'B' is:
+
+ A 
+
+B B
+
+ A 
+
+But wait, according to the problem statement, the diamond for 'B' should have 3 rows.
+
+Wait, let's see:
+
+Diamond for 'B' should be:
+
+·A·
+B·B
+·A·
+
+Wait, no, the size is 3, so each row is 3 characters.
+
+Wait, for 'B', the diamond is:
+
+·A·
+B·B
+·A·
+
+Which is 3 rows.
+
+So according to the code:
+
+i=0:
+
+leading_spaces=1.
+
+letters 'A'.
+
+row is " A " → which is ' A ' → but in the example, it's ·A·, which is 3 characters with A in the middle.
+
+Wait, but in the code, the row is constructed as new string(' ', leading_spaces) + letters + new string(' ', leading_spaces).
+
+So for i=0, leading_spaces=1.
+
+letters is 'A'.
+
+row is "  A  " → no, wait, size is 3.
+
+Wait, no, wait:
+
+Wait, for size=3, the row is 3 characters.
+
+So for i=0, leading_spaces=1.
+
+letters is 'A' → length 1.
+
+So the row is "  A  " → no, that's 5 characters. Wait, no, that can't be.
+
+Wait, I'm making a mistake here.
+
+Wait, for size=3, the row should be 3 characters.
+
+So for i=0:
+
+leading_spaces=1.
+
+letters is 'A' → length 1.
+
+So the row is "  A  " → which is 5 characters. That's wrong.
+
+Wait, no, that's not correct. Because the code is adding leading_spaces, then letters, then leading_spaces again.
+
+Wait, for i=0, leading_spaces is 1.
+
+letters is 'A' → length 1.
+
+So the row is " " (1) + "A" (1) + " " (1) → total 3 characters.
+
+Yes, that's correct.
+
+So the row is " A ".
+
+Which is correct for the 'B' example.
+
+So the code seems to handle that.
+
+Another test case: 'E' as in the example.
+
+n=5, size=9.
+
+middle_row=4.
+
+For i=0:
+
+leading_spaces=4.
+
+letters 'A'.
+
+row is "    A    " → 4 spaces, A, 4 spaces → total 9.
+
+Which is correct.
+
+i=1:
+
+leading_spaces=3.
+
+level=1 → 'B'.
+
+letters is 'B' + (9 - 2*3 -2) = 9-6-2=1 space → 'B B'.
+
+row is "   B B   " → 3 spaces, B B, 3 spaces → total 3 + 3 + 3 =9? Wait, 3 + 3 (B B is 3 characters) → 3+3=6, plus 3 trailing? No, wait, 3 leading, 3 letters (B B is 3?), no, 'B' + 1 space + 'B' is 3 characters.
+
+So 3 leading + 3 letters + 3 trailing → 9.
+
+Yes.
+
+So the code seems to handle that.
+
+Now, the code.
+
+Implementing this in C#.
+
+But wait, in C#, the function returns a string. But each row is a string, and the diamond is a string with each row separated by newlines.
+
+Wait, the function Make returns a single string, which is the diamond with each row separated by a newline.
+
+So the code should build each row as a string, then join them with newlines.
+
+So the steps:
+
+- Compute size.
+
+- For each row i from 0 to size-1:
+
+   compute leading_spaces, level, current_letter, letters.
+
+   construct row.
+
+- Join all rows with newlines.
+
+So in code:
+
+public static class Diamond
+{
+    public static string Make(char target)
+    {
+        int n = target - 'A' + 1;
+        int size = 2 * n - 1;
+        int middleRow = (size - 1) / 2;
+        List<string> rows = new List<string>();
+
+        for (int i = 0; i < size; i++)
+        {
+            int leadingSpaces = Math.Abs(i - middleRow);
+            int level = Math.Min(i, size - 1 - i);
+            char currentLetter = (char)('A' + level);
+
+            string letters;
+            if (i == 0 || i == size - 1)
+            {
+                letters = currentLetter.ToString();
+            }
+            else
+            {
+                int spacesBetween = size - 2 * leadingSpaces - 2;
+                letters = currentLetter.ToString() + new string(' ', spacesBetween) + currentLetter.ToString();
+            }
+
+            string row = new string(' ', leadingSpaces) + letters + new string(' ', leadingSpaces);
+            rows.Add(row);
+        }
+
+        return string.Join("\n", rows);
+    }
+}
+
+Wait, but in the 'C' example, the middle row is 'C···C' which is 5 characters. Let's see:
+
+i=2, leading_spaces=0.
+
+letters is 'C' + (5 - 0*2 -2) = 5-0-2=3 spaces → 'C   C' → which is 5 characters.
+
+Yes.
+
+But in the code, the letters are 'C' + 3 spaces + 'C' → which is 5 characters.
+
+Yes.
+
+So the code should handle that.
+
+Testing for 'E' case.
+
+But perhaps I should test for 'B' case.
+
+Wait, for 'B', the code produces:
+
+i=0: leading_spaces=1, letters 'A' → row is " A ".
+
+i=1: leading_spaces=0, letters 'B' + (3 -0*2 -2)=1 space → 'B B' → row is "B B".
+
+i=2: leading_spaces=1, letters 'A' → row is " A ".
+
+So the diamond is:
+
+ A 
+
+B B
+
+ A 
+
+Which is correct.
+
+Another test case: 'D'.
+
+n=4, size=7.
+
+middle_row=3.
+
+i=0: leading_spaces=3, letters 'A' → row is "   A   ".
+
+i=1: leading_spaces=2, letters 'B' + (7-4-2)=1 space → 'B B' → row is "  B B  ".
+
+i=2: leading_spaces=1, letters 'C' + (7-2-2)=3 spaces → 'C   C' → row is " C   C ".
+
+i=3: leading_spaces=0, letters 'D' + (7-0-2)=5 spaces → 'D     D' → row is "D     D".
+
+i=4: leading_spaces=1, letters 'C' + 3 spaces → 'C   C' → row is " C   C ".
+
+i=5: leading_spaces=2, letters 'B' +1 space → 'B B' → row is "  B B  ".
+
+i=6: leading_spaces=3, letters 'A' → row is "   A   ".
+
+So the diamond is:
+
+   A   
+  B B  
+ C   C 
+D     D
+ C   C 
+  B B  
+   A   
+
+Which seems correct.
+
+So the code seems to handle all cases.
+
+Now, I think this should solve the problem.
+
+</think>
+To solve this problem, we need to generate a diamond shape pattern based on a given target letter. The diamond should be symmetric both horizontally and vertically, with the target letter at the widest point. The pattern should follow specific rules regarding the placement of letters and spaces.
+
+### Approach
+1. **Determine the Size**: The size of the diamond is determined by the position of the target letter in the alphabet. For a target letter at position `n`, the size of the diamond is `2n - 1`.
+2. **Middle Row Calculation**: The middle row of the diamond is at index `(size - 1) / 2`.
+3. **Row Construction**: For each row, calculate the number of leading spaces, the current letter, and construct the row string accordingly:
+   - **Leading Spaces**: The number of leading spaces is the absolute difference between the current row index and the middle row index.
+   - **Current Letter**: The letter for the current row is determined by the minimum distance from the top or bottom of the diamond.
+   - **Letters Part**: For the first and last rows, only one letter is used. For other rows, two letters are used with spaces in between.
+4. **Construct Each Row**: Combine the leading spaces, letters, and trailing spaces to form each row of the diamond.
+5. **Join Rows**: Combine all rows into a single string with newline characters separating each row.
+
+### Solution Code
+```csharp
+using System.Collections.Generic;
+
+public static class Diamond
+{
+    public static string Make(char target)
+    {
+        int n = target - 'A' + 1;
+        int size = 2 * n - 1;
+        int middleRow = (size - 1) / 2;
+        List<string> rows = new List<string>();
+
+        for (int i = 0; i < size; i++)
+        {
+            int leadingSpaces = Math.Abs(i - middleRow);
+            int level = Math.Min(i, size - 1 - i);
+            char currentLetter = (char)('A' + level);
+
+            string letters;
+            if (i == 0 || i == size - 1)
+            {
+                letters = currentLetter.ToString();
+            }
+            else
+            {
+                int spacesBetween = size - 2 * leadingSpaces - 2;
+                letters = currentLetter.ToString() + new string(' ', spacesBetween) + currentLetter.ToString();
+            }
+
+            string row = new string(' ', leadingSpaces) + letters + new string(' ', leadingSpaces);
+            rows.Add(row);
+        }
+
+        return string.Join("\n", rows);
+    }
+}
+```
+
+### Explanation
+- **Size Calculation**: The size of the diamond is calculated based on the target letter's position in the alphabet, ensuring the diamond is square.
+- **Middle Row**: The middle row is the pivot point for symmetry, calculated as `(size - 1) / 2`.
+- **Row Construction**: Each row is constructed by determining the number of leading spaces, the current letter, and the letters part (either a single letter for the first and last rows or two letters with spaces in between for other rows).
+- **Symmetry and Structure**: The diamond is built to ensure symmetry by mirroring the top half in the bottom half, with the target letter at the center.
+
+This approach ensures that the diamond is constructed efficiently and correctly, adhering to all specified requirements.

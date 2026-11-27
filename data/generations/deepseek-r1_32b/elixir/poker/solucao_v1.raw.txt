@@ -1,0 +1,719 @@
+<think>
+Okay, I need to solve this problem where I have to determine the best poker hand from a list of hands. The function is called best_hand, and it takes a list of hands, each hand being a list of strings representing cards. I have to return the highest scoring hand(s), and if there's a tie, return all tied hands in the order they were received.
+
+First, I should think about how to evaluate each poker hand. Each hand has five cards, and each card has a rank and a suit. The ranks are from 2 to A, and suits are C, D, H, S. The order of the ranks is important for evaluating the strength of the hand.
+
+So, the first step is to figure out how to represent each hand in a way that makes it easy to compare. For each hand, I need to determine its type (like straight flush, four of a kind, etc.) and then assign a score that can be compared with other hands.
+
+I remember that in poker, the hand rankings from highest to lowest are:
+1. Straight flush (including royal flush)
+2. Four of a kind
+3. Full house
+4. Flush
+5. Straight
+6. Three of a kind
+7. Two pair
+8. One pair
+9. High card
+
+So, each hand can be categorized into one of these types. The higher the category, the better the hand. If two hands are in the same category, then we compare their specific details (like the ranks of the cards) to determine which is better.
+
+So, the plan is:
+1. For each hand, determine its type and the relevant details (like the ranks that make up the hand).
+2. Assign a numerical value to each type so that higher types have higher values.
+3. Compare each hand's type and then the details to determine which is better.
+
+Let's think about how to represent each hand's evaluation. Maybe each hand can be converted into a tuple where the first element is the type's numerical value, and the subsequent elements are the tiebreakers. Then, when comparing two hands, we can compare these tuples lexicographically.
+
+For example:
+- A straight flush might be represented as (8, highest card)
+- Four of a kind as (7, rank of the four, kicker)
+- Full house as (6, triplet rank, pair rank)
+- And so on.
+
+So, the first step is to write a function that takes a hand and returns this tuple.
+
+Let's break down each hand type and how to evaluate them.
+
+First, I need to process each hand into a list of ranks and suits. For each card, extract the rank and suit. The ranks need to be converted into numerical values for easier comparison. For example, '2' is 2, '3' is 3, ..., '10' is 10, 'J' is 11, 'Q' is 12, 'K' is 13, 'A' is 14. But wait, in the case of a straight like A-2-3-4-5, the Ace is treated as 1. So, I need to handle that case specially.
+
+So, for each card, I'll extract the rank part, convert it to a numerical value, and then sort the ranks. But for straights, I need to check if it's a low straight (A-2-3-4-5) or a high straight (10-J-Q-K-A).
+
+Let me outline the steps for evaluating a hand:
+
+1. Extract the ranks and suits from each card.
+2. Convert the ranks to numerical values.
+3. Sort the ranks in ascending order.
+4. Check for flush: all suits are the same.
+5. Check for straight: five consecutive ranks. Also, handle the special case of A-2-3-4-5 as a straight.
+6. Count the occurrences of each rank to determine pairs, three of a kind, etc.
+
+Let's think about how to implement each check.
+
+For the flush check: group the suits and see if all are the same. So, if the set of suits has size 1, it's a flush.
+
+For the straight check: after sorting the ranks, check if the difference between the highest and lowest is 4. But this doesn't account for the low straight. So, if the sorted ranks are [2,3,4,5,14], the difference is 12, which is not 4. So, in this case, we need to check if the ranks are A,2,3,4,5. So, another condition: if the ranks are [2,3,4,5,14], then it's a straight (low straight), and the high card is 5.
+
+So, the straight check can be done as follows:
+- If the ranks are consecutive (max - min ==4), then it's a straight.
+- Else, check if it's the low straight (A-2-3-4-5): ranks are [2,3,4,5,14], then it's a straight with high card 5.
+
+Once we have determined if it's a straight and/or flush, we can proceed to determine the hand type.
+
+Now, let's think about the counts of each rank. For example, in a four of a kind, one rank appears four times, and another appears once. For a full house, one rank appears three times, another appears two times. For a flush, all suits are same, but the ranks don't form a straight.
+
+So, the counts can be represented as a frequency map, where the key is the rank, and the value is the count. Then, we can sort the counts in descending order to determine the type.
+
+For example:
+- Four of a kind: counts would be [4,1]
+- Full house: [3,2]
+- Flush: counts vary, but not in a way that forms a straight.
+- Straight: counts are all 1, but in a sequence.
+- Three of a kind: counts [3,1,1]
+- Two pair: counts [2,2,1]
+- One pair: counts [2,1,1,1]
+- High card: all counts 1.
+
+So, the steps for evaluating a hand are:
+
+1. Extract and convert the ranks and suits.
+2. Check for flush (all suits same).
+3. Check for straight (consecutive ranks or low straight).
+4. Determine the counts of each rank.
+5. Based on the above, determine the hand type and the tiebreakers.
+
+Once the hand is evaluated into a tuple, comparing two hands is straightforward: compare their tuples. The tuple with the higher value is the better hand.
+
+So, the next step is to write a function that takes a hand and returns this tuple.
+
+Let me outline the function:
+
+def evaluate_hand(hand) do
+  # process the hand into ranks and suits
+  # convert ranks to numerical values
+  # sort the ranks
+  # check for flush
+  # check for straight
+  # count the ranks
+  # determine the hand type and tiebreakers
+  # return the tuple
+end
+
+Now, let's think about how to implement each part.
+
+First, processing the hand:
+
+Each card is a string like "4S", "5H", etc. So, for each card, the first part is the rank, the second is the suit.
+
+For example, "4S" has rank "4", suit "S".
+
+So, for each card in the hand, split into rank and suit.
+
+But wait, for "10C", the rank is "10", which is two characters. So, the split isn't straightforward. So, perhaps, for each card, the rank is the part before the last character, and the suit is the last character.
+
+Wait, no. For example, "AS" is Ace of Spades. So, the rank is "A", suit is "S". "10C" is rank "10", suit "C".
+
+So, the way to extract the rank is to take all characters except the last one as the rank, and the last character as the suit.
+
+So, for a card string, the suit is the last character, and the rank is the substring from the beginning to the second last character.
+
+So, in Elixir, for a card, we can do:
+
+suit = String.last(card)
+rank_str = String.slice(card, 0, String.length(card) - 1)
+
+Then, convert rank_str to a numerical value.
+
+The mapping is:
+"2" => 2
+...
+"10" => 10
+"J" => 11
+"Q" => 12
+"K" => 13
+"A" => 14
+
+So, create a function to convert rank_str to integer.
+
+Once we have the numerical ranks, sort them.
+
+Then, check for straight and flush.
+
+Check for flush: all suits are the same. So, if all elements in the suits list are equal.
+
+Check for straight: after sorting the ranks, see if they form a consecutive sequence. Also, handle the low straight case.
+
+So, sorted_ranks = Enum.sort(ranks)
+
+If (max - min ==4) and all consecutive, then straight.
+
+Else, check if it's the low straight: [2,3,4,5,14] → sorted as [2,3,4,5,14]. So, in this case, the max is 14, min is 2. 14 -2 =12, which is not 4. So, we need a special condition.
+
+So, if the sorted_ranks are [2,3,4,5,14], then it's a straight with high card 5.
+
+So, in code:
+
+is_straight = if (max - min ==4) do
+  true
+else
+  if sorted_ranks == [2,3,4,5,14] do
+    true
+  else
+    false
+  end
+end
+
+Wait, but in the case of [2,3,4,5,14], the max is 14, min is 2. So, 14-2=12, which is not 4. So, the first condition fails, but the second condition is true.
+
+So, in code:
+
+is_straight = (max - min ==4) or (sorted_ranks == [2,3,4,5,14])
+
+Wait, but what about other cases where the sorted_ranks are not consecutive but have a difference of 4? Like [10, J, Q, K, A] → sorted as [10,11,12,13,14]. max - min is 4 (14-10=4). So, that's a straight.
+
+So, the code for is_straight is:
+
+is_straight = (max - min ==4) or (sorted_ranks == [2,3,4,5,14])
+
+Wait, no. Because in the case of [2,3,4,5,6], the max - min is 4 (6-2=4), which is a straight. So, the first condition is true.
+
+But for [2,3,4,5,14], the first condition is false, but the second is true.
+
+So, the code should be:
+
+is_straight = (max - min ==4) or (sorted_ranks == [2,3,4,5,14])
+
+Wait, but that's not correct. Because the sorted_ranks for a low straight is [2,3,4,5,14], which is not consecutive. So, the first condition is false, but the second is true.
+
+So, the code for is_straight is:
+
+is_straight = (max - min ==4) or (sorted_ranks == [2,3,4,5,14])
+
+Wait, but what about other cases where the ranks are not consecutive but have a difference of 4? Like [10, J, Q, K, A] is a straight, which is handled by the first condition.
+
+So, that's correct.
+
+Once we have is_straight and is_flush, we can determine the hand type.
+
+If is_straight and is_flush, then it's a straight flush. The strength is determined by the highest card. Except in the case of the low straight, where the high card is 5.
+
+So, for the tuple, it would be (8, high_card).
+
+If it's a straight flush, then the tuple is (8, high_card).
+
+Next, four of a kind: four cards of the same rank.
+
+We can determine this by looking at the counts. The counts would be something like [4,1].
+
+So, in the counts, if any count is 4, then it's four of a kind.
+
+The tuple would be (7, four_rank, kicker_rank).
+
+Wait, but in four of a kind, the kicker is the remaining card. So, for example, four 4s and a 5: the tuple would be (7,4,5).
+
+Similarly, for full house: counts are [3,2].
+
+So, the tuple is (6, triplet_rank, pair_rank).
+
+For flush: all cards same suit, but not a straight. So, the tuple is (5, [ranks in descending order]).
+
+Wait, no. Because in flush, the highest card determines the strength. So, the tuple would be (5, high card, next high, etc.)
+
+Wait, but for comparing two flushes, you compare the highest card. If they are same, then next, etc.
+
+So, the tuple for flush would be (5, r1, r2, r3, r4, r5), where r1 >= r2 >= r3 >= r4 >= r5.
+
+Similarly for straight: (4, high card). Except for the low straight, which has high card 5.
+
+Then, three of a kind: counts [3,1,1]. So, tuple (3, triplet_rank, [kickers in descending order]).
+
+Wait, but the kickers are the other two cards. So, for example, three 5s, with kickers 7 and 3: the tuple would be (3,5,7,3).
+
+Wait, but in the tuple, the kickers are sorted in descending order. So, in this case, 7 and 3 would be in order 7,3.
+
+So, the tuple for three of a kind is (3, triplet_rank, kicker1, kicker2).
+
+Similarly, two pair: counts [2,2,1]. So, the tuple is (2, higher_pair_rank, lower_pair_rank, kicker_rank).
+
+One pair: counts [2,1,1,1]. Tuple is (1, pair_rank, [kickers in descending order]).
+
+High card: counts all 1. Tuple is (0, [ranks in descending order]).
+
+So, the plan is:
+
+- For each hand, extract ranks and suits.
+- Convert ranks to numerical values.
+- Sort the ranks.
+- Check for flush (all suits same).
+- Check for straight (as discussed).
+- Count the occurrences of each rank.
+- Based on the counts and straight/flush, determine the hand type and create the tuple.
+
+Now, let's think about how to implement the counts.
+
+In Elixir, we can use a frequency map. For example, for the hand [4,4,4,4,5], the frequency map would be % {4 =>4,5 =>1}.
+
+We can then get the counts as a list of {rank, count} pairs, sorted by count descending, then rank descending.
+
+Wait, but for four of a kind, we need to know which rank has four, and the kicker.
+
+So, perhaps, for the counts, we can create a list of {count, rank} pairs, sorted first by count descending, then by rank descending.
+
+For example, four of a kind would have [ {4,4}, {1,5} ].
+
+Then, for four of a kind, the four_rank is 4, and the kicker is 5.
+
+Similarly, for full house, the counts would be [ {3,5}, {2,4} ].
+
+So, the steps for counts:
+
+1. Create a frequency map of ranks.
+2. Convert the map into a list of {count, rank} tuples.
+3. Sort this list in descending order of count, then descending order of rank.
+
+So, in Elixir:
+
+counts = Enum.frequencies(ranks)
+count_list = Enum.map(counts, fn {r, c} -> {c, r} end)
+count_list = Enum.sort(count_list, fn a, b -> 
+  if a[0] != b[0], do: b[0] - a[0], else: b[1] - a[1] end)
+
+Wait, no. Because we want to sort first by count descending, then by rank descending. So, for two elements with the same count, the one with higher rank comes first.
+
+So, the sort function should compare the counts first. If counts are equal, compare the ranks.
+
+So, the sort function would be:
+
+fn a, b ->
+  if a[0] != b[0], do: b[0] - a[0], else: b[1] - a[1]
+end
+
+Yes.
+
+Once we have the count_list, we can determine the hand type.
+
+So, let's outline the evaluation steps:
+
+After extracting ranks and suits, and converting to numerical values:
+
+1. Check for flush: all suits same.
+2. Check for straight: as discussed.
+3. Create count_list as above.
+
+Then:
+
+If is_straight and is_flush:
+  if the straight is low (ranks [2,3,4,5,14]):
+    high = 5
+  else:
+    high = max(ranks)
+  tuple = {8, high}
+Else if any count is 4:
+  four_rank = count_list[0][1]
+  kicker = count_list[1][1]
+  tuple = {7, four_rank, kicker}
+Else if count_list[0][0] ==3 and count_list[1][0] ==2:
+  triplet_rank = count_list[0][1]
+  pair_rank = count_list[1][1]
+  tuple = {6, triplet_rank, pair_rank}
+Else if is_flush:
+  # sort the ranks in descending order
+  sorted_ranks_desc = Enum.sort(ranks, :desc)
+  tuple = {5, sorted_ranks_desc}
+Else if is_straight:
+  if sorted_ranks == [2,3,4,5,14]:
+    high =5
+  else:
+    high = max(ranks)
+  tuple = {4, high}
+Else if count_list[0][0] ==3:
+  # three of a kind
+  triplet_rank = count_list[0][1]
+  # the kickers are the other two ranks, sorted descending
+  kickers = Enum.filter(ranks, fn r -> r != triplet_rank end) |> Enum.sort(:desc)
+  tuple = {3, triplet_rank, kickers[0], kickers[1]}
+Else if count_list[0][0] ==2 and count_list[1][0] ==2:
+  # two pair
+  pair1_rank = count_list[0][1]
+  pair2_rank = count_list[1][1]
+  # determine which pair is higher
+  if pair1_rank > pair2_rank:
+    higher_pair = pair1_rank
+    lower_pair = pair2_rank
+  else:
+    higher_pair = pair2_rank
+    lower_pair = pair1_rank
+  kicker = Enum.find(ranks, fn r -> r != pair1_rank and r != pair2_rank end)
+  tuple = {2, higher_pair, lower_pair, kicker}
+Else if count_list[0][0] ==2:
+  # one pair
+  pair_rank = count_list[0][1]
+  kickers = Enum.filter(ranks, fn r -> r != pair_rank end) |> Enum.sort(:desc)
+  tuple = {1, pair_rank, kickers[0], kickers[1], kickers[2]}
+Else:
+  # high card
+  sorted_ranks_desc = Enum.sort(ranks, :desc)
+  tuple = {0, sorted_ranks_desc}
+
+Wait, but for high card, the tuple would be {0, [r1, r2, r3, r4, r5]}, where r1 is the highest.
+
+But when comparing two high card hands, we compare each card in order until a difference is found.
+
+So, the tuple for high card is {0, r1, r2, r3, r4, r5}.
+
+Wait, but in the tuple, the elements after the type are the tiebreakers. So, for high card, the tuple would be (0, r1, r2, r3, r4, r5), where r1 >= r2 >= r3 >= r4 >= r5.
+
+So, in code, for high card, the tuple is {0, r1, r2, r3, r4, r5}.
+
+But wait, in the case of high card, the tuple would have 6 elements. But for other hand types, the number of elements varies. So, when comparing tuples, the comparison is done element-wise.
+
+So, for example, a straight flush (8, 10) would be higher than a four of a kind (7, ...).
+
+Now, let's think about how to implement this in Elixir.
+
+First, the function to evaluate a hand:
+
+def evaluate_hand(hand) do
+  # process each card into rank and suit
+  ranks = []
+  suits = []
+  for card <- hand do
+    suit = String.last(card)
+    rank_str = String.slice(card, 0, String.length(card) - 1)
+    # convert rank_str to numerical value
+    rank = case rank_str do
+      "2" -> 2
+      "3" -> 3
+      "4" ->4
+      "5" ->5
+      "6" ->6
+      "7" ->7
+      "8" ->8
+      "9" ->9
+      "10" ->10
+      "J" ->11
+      "Q" ->12
+      "K" ->13
+      "A" ->14
+    end
+    ranks = [rank | ranks]
+    suits = [suit | suits]
+  end
+  ranks = Enum.sort(ranks)
+  suits = suits
+
+  # check for flush
+  is_flush = Enum.uniq(suits) |> Enum.count() == 1
+
+  # check for straight
+  max_rank = Enum.max(ranks)
+  min_rank = Enum.min(ranks)
+  is_straight = (max_rank - min_rank ==4) or (ranks == [2,3,4,5,14])
+
+  # count the ranks
+  counts = Enum.frequencies(ranks)
+  count_list = Enum.map(counts, fn {r, c} -> {c, r} end)
+  count_list = Enum.sort(count_list, fn a, b ->
+    if a[0] != b[0], do: b[0] - a[0], else: b[1] - a[1]
+  end)
+
+  # determine the hand type
+  if is_straight and is_flush do
+    if ranks == [2,3,4,5,14] do
+      high =5
+    else
+      high = max_rank
+    end
+    {8, high}
+  else
+    case count_list do
+      [{4, r}, {1, k}] ->
+        {7, r, k}
+      [{3, r1}, {2, r2}] ->
+        {6, r1, r2}
+      _ when is_flush ->
+        sorted_ranks_desc = Enum.sort(ranks, :desc)
+        {5, sorted_ranks_desc}
+      _ when is_straight ->
+        if ranks == [2,3,4,5,14] do
+          high =5
+        else
+          high = max_rank
+        end
+        {4, high}
+      [{3, r}, {1, k1}, {1, k2}] ->
+        kickers = Enum.sort([k1, k2], :desc)
+        {3, r, kickers[0], kickers[1]}
+      [{2, r1}, {2, r2}, {1, k}] ->
+        # determine higher pair
+        higher_pair = if r1 > r2, do: r1, else: r2
+        lower_pair = if r1 < r2, do: r1, else: r2
+        {2, higher_pair, lower_pair, k}
+      [{2, r}, {1, k1}, {1, k2}, {1, k3}] ->
+        kickers = Enum.sort([k1, k2, k3], :desc)
+        {1, r, kickers[0], kickers[1], kickers[2]}
+      _ ->
+        sorted_ranks_desc = Enum.sort(ranks, :desc)
+        {0, sorted_ranks_desc}
+    end
+  end
+end
+
+Wait, but in the case of two pair, the count_list would be [{2, r1}, {2, r2}, {1, k}], but in the code above, the case is [{2, r1}, {2, r2}, {1, k}], but in the code, the count_list is sorted by count then rank. So, for two pair, the count_list would have two elements with count 2, and one with count 1.
+
+Wait, but in the code, the count_list is a list of {count, rank} tuples sorted by count descending, then rank descending.
+
+So, for two pair, the count_list would be something like [{2, 10}, {2, 5}, {1, 3}].
+
+So, in the case clause, we have to match that.
+
+So, in the code, the case for two pair is:
+
+[{2, r1}, {2, r2}, {1, k}].
+
+But in the code, the count_list is a list of {count, rank} tuples, so the case would be:
+
+[{2, r1}, {2, r2}, {1, k}].
+
+But in the code, the count_list is a list, so the case would be:
+
+[{2, r1}, {2, r2}, {1, k}].
+
+So, in the code, the case for two pair is:
+
+[{2, r1}, {2, r2}, {1, k}].
+
+But wait, what about the order of r1 and r2? Because in the count_list, the higher rank comes first.
+
+So, for two pair, the higher pair is r1, and the lower is r2.
+
+So, in the code, higher_pair is r1, lower_pair is r2.
+
+So, the tuple becomes {2, r1, r2, k}.
+
+Wait, but in the code, the case is:
+
+[{2, r1}, {2, r2}, {1, k}].
+
+But in the code, the count_list is sorted by count descending, then rank descending. So, for two pair, the higher pair comes first.
+
+So, in the code, the higher pair is r1, lower is r2.
+
+So, the code for two pair is correct.
+
+Now, let's think about the case for one pair.
+
+In the count_list, it would be [{2, r}, {1, k1}, {1, k2}, {1, k3}].
+
+So, the code for one pair is:
+
+[{2, r}, {1, k1}, {1, k2}, {1, k3}].
+
+Then, the kickers are [k1, k2, k3], which are the other three ranks. But since the count_list is sorted by rank descending, the kickers are in the order of their ranks.
+
+Wait, no. Because in the count_list, the kickers are in the order of their ranks, but in the case of one pair, the kickers are the other three ranks, which may not be in order.
+
+Wait, no. Because in the count_list, the kickers are the ranks that have count 1, but they are not necessarily in order. So, in the code, after extracting the pair_rank, the kickers are the other three ranks, which may not be sorted.
+
+So, in the code, for one pair, the kickers are the other three ranks, which are sorted in descending order.
+
+So, in the code:
+
+kickers = Enum.filter(ranks, fn r -> r != pair_rank end) |> Enum.sort(:desc)
+
+Yes.
+
+Now, let's think about the high card case.
+
+In the code, the else clause is:
+
+_ ->
+  sorted_ranks_desc = Enum.sort(ranks, :desc)
+  {0, sorted_ranks_desc}
+
+Yes.
+
+So, the evaluate_hand function returns a tuple that can be used to compare hands.
+
+Once each hand is evaluated into such a tuple, the next step is to find the hand(s) with the highest tuple.
+
+So, the plan is:
+
+1. For each hand in the input list, evaluate it into a tuple.
+2. Find the maximum tuple.
+3. Collect all hands that have this maximum tuple.
+4. Return these hands in the order they appeared in the input.
+
+So, in the best_hand function:
+
+def best_hand(hands) do
+  # evaluate each hand into a tuple
+  evaluated = Enum.map(hands, fn hand -> {evaluate_hand(hand), hand} end)
+  # find the maximum tuple
+  max_tuple = Enum.max_by(evaluated, fn {tuple, _} -> tuple end)
+  # collect all hands with max_tuple
+  best = Enum.filter(evaluated, fn {t, _} -> t == max_tuple end) |> Enum.map(fn {_, h} -> h end)
+  best
+end
+
+Wait, but in Elixir, the Enum.max_by function returns the element with the maximum key. So, in this case, evaluated is a list of {tuple, hand} pairs. So, the max_tuple is the tuple with the highest value.
+
+But wait, no. Because Enum.max_by takes a function that returns the key to compare. So, in this case, the function is fn {tuple, _} -> tuple end. So, it will compare the tuples and find the maximum.
+
+Yes.
+
+Once the max_tuple is found, we collect all hands whose tuple equals max_tuple.
+
+So, the code for best_hand is as above.
+
+But wait, in the code, the evaluated list is a list of {tuple, hand} pairs. So, to find the max_tuple, we can extract all the tuples and find the maximum.
+
+Alternatively, we can find the maximum tuple by comparing all the tuples.
+
+But the code as written should work.
+
+Now, let's test this logic with some examples.
+
+Example 1:
+
+Hand1: [4S,5H,4C,5D,4H] → Full house (5s over 4s)
+Hand2: [2S,3S,4S,5S,6S] → Straight flush, high 6
+Hand3: [AS,2S,3S,4S,5S] → Straight flush, low straight, high 5.
+
+So, Hand2 is a straight flush with high 6, which is higher than Hand3's straight flush with high 5.
+
+So, the best hand is Hand2.
+
+Another example:
+
+Hand1: [2H,2D,2S,2C,3H] → four of a kind, 2s over 3
+Hand2: [3H,3D,3S,3C,2H] → four of a kind, 3s over 2.
+
+So, Hand2 is better.
+
+Another example:
+
+Hand1: [2H,3H,4H,5H,6H] → straight flush, high 6
+Hand2: [2S,3S,4S,5S,6S] → same as Hand1.
+
+So, both are straight flushes with same high card. So, they tie.
+
+So, the best_hand function should return both hands in the order they were received.
+
+Another example:
+
+Hand1: [2H,3H,4H,5H,7H] → flush, high 7
+Hand2: [2S,3S,4S,5S,6S] → straight flush, high 6.
+
+So, Hand2 is better.
+
+Now, let's think about the case where two hands have the same tuple.
+
+For example, two high card hands with same ranks in same order.
+
+In that case, they are considered tied.
+
+So, the code should collect all such hands.
+
+Now, let's think about the code.
+
+Potential issues:
+
+- Handling the low straight correctly.
+- Correctly sorting the count_list.
+- Correctly handling the tiebreakers for each hand type.
+
+Another thing to consider is that in the case of a straight, the tuple is (4, high). So, for a low straight, high is 5.
+
+So, in the code, when the ranks are [2,3,4,5,14], the is_straight is true, and the high is 5.
+
+Yes.
+
+Another test case:
+
+Hand: [10H, JH, QH, KH, AH] → straight flush, high A (14). So, tuple is (8,14).
+
+Another hand: [2H,3H,4H,5H,6H] → straight flush, high 6. So, tuple is (8,6). So, the first hand is better.
+
+Another test case:
+
+Hand1: [2H,2D,2S,2C,3H] → four of a kind, 2s over 3. Tuple is (7,2,3).
+Hand2: [3H,3D,3S,3C,2H] → four of a kind, 3s over 2. Tuple is (7,3,2). So, Hand2 is better.
+
+Another test case:
+
+Hand1: [2H,2D,3H,3D,3S] → full house, triplet 3s over pair 2s. Tuple is (6,3,2).
+Hand2: [4H,4D,4S,5H,5D] → full house, triplet 4s over pair 5s. Tuple is (6,4,5). So, Hand2 is better.
+
+Another test case:
+
+Hand1: [2H,3H,4H,5H,7H] → flush. The ranks are [2,3,4,5,7]. So, the tuple is (5,7,5,4,3,2).
+Hand2: [2S,3S,4S,5S,6S] → straight flush, high 6. So, Hand2 is better.
+
+Another test case:
+
+Hand1: [2H,3H,4H,5H,6H] → straight flush, high 6. Tuple (8,6).
+Hand2: [2S,3S,4S,5S,7S] → straight flush, high 7. Tuple (8,7). So, Hand2 is better.
+
+Now, let's think about the code for the evaluate_hand function.
+
+Potential issues:
+
+- The code for two pair may have a bug. Let's see.
+
+In the case of two pair, the count_list is [{2, r1}, {2, r2}, {1, k}].
+
+In the code, higher_pair is r1, lower_pair is r2.
+
+But what if r2 is higher than r1?
+
+No, because the count_list is sorted by rank descending. So, in the count_list, the higher rank comes first.
+
+Wait, no. Because the count_list is sorted by count descending, then rank descending.
+
+So, for two pair, the count is same (2), so the higher rank comes first.
+
+So, in the count_list, the higher pair is first.
+
+So, in the code, higher_pair is r1, lower_pair is r2.
+
+Yes.
+
+Another potential issue: in the case of one pair, the kickers are sorted in descending order.
+
+Yes, because the code does:
+
+kickers = Enum.filter(ranks, fn r -> r != pair_rank end) |> Enum.sort(:desc)
+
+So, the kickers are sorted in descending order.
+
+Another potential issue: in the high card case, the tuple is {0, [r1, r2, r3, r4, r5]}.
+
+But when comparing two high card hands, the tuples are compared element-wise.
+
+So, for example, if hand1 has tuple {0, 14, 10, 5, 3, 2} and hand2 has {0, 14, 10, 5, 4, 2}, then hand1 is better because the fourth element is 3 vs 4.
+
+Wait, no. Because in the tuple, the elements are compared in order. So, the first element is 0 for both, then 14, then 10, then 5, then 3 vs 4.
+
+So, in the fourth position, 3 <4, so hand2 is better.
+
+Yes.
+
+So, the code should correctly handle this.
+
+Another test case:
+
+Hand1: [AS, KS, QS, JS, 9S] → straight flush, high A (14). Tuple (8,14).
+Hand2: [AS, KS, QS, JS, 8S] → straight flush, high K (13). Tuple (8,13). So, Hand1 is better.
+
+Another test case:
+
+Hand1: [2H,2D,2S,2C,3H] → four of a kind, 2s over 3. Tuple (7,2,3).
+Hand2: [2H,2D,2S,2C,4H] → four of a kind, 2s over 4. Tuple (7,2,4). So, Hand2 is better.
+
+Yes.
+
+Now, let's think about the code for the best_hand function.
+
+The code maps each hand
+</think>

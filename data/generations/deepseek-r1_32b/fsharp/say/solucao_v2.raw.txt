@@ -1,0 +1,821 @@
+<think>
+Okay, I need to solve this problem where I have to convert a given number into its English word representation. The number can be as large as 999,999,999,999, which is up to the trillions. So, I should think about how to break this down.
+
+First, I remember that numbers can be divided into groups. Like, every three digits form a group, such as hundreds, thousands, millions, etc. So, for example, 123,456,789 would be split into 123 (million), 456 (thousand), and 789 (hundred). Each of these groups can be processed separately and then combined with the appropriate scale word like thousand, million, etc.
+
+So, the plan is to create a function that handles numbers up to three digits and then another function that processes the entire number by breaking it into these groups.
+
+Let me think about the helper functions I'll need. One function could handle numbers less than 20, as those have unique names. Then, for numbers between 20 and 99, I can have another function that handles the tens and the ones place. For numbers up to three digits, I can handle the hundreds place and then the remaining two digits.
+
+Wait, right. So, for numbers less than 20, it's straightforward—each has a unique word. For 20 to 99, it's the tens part plus the ones part if it's not zero. For hundreds, it's the hundreds digit plus "hundred" and then the remaining two digits.
+
+So, I'll need a function called numberToWords that takes an integer and returns a string. But since the number can be up to 999,999,999,999, I need to handle each group of three digits and append the correct scale word.
+
+Let me outline the steps:
+
+1. If the number is zero, return "zero".
+2. Otherwise, process the number in groups of three digits, starting from the least significant digits.
+3. For each group, convert it to words and then append the appropriate scale word (like thousand, million, etc.) if the group is not zero.
+4. Combine all these parts into the final string.
+
+So, I'll need a helper function that converts a three-digit number into words. Let's call it convertThreeDigits. This function will handle numbers from 0 to 999.
+
+Inside convertThreeDigits:
+- If the number is zero, return an empty string.
+- Otherwise, process the hundreds place, then the tens and ones.
+
+Wait, but for numbers like 100, it's "one hundred", not "one hundred zero". So, the function should handle that.
+
+Another helper function could be for numbers less than 100. Let's call it convertTwoDigits. This will handle numbers from 0 to 99.
+
+In convertTwoDigits:
+- If the number is less than 20, return the corresponding word.
+- Else, get the tens part (like twenty, thirty) and then the ones part if it's not zero.
+
+So, putting it all together:
+
+The main function will split the number into groups of three digits, process each group, and append the scale word (like thousand, million, etc.) based on the group's position.
+
+Wait, but how do I split the number into groups? For example, for 123456789, the groups are 123 (million), 456 (thousand), 789 (hundred). So, I can process the number by taking modulo 1000 each time and then dividing by 1000.
+
+So, the steps for the main function:
+- Initialize an empty list to hold the parts.
+- Define the scale words: ["", "thousand", "million", "billion", "trillion"].
+- For each scale, extract the current group (number % 1000), convert it to words, and if it's not empty, add the scale word.
+- Then, divide the number by 1000 and proceed to the next scale.
+- Continue until the number is zero.
+- Finally, reverse the list of parts and join them with spaces.
+
+Wait, but the scales go beyond million. For numbers up to 999,999,999,999, the scales are up to trillion. So, the scales list should include up to trillion.
+
+Wait, let's think about the scales:
+- 0-999: no scale
+- 1000-999,999: thousand
+- 1,000,000-999,999,999: million
+- 1,000,000,000-999,999,999,999: billion
+Wait, no. Wait, 1,000,000 is million, 1,000,000,000 is billion, 1,000,000,000,000 is trillion.
+
+So, the scales list should be ["", "thousand", "million", "billion", "trillion"].
+
+Wait, but for 1,234,567,890, the groups are 1 (billion), 234 (million), 567 (thousand), 890 (hundred). So, each group is processed with the corresponding scale.
+
+So, in the main function, for each group, we process it, and if it's non-zero, we add the scale word.
+
+So, the code structure in F# would be something like:
+
+let numberToWords (num: int64) : string =
+    if num = 0L then "zero"
+    else
+        let scales = ["", "thousand", "million", "billion", "trillion"]
+        let mutable n = num
+        let mutable parts = []
+        let mutable scaleIndex = 0
+        while n > 0L do
+            let group = n % 1000L
+            n <- n / 1000L
+            let groupStr = convertThreeDigits group
+            if groupStr <> "" then
+                if scaleIndex < scales.Length then
+                    let scale = scales[scaleIndex]
+                    parts <- (groupStr + " " + scale).Trim() :: parts
+                else
+                    // handle higher scales if needed, but for this problem, up to trillion is enough
+                    ()
+            scaleIndex <- scaleIndex + 1
+        // Now, reverse the parts and join
+        parts |> List.rev |> String.concat " "
+
+Wait, but in the code above, the groupStr is the converted three digits, and then we add the scale. But for groupStr, if it's zero, we don't add anything. So, for example, if the group is 0, we skip adding that part.
+
+Wait, but in the code, groupStr is the result of convertThreeDigits, which returns an empty string if the group is zero. So, in that case, we don't add anything to the parts.
+
+Wait, but in the code above, the group is n % 1000L, which could be zero. So, for example, if the group is zero, groupStr is empty, and we don't add anything to parts.
+
+But wait, what about when the group is zero but higher groups are non-zero? For example, 1,000,000 would be split into 1 (million group), 0 (thousand group), 0 (hundred group). So, the thousand and hundred groups are zero, so their groupStr is empty, and only the million part is added.
+
+So, the code should correctly handle that.
+
+Now, the helper functions:
+
+First, convertThreeDigits.
+
+This function takes a number from 0 to 999 and returns its word representation.
+
+So, in F#:
+
+let convertThreeDigits (n: int64) : string =
+    if n = 0L then ""
+    else
+        let hundreds = n / 100L
+        let remainder = n % 100L
+        let hundredsStr = if hundreds > 0L then (convertOneDigit hundreds) + " hundred " else ""
+        let remainderStr = convertTwoDigits remainder
+        (hundredsStr + remainderStr).Trim()
+
+Wait, but what about when the remainder is zero? Like 500, which should be "five hundred", not "five hundred zero".
+
+So, the convertTwoDigits function should return an empty string when the input is zero.
+
+Wait, but in the helper function for two digits, if the input is zero, it returns an empty string.
+
+Wait, let's think about convertTwoDigits.
+
+convertTwoDigits takes a number from 0 to 99.
+
+If it's less than 20, it returns the corresponding word.
+
+Else, it's the tens part plus the ones part if the ones are non-zero.
+
+So, for 0, it returns empty string.
+
+So, in the case of 500, the hundredsStr is "five hundred ", and the remainderStr is empty. So, the result is "five hundred".
+
+But in the code above, when we have hundredsStr + remainderStr, it's "five hundred " + "", which is "five hundred ", then Trim() makes it "five hundred".
+
+Wait, but in the code, I have hundredsStr as "five hundred " (with a space), and then remainderStr is empty. So, the total is "five hundred ", which after Trim() becomes "five hundred".
+
+Yes, that's correct.
+
+Now, the convertTwoDigits function:
+
+let convertTwoDigits (n: int64) : string =
+    if n < 20L then
+        convertOneDigit n
+    else
+        let tens = n / 10L
+        let ones = n % 10L
+        let tensStr = convertTens tens
+        let onesStr = if ones > 0L then " " + convertOneDigit ones else ""
+        tensStr + onesStr
+
+Wait, but what about when n is 30? Then, ones is zero, so onesStr is empty. So, it returns "thirty".
+
+Yes.
+
+Now, the functions convertOneDigit and convertTens.
+
+convertOneDigit takes a number from 0 to 19 and returns the corresponding word.
+
+So, a lookup table.
+
+Similarly, convertTens takes a number from 2 to 9 and returns the corresponding tens word.
+
+Wait, but in convertTwoDigits, n is between 20 and 99. So, tens is between 2 and 9.
+
+So, the functions:
+
+let convertOneDigit (n: int64) : string =
+    match n with
+    | 0L -> ""
+    | 1L -> "one"
+    | 2L -> "two"
+    | 3L -> "three"
+    | 4L -> "four"
+    | 5L -> "five"
+    | 6L -> "six"
+    | 7L -> "seven"
+    | 8L -> "eight"
+    | 9L -> "nine"
+    | 10L -> "ten"
+    | 11L -> "eleven"
+    | 12L -> "twelve"
+    | 13L -> "thirteen"
+    | 14L -> "fourteen"
+    | 15L -> "fifteen"
+    | 16L -> "sixteen"
+    | 17L -> "seventeen"
+    | 18L -> "eighteen"
+    | 19L -> "nineteen"
+    | _ -> ""
+
+Wait, but in the function, n can be up to 19. So, the match covers all cases.
+
+Similarly, convertTens:
+
+let convertTens (n: int64) : string =
+    match n with
+    | 2L -> "twenty"
+    | 3L -> "thirty"
+    | 4L -> "forty"
+    | 5L -> "fifty"
+    | 6L -> "sixty"
+    | 7L -> "seventy"
+    | 8L -> "eighty"
+    | 9L -> "ninety"
+    | _ -> ""
+
+Wait, but in convertTwoDigits, n is between 20 and 99, so tens is between 2 and 9. So, the match is correct.
+
+Now, putting it all together.
+
+Wait, but in the main function, when the number is zero, we return "zero". Otherwise, we process each group.
+
+But what about when the number is, say, 1000? The groups are 0 (hundred), 1 (thousand). So, the parts would be "one thousand".
+
+Wait, let's test the code with some examples.
+
+Test case 1: 0 → "zero"
+
+Test case 2: 1 → "one"
+
+Test case 3: 12 → "twelve"
+
+Test case 4: 123 → "one hundred twenty-three"
+
+Wait, but in the code, the hyphen is not handled. Oh right, because in the examples, 123 is written as "one hundred twenty-three". So, the code as written would produce "one hundred twenty three", which is incorrect.
+
+Ah, right. So, I need to handle the hyphenation for numbers between 21 and 99 where the ones digit is non-zero.
+
+So, in the convertTwoDigits function, when the number is between 21 and 99 and the ones digit is non-zero, the ones part should be hyphenated.
+
+Wait, but how? Because in the current code, it's adding a space between the tens and ones. For example, 21 becomes "twenty one", but it should be "twenty-one".
+
+So, I need to modify the code to include a hyphen in such cases.
+
+So, in the convertTwoDigits function, when the ones digit is non-zero, the onesStr should be hyphenated.
+
+So, in the code:
+
+let onesStr = if ones > 0L then "-" + convertOneDigit ones else ""
+
+Wait, but then for 21, it would be "twenty-one".
+
+Yes.
+
+So, the code for convertTwoDigits should be adjusted.
+
+So, the function becomes:
+
+let convertTwoDigits (n: int64) : string =
+    if n < 20L then
+        convertOneDigit n
+    else
+        let tens = n / 10L
+        let ones = n % 10L
+        let tensStr = convertTens tens
+        let onesStr = if ones > 0L then "-" + convertOneDigit ones else ""
+        tensStr + onesStr
+
+Wait, but what about when n is 30? Then, ones is zero, so onesStr is empty. So, it returns "thirty".
+
+Yes.
+
+So, that's correct.
+
+Now, another test case: 123 → "one hundred twenty-three".
+
+In the code, the hundredsStr is "one hundred ", and the remainderStr is "twenty-three". So, the total is "one hundred twenty-three".
+
+Yes.
+
+Another test case: 1000 → "one thousand".
+
+Another test case: 1001 → "one thousand one".
+
+Another test case: 123456 → "one hundred twenty-three thousand four hundred fifty-six".
+
+Wait, let's see:
+
+123456 is 123,456.
+
+So, the groups are 123 (thousand), 456 (hundred).
+
+So, the code would process 456 as "four hundred fifty-six", then 123 as "one hundred twenty-three thousand".
+
+So, the parts list would be ["one hundred twenty-three thousand", "four hundred fifty-six"], but wait, no. Because the code processes the groups starting from the least significant digits.
+
+Wait, no. Let me think again.
+
+The code in the main function:
+
+n starts as 123456.
+
+First iteration: group = 123456 % 1000 = 456. n becomes 123.
+
+scaleIndex is 0, so scale is "".
+
+groupStr is convertThreeDigits(456) → "four hundred fifty-six".
+
+So, parts is ["four hundred fifty-six"].
+
+Then, scaleIndex increments to 1.
+
+n is 123, which is >0.
+
+group = 123 % 1000 = 123. n becomes 0.
+
+scaleIndex is 1, so scale is "thousand".
+
+groupStr is convertThreeDigits(123) → "one hundred twenty-three".
+
+So, parts becomes ["one hundred twenty-three thousand", "four hundred fifty-six"].
+
+Wait, no. Because in the code, parts is built as (groupStr + " " + scale).Trim() :: parts.
+
+Wait, in the first iteration, groupStr is "four hundred fifty-six", scale is "", so the part is "four hundred fifty-six".
+
+In the second iteration, groupStr is "one hundred twenty-three", scale is "thousand", so the part is "one hundred twenty-three thousand".
+
+So, parts is ["four hundred fifty-six", "one hundred twenty-three thousand"].
+
+Then, after the loop, parts is reversed, so it becomes ["one hundred twenty-three thousand", "four hundred fifty-six"], and joined with spaces.
+
+So, the result is "one hundred twenty-three thousand four hundred fifty-six".
+
+Which is correct.
+
+Another test case: 1000000 → "one million".
+
+Another test case: 1000001 → "one million one".
+
+Another test case: 123456789 → 123,456,789 → 123 million, 456 thousand, 789.
+
+So, the code would process 789 as groupStr "seven hundred eighty-nine", scale "", then 456 as "four hundred fifty-six thousand", then 123 as "one hundred twenty-three million".
+
+So, the parts list after processing would be ["seven hundred eighty-nine", "four hundred fifty-six thousand", "one hundred twenty-three million"].
+
+Reversed, it becomes ["one hundred twenty-three million", "four hundred fifty-six thousand", "seven hundred eighty-nine"], joined as "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+Which is correct.
+
+Now, what about numbers like 1000000000 → 1,000,000,000 → "one billion".
+
+Another test case: 1000000000000 → "one trillion".
+
+Now, what about 1000000001 → "one billion one".
+
+So, the code should handle that.
+
+Now, what about numbers like 100000 → 100,000 → "one hundred thousand".
+
+Yes.
+
+Another test case: 1000000 → "one million".
+
+Another test case: 1000000000 → "one billion".
+
+Another test case: 1000000000000 → "one trillion".
+
+Now, what about 1000000000001 → "one trillion one".
+
+Yes.
+
+Now, what about 1000000000000000? Wait, but the problem says up to 999,999,999,999, which is 999 billion 999 million 999 thousand 999. So, the code should handle up to trillion.
+
+Wait, 999,999,999,999 is 999 billion 999 million 999 thousand 999.
+
+So, the code should handle that.
+
+Now, what about numbers like 1000000 → "one million".
+
+What about 100000 → "one hundred thousand".
+
+Yes.
+
+Now, what about 1000 → "one thousand".
+
+Yes.
+
+What about 100 → "one hundred".
+
+Yes.
+
+What about 10 → "ten".
+
+Yes.
+
+What about 5 → "five".
+
+Yes.
+
+What about 0 → "zero".
+
+Yes.
+
+Now, what about 2000 → "two thousand".
+
+Yes.
+
+What about 2001 → "two thousand one".
+
+Yes.
+
+What about 2010 → "two thousand ten".
+
+Yes.
+
+What about 2011 → "two thousand eleven".
+
+Yes.
+
+What about 2100 → "two thousand one hundred".
+
+Yes.
+
+What about 2101 → "two thousand one hundred one".
+
+Yes.
+
+What about 2111 → "two thousand one hundred eleven".
+
+Yes.
+
+Now, what about 1000000000000 → "one trillion".
+
+Yes.
+
+What about 1234567890 → 1,234,567,890 → 1 billion, 234 million, 567 thousand, 890.
+
+So, the code should process each group correctly.
+
+So, the code seems to handle all these cases.
+
+Now, let's think about the code structure.
+
+In F#, the functions are written as let bindings.
+
+So, the module Say will have the function numberToWords.
+
+But in F#, the function can't be recursive in the same module unless it's defined as such.
+
+Wait, but in this case, the helper functions are called by numberToWords, so they need to be defined inside the same module.
+
+So, the code structure would be:
+
+module Say
+
+let convertOneDigit (n: int64) : string =
+    // implementation
+
+let convertTens (n: int64) : string =
+    // implementation
+
+let convertTwoDigits (n: int64) : string =
+    // implementation
+
+let convertThreeDigits (n: int64) : string =
+    // implementation
+
+let numberToWords (num: int64) : string =
+    // implementation
+
+But wait, in F#, functions are defined in the order they appear. So, the helper functions must be defined before they are used.
+
+So, the code should have the helper functions first, then the main function.
+
+But in the starter code, the module is empty, so I have to write all the functions inside.
+
+So, the code will have all these helper functions.
+
+Now, let's think about the code.
+
+Wait, but in F#, the functions are case-sensitive. So, the function names should be correct.
+
+Now, let's write the code.
+
+First, the helper functions.
+
+convertOneDigit:
+
+let convertOneDigit (n: int64) : string =
+    match n with
+    | 0L -> ""
+    | 1L -> "one"
+    | 2L -> "two"
+    | 3L -> "three"
+    | 4L -> "four"
+    | 5L -> "five"
+    | 6L -> "six"
+    | 7L -> "seven"
+    | 8L -> "eight"
+    | 9L -> "nine"
+    | 10L -> "ten"
+    | 11L -> "eleven"
+    | 12L -> "twelve"
+    | 13L -> "thirteen"
+    | 14L -> "fourteen"
+    | 15L -> "fifteen"
+    | 16L -> "sixteen"
+    | 17L -> "seventeen"
+    | 18L -> "eighteen"
+    | 19L -> "nineteen"
+    | _ -> ""
+
+convertTens:
+
+let convertTens (n: int64) : string =
+    match n with
+    | 2L -> "twenty"
+    | 3L -> "thirty"
+    | 4L -> "forty"
+    | 5L -> "fifty"
+    | 6L -> "sixty"
+    | 7L -> "seventy"
+    | 8L -> "eighty"
+    | 9L -> "ninety"
+    | _ -> ""
+
+convertTwoDigits:
+
+let convertTwoDigits (n: int64) : string =
+    if n < 20L then
+        convertOneDigit n
+    else
+        let tens = n / 10L
+        let ones = n % 10L
+        let tensStr = convertTens tens
+        let onesStr = if ones > 0L then "-" + convertOneDigit ones else ""
+        tensStr + onesStr
+
+convertThreeDigits:
+
+let convertThreeDigits (n: int64) : string =
+    if n = 0L then ""
+    else
+        let hundreds = n / 100L
+        let remainder = n % 100L
+        let hundredsStr = if hundreds > 0L then (convertOneDigit hundreds) + " hundred " else ""
+        let remainderStr = convertTwoDigits remainder
+        (hundredsStr + remainderStr).Trim()
+
+Wait, but in the code above, hundredsStr is "five hundred " (with a space), and remainderStr is "twenty-three". So, when concatenated, it's "five hundred twenty-three".
+
+But when the remainder is zero, like 500, the remainderStr is empty, so it becomes "five hundred " → Trim() → "five hundred".
+
+Yes.
+
+Now, the main function:
+
+let numberToWords (num: int64) : string =
+    if num = 0L then "zero"
+    else
+        let scales = ["", "thousand", "million", "billion", "trillion"]
+        let mutable n = num
+        let mutable parts = []
+        let mutable scaleIndex = 0
+        while n > 0L do
+            let group = n % 1000L
+            n <- n / 1000L
+            let groupStr = convertThreeDigits group
+            if groupStr <> "" then
+                let scale = scales[scaleIndex]
+                let part = groupStr + " " + scale
+                parts <- part.Trim() :: parts
+            scaleIndex <- scaleIndex + 1
+        parts |> List.rev |> String.concat " "
+
+Wait, but in the code above, when groupStr is non-empty, we add the scale. But for groupStr, it's possible that it's empty even if group is non-zero? No, because convertThreeDigits returns empty only when group is zero.
+
+Wait, no. Because convertThreeDigits returns empty only when group is zero. So, if group is non-zero, groupStr is non-empty.
+
+So, in the code, for each group, if group is non-zero, groupStr is non-empty, and we add the scale.
+
+So, the code should correctly process each group.
+
+Now, testing the code.
+
+Test case: 0 → "zero".
+
+Test case: 1 → "one".
+
+Test case: 12 → "twelve".
+
+Test case: 123 → "one hundred twenty-three".
+
+Test case: 1234 → "one thousand two hundred thirty-four".
+
+Wait, but according to the example, 1,234 → "one thousand two hundred thirty-four".
+
+Yes.
+
+Another test case: 1000000 → "one million".
+
+Another test case: 1000001 → "one million one".
+
+Another test case: 123456789 → "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+Yes.
+
+Another test case: 1000000000 → "one billion".
+
+Another test case: 1000000000000 → "one trillion".
+
+Another test case: 1000000000001 → "one trillion one".
+
+Yes.
+
+Another test case: 1000000000000000 → but the problem says up to 999,999,999,999, which is 999 billion 999 million 999 thousand 999. So, the code should handle that.
+
+Now, what about numbers like 100000 → "one hundred thousand".
+
+Yes.
+
+What about 100000000000 → "one hundred billion".
+
+Yes.
+
+What about 1000000000000000 → but that's beyond the problem's scope.
+
+Now, what about 1000000000000000 is 1,000,000,000,000,000 → but the problem expects up to 999,999,999,999, which is 999,999,999,999 → 999 billion 999 million 999 thousand 999.
+
+So, the code should handle that.
+
+Now, what about 1000000000000000 is beyond the problem's scope, but the code can handle it as well.
+
+Now, what about 1000000000000000 is 1 quadrillion, but the problem doesn't require handling that.
+
+So, the code is correct.
+
+Now, let's think about the code in F#.
+
+Wait, in F#, the functions are written as let bindings, and the order matters.
+
+So, the code should have the helper functions defined before the main function.
+
+So, the code structure is:
+
+module Say
+
+let convertOneDigit (n: int64) : string =
+    // implementation
+
+let convertTens (n: int64) : string =
+    // implementation
+
+let convertTwoDigits (n: int64) : string =
+    // implementation
+
+let convertThreeDigits (n: int64) : string =
+    // implementation
+
+let numberToWords (num: int64) : string =
+    // implementation
+
+Now, in the code, the helper functions are called in the correct order.
+
+Now, let's write the code.
+
+But wait, in F#, the functions are case-sensitive, so the function names should be correct.
+
+Now, the code:
+
+module Say
+
+let convertOneDigit (n: int64) : string =
+    match n with
+    | 0L -> ""
+    | 1L -> "one"
+    | 2L -> "two"
+    | 3L -> "three"
+    | 4L -> "four"
+    | 5L -> "five"
+    | 6L -> "six"
+    | 7L -> "seven"
+    | 8L -> "eight"
+    | 9L -> "nine"
+    | 10L -> "ten"
+    | 11L -> "eleven"
+    | 12L -> "twelve"
+    | 13L -> "thirteen"
+    | 14L -> "fourteen"
+    | 15L -> "fifteen"
+    | 16L -> "sixteen"
+    | 17L -> "seventeen"
+    | 18L -> "eighteen"
+    | 19L -> "nineteen"
+    | _ -> ""
+
+let convertTens (n: int64) : string =
+    match n with
+    | 2L -> "twenty"
+    | 3L -> "thirty"
+    | 4L -> "forty"
+    | 5L -> "fifty"
+    | 6L -> "sixty"
+    | 7L -> "seventy"
+    | 8L -> "eighty"
+    | 9L -> "ninety"
+    | _ -> ""
+
+let convertTwoDigits (n: int64) : string =
+    if n < 20L then
+        convertOneDigit n
+    else
+        let tens = n / 10L
+        let ones = n % 10L
+        let tensStr = convertTens tens
+        let onesStr = if ones > 0L then "-" + convertOneDigit ones else ""
+        tensStr + onesStr
+
+let convertThreeDigits (n: int64) : string =
+    if n = 0L then ""
+    else
+        let hundreds = n / 100L
+        let remainder = n % 100L
+        let hundredsStr = if hundreds > 0L then (convertOneDigit hundreds) + " hundred " else ""
+        let remainderStr = convertTwoDigits remainder
+        (hundredsStr + remainderStr).Trim()
+
+let numberToWords (num: int64) : string =
+    if num = 0L then "zero"
+    else
+        let scales = ["", "thousand", "million", "billion", "trillion"]
+        let mutable n = num
+        let mutable parts = []
+        let mutable scaleIndex = 0
+        while n > 0L do
+            let group = n % 1000L
+            n <- n / 1000L
+            let groupStr = convertThreeDigits group
+            if groupStr <> "" then
+                let scale = scales[scaleIndex]
+                let part = groupStr + " " + scale
+                parts <- part.Trim() :: parts
+            scaleIndex <- scaleIndex + 1
+        parts |> List.rev |> String.concat " "
+
+Wait, but in the code above, when groupStr is non-empty, we add the scale. But in the code, the groupStr is the result of convertThreeDigits, which returns empty only when group is zero.
+
+So, for each group, if group is non-zero, groupStr is non-empty, and we add the scale.
+
+Yes.
+
+Now, let's test the code with the sample inputs.
+
+Sample 1: 0 → "zero".
+
+Sample 2: 1 → "one".
+
+Sample 3: 12 → "twelve".
+
+Sample 4: 123 → "one hundred twenty-three".
+
+Sample 5: 1234 → "one thousand two hundred thirty-four".
+
+Yes.
+
+Another test case: 1000000 → "one million".
+
+Another test case: 1000001 → "one million one".
+
+Another test case: 123456789 → "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+Yes.
+
+Another test case: 1000000000 → "one billion".
+
+Another test case: 1000000000000 → "one trillion".
+
+Another test case: 1000000000001 → "one trillion one".
+
+Yes.
+
+Now, what about a number like 1000000000000000? It's beyond the problem's scope, but the code can handle it as "one quadrillion", but since the problem doesn't require it, it's fine.
+
+Now, what about numbers like 1000000000000000000? The code would process it as "one quintillion", but again, beyond the problem's scope.
+
+So, the code should be correct.
+
+Now, I think this should solve the problem.
+
+</think>
+To solve this problem, we need to convert a given number into its English word representation. The number can range from 0 up to 999,999,999,999, which includes handling up to trillions. The solution involves breaking down the number into manageable parts and converting each part into words, then combining these parts with appropriate scale words (like thousand, million, etc.).
+
+### Approach
+1. **Break Down the Number**: Split the number into groups of three digits, starting from the least significant digits. Each group can be processed separately.
+2. **Convert Each Group**: For each group of three digits, convert it into words. This involves handling hundreds, tens, and ones places.
+3. **Handle Scales**: After converting each group, append the appropriate scale word (like thousand, million, etc.) based on the group's position.
+4. **Combine Results**: Combine the converted words of all groups into a single string, ensuring the correct order and formatting.
+
+### Solution Code
+```fsharp
+module Say
+
+let convertOneDigit (n: int64) : string =
+    match n with
+    | 0L -> ""
+    | 1L -> "one"
+    | 2L -> "two"
+    | 3L -> "three"
+    | 4L -> "four"
+    | 5L -> "five"
+    | 6L -> "six"
+    | 7L -> "seven"
+    | 8L -> "eight"
+    | 9L -> "nine"
+    | 10L -> "ten"
+    | 11L -> "eleven"
+    | 12L -> "twelve"
+    | 13L -> "thirteen"
+    | 14L -> "fourteen"
+    | 15L -> "fifteen"
+    | 16L -> "sixteen"
+    | 17L -> "seventeen"
+    | 18L -> "eighteen"
+    | 19L -> "nineteen"
+    | _ -> ""
+
+let convertTens (n: int64) : string =
+    match n with
+    | 2L -> "twenty"
+    |

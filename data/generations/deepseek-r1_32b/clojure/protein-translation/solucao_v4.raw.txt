@@ -1,0 +1,557 @@
+<think>
+Okay, I need to solve this problem where I have to translate an RNA sequence into proteins. Let's see what the problem says.
+
+So, the RNA is made up of codons, which are three-nucleotide sequences. Each codon translates into an amino acid, and when you put them together, you get a protein. But there are stop codons, and once you hit one, you stop processing the rest of the RNA.
+
+The first thing I need to do is figure out how to break the RNA string into codons. Each codon is three letters, so I should process the RNA in groups of three. But wait, what if the RNA length isn't a multiple of three? Like, if it's 4 letters, then the last one is ignored, right? Or maybe it's an error, but the problem doesn't specify, so I'll assume that the RNA is a valid length, but perhaps I should handle cases where the last group isn't a full codon by ignoring it.
+
+Next, I need a mapping from each codon to the corresponding amino acid. The table provided lists several codons and their amino acids. So I'll create a hash map in Clojure where each key is a codon string, and the value is the amino acid.
+
+Wait, but some codons map to the same amino acid. For example, UUU and UUC both map to Phenylalanine. So the hash map will have each of these as separate keys pointing to the same value.
+
+So the plan is:
+
+1. Split the RNA string into codons of three letters each.
+2. For each codon, look it up in the hash map.
+3. If the codon is a stop codon (UAA, UAG, UGA), then stop processing and return the collected amino acids up to that point.
+4. Otherwise, add the corresponding amino acid to the result list.
+5. Continue until all codons are processed or a stop codon is encountered.
+
+Let me think about the steps in code.
+
+First, the function is called translate-rna and takes an rna string as input.
+
+I'll start by creating the codon map. Let's see:
+
+The codon to amino acid mappings are:
+
+AUG -> Methionine
+UUU, UUC -> Phenylalanine
+UUA, UUG -> Leucine
+UCU, UCC, UCA, UCG -> Serine
+UAU, UAC -> Tyrosine
+UGU, UGC -> Cysteine
+UGG -> Tryptophan
+UAA, UAG, UGA -> STOP
+
+So I'll create a map where each key is a string, and the value is the amino acid. For the stop codons, the value is :stop or something, but in the output, we just stop.
+
+Wait, but in the output, the stop codon doesn't add anything to the protein. So when a stop codon is found, we stop and return the collected amino acids.
+
+So the steps:
+
+- Split the RNA into codons. For example, "AUGUUUUCU" becomes ["AUG", "UUU", "UCU"].
+
+How to split the RNA into codons? Well, in Clojure, I can use a loop or a function that takes the string and processes it in chunks of three.
+
+Alternatively, I can use a list comprehension or a function that steps through the string in steps of three.
+
+Wait, perhaps using a loop with index i starting at 0, stepping by 3, and taking substrings of length 3 until the end of the string.
+
+But in Clojure, strings are handled as sequences, so perhaps using a function to split into groups of three.
+
+Hmm, perhaps using a helper function to split the RNA into codons.
+
+Alternatively, I can use a loop that iterates over the string, taking three characters at a time.
+
+Let me think about how to split the string into codons.
+
+For example, for "AUGUUUUCU", the length is 9, so 3 codons.
+
+For "AUGUUUUCUUAAAUG", the length is 15. Wait, but in the example given, the RNA is "AUGUUUUCUUAAAUG", which is 15 letters. So the codons are AUG, UUU, UCU, UAA, AUA, G. Wait, no, wait, 15 letters would be 5 codons. But in the example, the stop codon is UAA, which is the fourth codon. So the processing stops after that.
+
+So, the function should process each codon in order, and stop when a stop codon is found.
+
+So, the steps in code:
+
+1. Create the codon map.
+
+2. Split the RNA into codons, each of three letters. If the RNA length isn't a multiple of three, the last one or two letters are ignored.
+
+3. Iterate over each codon:
+
+   a. For each codon, look it up in the map.
+
+   b. If the amino acid is :stop, then stop processing and return the collected amino acids.
+
+   c. Else, add the amino acid to the result list.
+
+So, how to implement this in Clojure.
+
+First, the codon map.
+
+Let's define it as a hash map.
+
+codon-map = {
+  "AUG" "Methionine",
+  "UUU" "Phenylalanine",
+  "UUC" "Phenylalanine",
+  "UUA" "Leucine",
+  "UUG" "Leucine",
+  "UCU" "Serine",
+  "UCC" "Serine",
+  "UCA" "Serine",
+  "UCG" "Serine",
+  "UAU" "Tyrosine",
+  "UAC" "Tyrosine",
+  "UGU" "Cysteine",
+  "UGC" "Cysteine",
+  "UGG" "Tryptophan",
+  "UAA" :stop,
+  "UAG" :stop,
+  "UGA" :stop
+}
+
+Wait, but in the problem statement, the stop codons are UAA, UAG, UGA. So in the map, these will have a value that indicates to stop.
+
+So in the code, I can represent the stop as a keyword, like :stop.
+
+So, in Clojure, the map would be:
+
+(def codon-map
+  {"AUG" "Methionine"
+   "UUU" "Phenylalanine"
+   "UUC" "Phenylalanine"
+   "UUA" "Leucine"
+   "UUG" "Leucine"
+   "UCU" "Serine"
+   "UCC" "Serine"
+   "UCA" "Serine"
+   "UCG" "Serine"
+   "UAU" "Tyrosine"
+   "UAC" "Tyrosine"
+   "UGU" "Cysteine"
+   "UGC" "Cysteine"
+   "UGG" "Tryptophan"
+   "UAA" :stop
+   "UAG" :stop
+   "UGA" :stop})
+
+Wait, but in the function, I can't have a global variable. So perhaps I should define this map inside the function.
+
+Alternatively, define it inside the function.
+
+So, in the function, first create the codon map.
+
+Then, process the RNA.
+
+Now, splitting the RNA into codons.
+
+How to split the RNA into groups of three.
+
+In Clojure, I can use a loop, or perhaps a function that takes the string and returns a list of codons.
+
+For example:
+
+(defn split-into-codons [rna]
+  (loop [i 0, result []]
+    (if (>= i (count rna))
+      result
+      (let [codon (subs rna i (min (+ i 3) (count rna)))]
+        (if (= (count codon) 3)
+          (recur (+ i 3) (conj result codon))
+          result)))))
+
+Wait, but this would include the last partial codon if the length isn't a multiple of three. But according to the problem statement, perhaps we should ignore any partial codons. So in the loop, we only process when the substring is exactly three letters.
+
+So, in the split-into-codons function, for each i, if i+3 is beyond the length, we don't add anything.
+
+So, the function would be:
+
+(defn split-into-codons [rna]
+  (loop [i 0, result []]
+    (if (>= i (count rna))
+      result
+      (let [end (+ i 3)]
+        (if (> end (count rna))
+          result
+          (let [codon (subs rna i end)]
+            (recur end (conj result codon))))))))
+
+Wait, but this would stop when end exceeds the count. So for example, if the RNA is 4 letters, then i=0, end=3, which is within count (4). So codon is 0-3, then i becomes 3. Next, end is 6, which is beyond 4, so return the result.
+
+So for "AUGU", the codons would be ["AUG"], and the last 'U' is ignored.
+
+Yes, that's correct.
+
+So, in the function, I can split the RNA into codons using this helper function.
+
+Alternatively, perhaps a more efficient way is to use a list comprehension.
+
+But for now, let's proceed.
+
+So, in the translate-rna function:
+
+1. Split the RNA into codons.
+
+2. Iterate over each codon:
+
+   a. Look up in codon-map.
+
+   b. If the value is :stop, return the collected amino acids.
+
+   c. Else, add the amino acid to the result.
+
+So, the code outline is:
+
+(defn translate-rna [rna]
+  (let [codon-map { ... }]
+    (let [codons (split-into-codons rna)]
+      (loop [codons codons, result []]
+        (if (empty? codons)
+          result
+          (let [current-codon (first codons)]
+            (let [amino-acid (get codon-map current-codon)]
+              (if (= amino-acid :stop)
+                result
+                (recur (rest codons) (conj result amino-acid))))))))))
+
+Wait, but in the loop, once a stop codon is found, we return the current result, which is the amino acids up to that point.
+
+Wait, but in the example given, the RNA is "AUGUUUUCUUAAAUG". Let's see:
+
+The codons are:
+
+AUG, UUU, UCU, UAA, AUA, G.
+
+Wait, no, wait, the RNA is "AUGUUUUCUUAAAUG" which is 15 letters.
+
+Wait, let's count:
+
+AUG (3), UUU (6), UCU (9), UAA (12), AUA (15), but wait, 15 is the end. So the codons are AUG, UUU, UCU, UAA, AUA, G? No, wait, 15 letters would be 5 codons of 3 letters each.
+
+Wait, 15 /3 is 5. So the codons are:
+
+0-2: AUG
+
+3-5: UUU
+
+6-8: UCU
+
+9-11: UAA
+
+12-14: AUA
+
+Wait, but in the example, the RNA is "AUGUUUUCUUAAAUG" which is 15 letters. So the codons are:
+
+AUG, UUU, UCU, UAA, AUA.
+
+Wait, but the example says that the stop codon is UAA, which is the fourth codon. So the processing stops after that, and the rest are ignored.
+
+So in the code, when processing each codon, as soon as a stop is found, the loop returns the collected amino acids.
+
+So, in the code, for each codon, we check if it's a stop. If yes, return the result so far. Else, add the amino acid.
+
+So, the code structure is correct.
+
+Now, putting it all together.
+
+But wait, in the helper function, I have to make sure that the codons are correctly split.
+
+Alternatively, perhaps I can avoid a helper function and process the codons directly in the loop.
+
+But for clarity, perhaps it's better to split into codons first.
+
+So, in the function:
+
+- Split the RNA into codons.
+
+- For each codon in order:
+
+   - Look up in the map.
+
+   - If it's a stop, return the collected amino acids.
+
+   - Else, add to the result.
+
+So, the code would be:
+
+(defn translate-rna [rna]
+  (let [codon-map {"AUG" "Methionine"
+                   "UUU" "Phenylalanine"
+                   "UUC" "Phenylalanine"
+                   "UUA" "Leucine"
+                   "UUG" "Leucine"
+                   "UCU" "Serine"
+                   "UCC" "Serine"
+                   "UCA" "Serine"
+                   "UCG" "Serine"
+                   "UAU" "Tyrosine"
+                   "UAC" "Tyrosine"
+                   "UGU" "Cysteine"
+                   "UGC" "Cysteine"
+                   "UGG" "Tryptophan"
+                   "UAA" :stop
+                   "UAG" :stop
+                   "UGA" :stop}]
+    (let [codons (loop [i 0, result []]
+                   (if (>= i (count rna))
+                     result
+                     (let [end (+ i 3)]
+                       (if (> end (count rna))
+                         result
+                         (recur end (conj result (subs rna i end)))))))]
+      (loop [codons codons, protein []]
+        (if (empty? codons)
+          protein
+          (let [current-codon (first codons)]
+            (let [amino-acid (get codon-map current-codon)]
+              (if (= amino-acid :stop)
+                protein
+                (recur (rest codons) (conj protein amino-acid))))))))))
+
+Wait, but in the helper function, I'm using a loop inside the let to split into codons. Alternatively, perhaps I can write a helper function inside translate-rna.
+
+Alternatively, perhaps I can write the splitting as part of the main loop.
+
+But perhaps it's better to split the RNA into codons first.
+
+Wait, but in the code above, the splitting is done inside the let, using a loop.
+
+So, the code is:
+
+In the translate-rna function:
+
+- Create the codon map.
+
+- Split the RNA into codons, each of three letters, ignoring any trailing letters that don't form a full codon.
+
+- Then, process each codon in order.
+
+- For each codon, look up in the map.
+
+- If it's a stop, return the protein collected so far.
+
+- Else, add the amino acid to the protein.
+
+So, the code seems correct.
+
+Testing the example:
+
+Example 1: RNA is "AUGUUUUCU" → codons are AUG, UUU, UCU.
+
+Processing:
+
+AUG → Methionine → add to protein.
+
+UUU → Phenylalanine → add.
+
+UCU → Serine → add.
+
+No stop codons, so the protein is ["Methionine", "Phenylalanine", "Serine"].
+
+Another example: RNA is "AUGUUUUCUUAAAUG" → codons are AUG, UUU, UCU, UAA, AUA.
+
+Processing:
+
+AUG → Methionine.
+
+UUU → Phenylalanine.
+
+UCU → Serine.
+
+UAA → stop. So the protein is ["Methionine", "Phenylalanine", "Serine"].
+
+Another test case: RNA is "AUGUUAAUG".
+
+Split into codons: AUG, UUA, AUG.
+
+Processing:
+
+AUG → Methionine.
+
+UUA → Leucine.
+
+AUG → Methionine.
+
+No stop codons, so protein is [Methionine, Leucine, Methionine].
+
+Another test case: RNA is "UGGAUG".
+
+Codons: UGG, AUG.
+
+Processing:
+
+UGG → Tryptophan.
+
+AUG → Methionine.
+
+No stop, so protein is [Tryptophan, Methionine].
+
+Another test case: RNA is "UGAUAA".
+
+Codons: UGA, UAA.
+
+Processing:
+
+UGA → stop. So protein is empty? Or wait, no. Because the first codon is UGA, which is a stop. So the protein is empty.
+
+Wait, but in the problem statement, the first codon is AUG, which is the start. But in this case, the RNA starts with UGA, which is a stop. So the protein is empty.
+
+So, the code should handle that.
+
+Another test case: RNA is "AUGUAAUG".
+
+Codons: AUG, UAA, AUG.
+
+Processing:
+
+AUG → Methionine.
+
+UAA → stop. So the protein is [Methionine].
+
+So, the code should correctly stop after the second codon.
+
+Now, let's think about the code.
+
+In the code, the codons are split into a list. Then, for each codon in order, we process.
+
+In the loop, for each codon, we get the amino acid. If it's :stop, we return the current protein. Else, we add to the protein.
+
+Yes.
+
+Now, what about the case where the RNA is empty? Then, the codons list is empty, so the protein is empty.
+
+What about a RNA with less than three letters? Like "AU". Then, the codons list is empty, so the protein is empty.
+
+What about a RNA with exactly three letters, which is a stop codon? Like "UAA". Then, the codons list is ["UAA"], and the amino acid is :stop. So the protein is empty.
+
+Wait, but in the problem statement, the start codon is AUG, which is Methionine. So in the case where the RNA is "UAA", the protein is empty.
+
+Yes.
+
+Another test case: RNA is "AUGUAG". Codons: AUG, UAG.
+
+Processing:
+
+AUG → Methionine.
+
+UAG → stop. So the protein is [Methionine].
+
+Yes.
+
+So, the code seems to handle all these cases.
+
+Now, let's think about the code structure.
+
+In the function, the codon map is defined inside the let.
+
+Then, the codons are split into a list.
+
+Then, the loop processes each codon.
+
+Wait, but in the code, the split is done via a loop inside the let. So, the code is:
+
+In the let, codons is assigned via a loop that splits the RNA into codons.
+
+Yes.
+
+So, the code is correct.
+
+Another thing to consider: case sensitivity. The problem says the RNA is given as a string, but in the examples, it's uppercase. So the function expects the input to be uppercase. So no need to handle lowercase.
+
+So, the code is correct.
+
+Now, let's write the code.
+
+Wait, in the code, the helper loop for splitting into codons is inside the let. So the code is:
+
+(defn translate-rna [rna]
+  (let [codon-map {"AUG" "Methionine"
+                   "UUU" "Phenylalanine"
+                   "UUC" "Phenylalanine"
+                   "UUA" "Leucine"
+                   "UUG" "Leucine"
+                   "UCU" "Serine"
+                   "UCC" "Serine"
+                   "UCA" "Serine"
+                   "UCG" "Serine"
+                   "UAU" "Tyrosine"
+                   "UAC" "Tyrosine"
+                   "UGU" "Cysteine"
+                   "UGC" "Cysteine"
+                   "UGG" "Tryptophan"
+                   "UAA" :stop
+                   "UAG" :stop
+                   "UGA" :stop}]
+    (let [codons (loop [i 0, result []]
+                   (if (>= i (count rna))
+                     result
+                     (let [end (+ i 3)]
+                       (if (> end (count rna))
+                         result
+                         (recur end (conj result (subs rna i end)))))))]
+      (loop [codons codons, protein []]
+        (if (empty? codons)
+          protein
+          (let [current-codon (first codons)]
+            (let [amino-acid (get codon-map current-codon)]
+              (if (= amino-acid :stop)
+                protein
+                (recur (rest codons) (conj protein amino-acid))))))))))
+
+Wait, but in the code, the split into codons is done via a loop inside the let. So the code is correct.
+
+Testing this code with the examples.
+
+Another thing: the function returns a list of amino acids as strings, not as a single string. For example, the first example returns ["Methionine", "Phenylalanine", "Serine"].
+
+Yes, that's correct.
+
+So, the code should be correct.
+
+</think>
+To solve this problem, we need to translate an RNA sequence into a protein sequence by breaking the RNA into codons and mapping each codon to its corresponding amino acid. The translation stops when a stop codon is encountered.
+
+### Approach
+1. **Split RNA into Codons**: The RNA sequence is divided into groups of three nucleotides, each called a codon. If the RNA length is not a multiple of three, the remaining nucleotides are ignored.
+2. **Mapping Codons to Amino Acids**: Each codon is mapped to an amino acid using a predefined dictionary. Stop codons are handled by stopping the translation process immediately upon encounter.
+3. **Translation Process**: Iterate through each codon, translate it into the corresponding amino acid, and collect these amino acids into a protein sequence. If a stop codon is encountered, the translation stops, and the collected amino acids are returned.
+
+### Solution Code
+```clojure
+(ns protein-translation)
+
+(defn translate-rna
+  "Translates an RNA string into amino acids."
+  [rna]
+  (let [codon-map {"AUG" "Methionine"
+                   "UUU" "Phenylalanine"
+                   "UUC" "Phenylalanine"
+                   "UUA" "Leucine"
+                   "UUG" "Leucine"
+                   "UCU" "Serine"
+                   "UCC" "Serine"
+                   "UCA" "Serine"
+                   "UCG" "Serine"
+                   "UAU" "Tyrosine"
+                   "UAC" "Tyrosine"
+                   "UGU" "Cysteine"
+                   "UGC" "Cysteine"
+                   "UGG" "Tryptophan"
+                   "UAA" :stop
+                   "UAG" :stop
+                   "UGA" :stop}]
+    (let [codons (loop [i 0, result []]
+                   (if (>= i (count rna))
+                     result
+                     (let [end (+ i 3)]
+                       (if (> end (count rna))
+                         result
+                         (recur end (conj result (subs rna i end)))))))]
+      (loop [codons codons, protein []]
+        (if (empty? codons)
+          protein
+          (let [current-codon (first codons)]
+            (let [amino-acid (get codon-map current-codon)]
+              (if (= amino-acid :stop)
+                protein
+                (recur (rest codons) (conj protein amino-acid)))))))))))
+```
+
+### Explanation
+1. **Codon Mapping**: The `codon-map` dictionary is used to map each codon to its corresponding amino acid. Stop codons are mapped to the keyword `:stop`.
+2. **Splitting RNA into Codons**: The RNA string is split into codons using a loop that processes the string in chunks of three characters. This ensures that only valid codons (exactly three nucleotides) are considered.
+3. **Translation Loop**: The translation loop processes each codon, checks if it is a stop codon, and either stops the translation or adds the corresponding amino acid to the protein sequence. This loop continues until all codons are processed or a stop codon is encountered.
+
+This approach efficiently translates the RNA sequence into a protein sequence by leveraging functional programming constructs and ensures that the translation stops as soon as a stop codon is encountered.

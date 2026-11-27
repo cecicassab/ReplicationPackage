@@ -1,0 +1,51 @@
+using System;
+
+public static class GameOfLife
+{
+    public static int[,] Tick(int[,] matrix)
+    {
+        int rows = matrix.GetLength(0);
+        int cols = matrix.GetLength(1);
+        int[,] nextGen = new int[rows, cols];
+
+        for (int i = 0; i < rows; i++)
+        {
+            for (int j = 0; j < cols; j++)
+            {
+                int liveNeighbors = CountLiveNeighbors(matrix, i, j);
+                if (matrix[i, j] == 1)
+                {
+                    if (liveNeighbors == 2 || liveNeighbors == 3)
+                    {
+                        nextGen[i, j] = 1;
+                    }
+                }
+                else
+                {
+                    if (liveNeighbors == 3)
+                    {
+                        nextGen[i, j] = 1;
+                    }
+                }
+            }
+        }
+
+        return nextGen;
+    }
+
+    private static int CountLiveNeighbors(int[,] matrix, int row, int col)
+    {
+        int count = 0;
+        for (int i = Math.Max(0, row - 1); i <= Math.Min(row + 1, matrix.GetLength(0) - 1); i++)
+        {
+            for (int j = Math.Max(0, col - 1); j <= Math.Min(col + 1, matrix.GetLength(1) - 1); j++)
+            {
+                if (i != row || j != col)
+                {
+                    count += matrix[i, j];
+                }
+            }
+        }
+        return count;
+    }
+}

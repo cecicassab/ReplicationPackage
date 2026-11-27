@@ -1,0 +1,877 @@
+<think>
+Okay, I need to solve this problem where I have to determine the state of a tic-tac-toe game given a board. The function is called gamestate and takes the board as input. The possible states are ongoing, draw, or win. Also, I have to check if the board is invalid and throw an error in that case.
+
+First, I should think about how to represent the board. The starter code is in Clojure, so I assume the board is a 2D array or a list of lists. Each cell can be 'X', 'O', or empty.
+
+Let me outline the steps I need to take:
+
+1. Validate the board to ensure it's a valid state. This includes checking the counts of X and O, and ensuring that the game wasn't continued after a win.
+
+2. Determine if either player has won. If someone has won, check if the game was continued beyond that, which would make it invalid.
+
+3. If no one has won, check if the board is full for a draw, or if the game is still ongoing.
+
+So, let's break down each part.
+
+First, validation:
+
+- The number of X's must be equal to or exactly one more than the number of O's. Because X starts first. So, count_x = count_o or count_x = count_o + 1. If this isn't the case, the board is invalid.
+
+- Also, if a player has won, the game should have ended. So, if both X and O have winning conditions, that's impossible because once someone wins, the game stops. So, only one can have a winning condition.
+
+Wait, but in a valid game, only one can have a winning condition. So, if both have winning lines, it's invalid.
+
+So, during validation, I need to check:
+
+- The counts of X and O are correct.
+
+- The game hasn't been continued after a win. So, if someone has already won, the game should have ended, so no more moves should be possible. So, if the board has a winning state and the counts are such that more moves were made, it's invalid.
+
+Wait, for example, if X has three in a row, then the next move can't be O because the game would have ended. So, if X has a winning line, the count of X must be exactly one more than O's. Because X starts first.
+
+So, during validation:
+
+- Check counts: count_x is either equal to count_o or count_o + 1.
+
+- Check if both X and O have winning lines. If so, invalid.
+
+- Check if a player has a winning line, but the counts don't make sense. For example, if X has a winning line, then count_x must be count_o + 1. Because X would have just made the winning move.
+
+So, for example, if X has a winning line and count_x is equal to count_o, that's invalid because X should have made the last move, which would have been the winning move, so O can't have the same count.
+
+Similarly, if O has a winning line, then count_x must be equal to count_o because O can only win on their turn, which is after X's move.
+
+So, during validation:
+
+1. Count the X's and O's.
+
+2. Check if count_x is count_o or count_o + 1. If not, invalid.
+
+3. Check if both X and O have winning lines. If yes, invalid.
+
+4. If X has a winning line:
+
+   a. Check if count_x is count_o + 1. If not, invalid.
+
+5. If O has a winning line:
+
+   a. Check if count_x == count_o. If not, invalid.
+
+So, that's the validation part.
+
+Next, determine the game state.
+
+If the board is valid, then:
+
+- Check if X or O has a winning line.
+
+   a. If X has a winning line, then the game ended in a win.
+
+   b. If O has a winning line, same.
+
+- If no one has a winning line, check if the board is full. If yes, it's a draw.
+
+- Else, the game is ongoing.
+
+So, the steps are:
+
+1. Validate the board.
+
+2. Check for wins.
+
+3. Determine the state based on the above.
+
+Now, how to implement this in Clojure.
+
+First, I need to write a function to check if a player has won.
+
+How to check for a win:
+
+A player wins if they have three of their marks in a row, column, or diagonal.
+
+So, for each possible line (rows, columns, two diagonals), check if all three are the same and not empty.
+
+So, for the board, which is a 3x3 grid, I can represent it as a list of lists.
+
+So, for each row, check if all three are 'X' or all 'O'.
+
+For each column, same.
+
+For the two diagonals, same.
+
+So, the function to check if a player has won could be:
+
+defn has-won? [player board]
+
+   check all rows, columns, diagonals.
+
+So, in Clojure:
+
+(defn has-won?
+  [player board]
+  (let [winning-rows (concat
+                       ;; rows
+                       (map (fn [row] row) board)
+                       ;; columns
+                       (for [i (range 3)] (map (fn [row] (nth row i)) board))
+                       ;; diagonals
+                       [[(board 0 0) (board 1 1) (board 2 2)]
+                        [(board 0 2) (board 1 1) (board 2 0)]])]
+    (some (fn [line] (every? #(= % player) line)) winning-rows)))
+
+Wait, but in Clojure, the board is a list of lists. So, for example, board is [[X, O, X], [O, X, O], [X, O, X]].
+
+So, to get the first row, it's (first board). The second row is (second board), etc.
+
+To get the columns, for each i in 0,1,2, collect the ith element of each row.
+
+So, for column 0: (map first board).
+
+Similarly, for column 1: (map second board), etc.
+
+So, the code for has-won? would be:
+
+(defn has-won?
+  [player board]
+  (let [rows (map (fn [row] row) board)
+        cols (for [i (range 3)] (map (fn [row] (nth row i)) board))
+        diags [[(board 0 0) (board 1 1) (board 2 2)]
+               [(board 0 2) (board 1 1) (board 2 0)]]
+        all-lines (concat rows cols diags)]
+    (some (fn [line] (every? #(= % player) line)) all-lines)))
+
+Wait, but in Clojure, the board is a list of lists, so (board 0 0) is not correct. Because board is a list, so (nth board 0) is the first row. Then, (nth (nth board 0) 0) is the first element of the first row.
+
+So, perhaps a better way is to write a helper function to get the cell at (row, col):
+
+(defn cell [board row col]
+  (nth (nth board row) col))
+
+But in Clojure, it's more efficient to use nth or get.
+
+Alternatively, perhaps it's better to represent the board as a flat list of 9 elements, but the starter code uses a 3x3 structure.
+
+So, perhaps the has-won? function can be written as:
+
+Check each row: if any row has all X or all O.
+
+Check each column: same.
+
+Check the two diagonals.
+
+So, in code:
+
+(defn has-won?
+  [player board]
+  (or
+   ;; Check rows
+   (some (fn [row] (every? #(= % player) row)) board)
+   ;; Check columns
+   (some (fn [col] (every? #(= % player) col))
+         (for [i (range 3)]
+           (map (fn [row] (nth row i)) board)))
+   ;; Check diagonals
+   (every? #(= % player) [(board 0 0) (board 1 1) (board 2 2)])
+   (every? #(= % player) [(board 0 2) (board 1 1) (board 2 0)])))
+
+Wait, but in Clojure, (board 0 0) is not correct. Because board is a list, so (nth board 0) gives the first row. Then, (nth (nth board 0) 0) gives the first element of the first row.
+
+So, perhaps I should write a helper function to get the cell at (row, col):
+
+(defn cell [board row col]
+  (nth (nth board row) col))
+
+But perhaps it's easier to flatten the board into a single list, but that might complicate things.
+
+Alternatively, in the has-won? function, I can extract the rows, columns, and diagonals correctly.
+
+So, for rows, it's straightforward: each row is a list of three elements.
+
+For columns, for each i in 0,1,2, collect the ith element of each row.
+
+So, in code:
+
+(defn has-won?
+  [player board]
+  (let [rows board
+        cols (for [i (range 3)]
+               (map (fn [row] (nth row i)) board))
+        diag1 [(nth (nth board 0) 0), (nth (nth board 1) 1), (nth (nth board 2) 2)]
+        diag2 [(nth (nth board 0) 2), (nth (nth board 1) 1), (nth (nth board 2) 0)]
+        all-lines (concat rows cols [diag1 diag2])]
+    (some (fn [line] (every? #(= % player) line)) all-lines)))
+
+Wait, but in Clojure, (nth (nth board 0) 0) is the same as (board 0 0) if board is a list of lists. But in Clojure, you can't call (board 0 0) because that's not how lists work. So, perhaps it's better to use (get-in board [0 0]).
+
+Yes, that's a better approach. So, (get-in board [0 0]) gives the first element of the first row.
+
+So, the helper function can be:
+
+(defn cell [board row col]
+  (get-in board [row col]))
+
+But perhaps it's easier to inline that.
+
+So, in the has-won? function:
+
+Check each row: any row where all are player.
+
+Check each column: for each i, collect the ith element of each row, then check if all are player.
+
+Check the two diagonals: same.
+
+So, the code can be written as:
+
+(defn has-won?
+  [player board]
+  (or
+   ;; Check rows
+   (some (fn [row] (every? #(= % player) row)) board)
+   ;; Check columns
+   (some (fn [i]
+           (let [col (map (fn [row] (get-in row [i])) board)]
+             (every? #(= % player) col)))
+         (range 3))
+   ;; Check first diagonal
+   (every? #(= % player) [(get-in board [0 0]) (get-in board [1 1]) (get-in board [2 2])])
+   ;; Check second diagonal
+   (every? #(= % player) [(get-in board [0 2]) (get-in board [1 1]) (get-in board [2 0])])))
+
+Wait, but in the column check, I think I have a mistake. Because for each i, I'm mapping over the rows, taking the ith element. So, for i=0, it's the first element of each row, which is the first column.
+
+So, the code for columns is correct.
+
+Now, moving on.
+
+Next, I need to count the number of X's and O's.
+
+So, in Clojure, I can write:
+
+(defn count-players [board]
+  (let [xs (count (filter #(= % 'X') (flatten board)))
+        os (count (filter #(= % 'O') (flatten board)))]
+    [xs os]))
+
+Wait, but the board is a 3x3 structure. So, (flatten board) will give a list of all the cells. Then, filter for 'X' and 'O' and count.
+
+So, that's correct.
+
+Now, the validation steps:
+
+1. Check that xs is either equal to os or os + 1.
+
+   If not, invalid.
+
+2. Check if both X and O have winning lines. If yes, invalid.
+
+3. If X has a winning line:
+
+   a. Check that xs == os + 1.
+
+   If not, invalid.
+
+4. If O has a winning line:
+
+   a. Check that xs == os.
+
+   If not, invalid.
+
+So, in code:
+
+First, get xs and os.
+
+Then:
+
+(if (not (or (= xs os) (= xs (inc os))))
+  (throw (Exception. "Invalid board: wrong turn order.")))
+
+Then, check if both have won.
+
+(let [x-wins (has-won? 'X' board)
+      o-wins (has-won? 'O' board)]
+  (if (and x-wins o-wins)
+    (throw (Exception. "Invalid board: both players have winning lines."))))
+
+Then, if x-wins is true:
+
+(if x-wins
+  (if (not (= xs (inc os)))
+    (throw (Exception. "Invalid board: X has a winning line but counts are wrong."))))
+
+Similarly for o-wins:
+
+(if o-wins
+  (if (not (= xs os))
+    (throw (Exception. "Invalid board: O has a winning line but counts are wrong."))))
+
+So, that's the validation.
+
+Once the board is validated, determine the state.
+
+Check if X has won: return :win.
+
+Else, check if O has won: return :win.
+
+Else, check if the board is full: if yes, return :draw.
+
+Else, return :ongoing.
+
+Wait, but the function is supposed to return the state as a keyword, like :win, :draw, :ongoing.
+
+So, the steps:
+
+After validation:
+
+if x-wins or o-wins: return :win.
+
+else if the board is full: return :draw.
+
+else: return :ongoing.
+
+So, how to check if the board is full.
+
+Check if there are any empty cells.
+
+In Clojure:
+
+(defn board-full? [board]
+  (not (some #(= % nil) (flatten board))))
+
+Wait, but in the problem statement, the empty cells are represented as what? In the examples, the empty cells are shown as spaces, but in the code, perhaps they are represented as nil or as empty strings.
+
+Wait, looking at the starter code, the function is given a board. So, perhaps the board is a 3x3 structure where each cell is 'X', 'O', or nil (empty).
+
+So, in the count-players function, I should count 'X' and 'O' and ignore nils.
+
+Wait, but in the count-players function I wrote earlier, it counts 'X's and 'O's, but what about empty cells? Because in the code, (flatten board) would include nils, but the filter is only for 'X' and 'O'.
+
+So, that's correct.
+
+So, to check if the board is full, we can check if there are any nils in the flattened board.
+
+So, (some nil? (flatten board)) returns true if there are empty cells.
+
+So, (not (some nil? (flatten board))) would be true if the board is full.
+
+So, the function board-full? can be written as:
+
+(defn board-full? [board]
+  (not (some nil? (flatten board))))
+
+Now, putting it all together.
+
+The function gamestate will:
+
+1. Validate the board.
+
+   a. Check counts.
+
+   b. Check for both winning.
+
+   c. Check if X has a win and counts are correct.
+
+   d. Check if O has a win and counts are correct.
+
+2. Determine the state.
+
+So, in code:
+
+(defn gamestate [board]
+  (let [xs (count (filter #(= % 'X') (flatten board)))
+        os (count (filter #(= % 'O') (flatten board)))
+        x-wins (has-won? 'X' board)
+        o-wins (has-won? 'O' board)]
+    ;; Validation
+    (if (not (or (= xs os) (= xs (inc os))))
+      (throw (Exception. "Invalid board: wrong turn order.")))
+    (if (and x-wins o-wins)
+      (throw (Exception. "Invalid board: both players have winning lines.")))
+    (if x-wins
+      (if (not (= xs (inc os)))
+        (throw (Exception. "Invalid board: X has a winning line but counts are wrong."))))
+    (if o-wins
+      (if (not (= xs os))
+        (throw (Exception. "Invalid board: O has a winning line but counts are wrong."))))
+    ;; Determine state
+    (if x-wins
+      :win
+      (if o-wins
+        :win
+        (if (board-full? board)
+          :draw
+          :ongoing))))))
+
+Wait, but in the code above, after validation, if x-wins is true, return :win. Else, check if o-wins is true, return :win. Else, check if board is full: return :draw. Else, return :ongoing.
+
+Yes.
+
+But wait, in the code, after validation, x-wins and o-wins are already computed.
+
+So, that's correct.
+
+Now, let's test this logic against the examples.
+
+Example 1: Ongoing game.
+
+The board is:
+
+   |   |
+ X |   |
+___|___|___
+   |   |
+   | X | O
+___|___|___
+   |   |
+ O | X |
+   |   |
+
+So, in code, the board is:
+
+[[' ', ' ', ' '],
+ ['X', ' ', ' '],
+ [' ', ' ', ' '],
+ [' ', ' ', ' '],
+ [' ', 'X', 'O'],
+ [' ', ' ', ' '],
+ [' ', ' ', ' '],
+ ['O', 'X', ' '],
+ [' ', ' ', ' ']]
+
+Wait, perhaps I'm getting the structure wrong. Wait, the board is a 3x3 grid, so perhaps the input is a list of three rows, each with three elements.
+
+Wait, the starter code's function is given a board, which is a 3x3 structure.
+
+So, for example, the first example is:
+
+Row 0: empty, empty, empty.
+
+Row 1: X, empty, empty.
+
+Row 2: empty, X, O.
+
+Row 3: empty, empty, empty.
+
+Wait, no, perhaps the board is represented as a list of three rows, each with three elements.
+
+So, for the first example, the board is:
+
+[[" ", " ", " "],
+ ["X", " ", " "],
+ [" ", "X", "O"]]
+
+Wait, perhaps I'm getting the structure wrong. Because in the example, the first row is empty, the second row has X in the first cell, the third row has X and O.
+
+Wait, perhaps the board is a list of three rows, each with three cells.
+
+So, for the first example, the board is:
+
+[[" ", " ", " "],
+ ["X", " ", " "],
+ [" ", "X", "O"]]
+
+In this case, X has two marks, O has one.
+
+So, xs is 2, os is 1.
+
+X hasn't won yet, O hasn't won.
+
+The board isn't full.
+
+So, the state is ongoing.
+
+In the code, after validation, x-wins is false, o-wins is false. So, it's not a win. The board isn't full, so it's ongoing.
+
+So, the code returns :ongoing.
+
+Another example: the draw.
+
+The board is:
+
+Row 0: X, O, X.
+
+Row 1: X, X, O.
+
+Row 2: O, X, O.
+
+So, xs: 5, os:4.
+
+No one has a winning line.
+
+Board is full.
+
+So, state is draw.
+
+In code, after validation, x-wins and o-wins are false. Board is full, so return :draw.
+
+Another example: win.
+
+The board has X in the first row.
+
+So, X has three in a row.
+
+So, x-wins is true.
+
+So, the state is :win.
+
+Another example: invalid because O started first.
+
+The board has O's in the first row.
+
+So, xs is 1, os is 3.
+
+Which is invalid because xs should be equal to os or os +1.
+
+So, the code throws an error.
+
+Another invalid example: continued after win.
+
+The board has X's in the first row (win) and O's in the second row (another win).
+
+So, both have winning lines, which is invalid.
+
+So, the code throws an error.
+
+Wait, no, in that example, the board is:
+
+X X X
+
+O O O
+
+So, both have winning lines. So, the code will throw an error.
+
+So, the code seems to handle that.
+
+Now, what about a case where X has a winning line but the counts are wrong.
+
+For example, X has three in a row, but xs is equal to os.
+
+So, the code will throw an error.
+
+Similarly, if O has a winning line but xs is not equal to os.
+
+So, the code correctly handles that.
+
+Now, what about the case where the game ended in a win, but the board has more moves.
+
+Like, X wins, but then O makes another move.
+
+So, the counts would be xs = os + 1, but O has a move after X's winning move.
+
+Which is invalid.
+
+So, the code will detect that.
+
+So, the code seems to handle all these cases.
+
+Now, implement this in Clojure.
+
+But wait, in the code, the function is called gamestate and takes the board as input.
+
+So, the code would be:
+
+Implement the helper functions inside gamestate, or as nested functions.
+
+But in Clojure, functions can't be nested in the way I wrote above. So, perhaps I should write the helper functions inside the gamestate function using letfn.
+
+Alternatively, I can write the helper functions as local functions.
+
+So, in the gamestate function, I can define has-won? and board-full? as local functions.
+
+So, the code would look like:
+
+(defn gamestate [board]
+  (letfn [(has-won? [player]
+            (or
+             (some (fn [row] (every? #(= % player) row)) board)
+             (some (fn [i]
+                     (let [col (map (fn [row] (get-in row [i])) board)]
+                       (every? #(= % player) col)))
+                   (range 3))
+             (every? #(= % player) [(get-in board [0 0]) (get-in board [1 1]) (get-in board [2 2])])
+             (every? #(= % player) [(get-in board [0 2]) (get-in board [1 1]) (get-in board [2 0])])))
+          (board-full? []
+            (not (some nil? (flatten board))))
+          (count-players []
+            (let [xs (count (filter #(= % 'X') (flatten board)))
+                  os (count (filter #(= % 'O') (flatten board)))]
+              [xs os]))]
+    (let [xs os (count-players)]
+      (if (not (or (= xs os) (= xs (inc os))))
+        (throw (Exception. "Invalid board: wrong turn order.")))
+      (let [x-wins (has-won? 'X')
+            o-wins (has-won? 'O')]
+        (if (and x-wins o-wins)
+          (throw (Exception. "Invalid board: both players have winning lines.")))
+        (if x-wins
+          (if (not (= xs (inc os)))
+            (throw (Exception. "Invalid board: X has a winning line but counts are wrong."))))
+        (if o-wins
+          (if (not (= xs os))
+            (throw (Exception. "Invalid board: O has a winning line but counts are wrong."))))
+        (if x-wins
+          :win
+          (if o-wins
+            :win
+            (if (board-full?)
+              :draw
+              :ongoing)))))))
+
+Wait, but in the letfn, the functions are defined, and then in the let, I have xs and os as the result of count-players.
+
+Wait, but in the let, the line is (let [xs os (count-players)]), which is incorrect. Because count-players returns a vector [xs os], so I need to destructure it.
+
+So, the correct way is:
+
+(let [[xs os] (count-players)]
+
+So, the code should be:
+
+(defn gamestate [board]
+  (letfn [(has-won? [player]
+            (or
+             (some (fn [row] (every? #(= % player) row)) board)
+             (some (fn [i]
+                     (let [col (map (fn [row] (get-in row [i])) board)]
+                       (every? #(= % player) col)))
+                   (range 3))
+             (every? #(= % player) [(get-in board [0 0]) (get-in board [1 1]) (get-in board [2 2])])
+             (every? #(= % player) [(get-in board [0 2]) (get-in board [1 1]) (get-in board [2 0])])))
+          (board-full? []
+            (not (some nil? (flatten board))))
+          (count-players []
+            (let [xs (count (filter #(= % 'X') (flatten board)))
+                  os (count (filter #(= % 'O') (flatten board)))]
+              [xs os]))]
+    (let [[xs os] (count-players)]
+      (if (not (or (= xs os) (= xs (inc os))))
+        (throw (Exception. "Invalid board: wrong turn order.")))
+      (let [x-wins (has-won? 'X')
+            o-wins (has-won? 'O')]
+        (if (and x-wins o-wins)
+          (throw (Exception. "Invalid board: both players have winning lines.")))
+        (if x-wins
+          (if (not (= xs (inc os)))
+            (throw (Exception. "Invalid board: X has a winning line but counts are wrong."))))
+        (if o-wins
+          (if (not (= xs os))
+            (throw (Exception. "Invalid board: O has a winning line but counts are wrong."))))
+        (if x-wins
+          :win
+          (if o-wins
+            :win
+            (if (board-full?)
+              :draw
+              :ongoing)))))))
+
+Wait, but in the code above, the has-won? function is defined inside letfn, and takes a player as an argument.
+
+Yes.
+
+But in the code, when I call (has-won? 'X'), it's correct.
+
+Now, testing this code.
+
+But wait, in the code, the count-players function is called, which returns [xs os].
+
+Yes.
+
+Now, what about the case where the board is not 3x3? Like, some rows have more or less than 3 elements.
+
+But according to the problem statement, the board is a 3x3 grid, so perhaps we don't need to handle that. But perhaps in the code, we should check that the board is a 3x3 grid.
+
+But the problem says that the function is given a board, so perhaps it's assumed to be a 3x3 grid.
+
+But perhaps, for robustness, we should check that the board has exactly 3 rows, each with exactly 3 elements.
+
+So, adding that to the validation.
+
+So, in the code:
+
+Check that (count board) is 3.
+
+And for each row in board, (count row) is 3.
+
+Else, throw an error.
+
+So, adding:
+
+(if (not (= 3 (count board)))
+  (throw (Exception. "Invalid board: not 3 rows.")))
+
+(doseq [row board]
+  (if (not (= 3 (count row)))
+    (throw (Exception. "Invalid board: row does not have 3 elements."))))
+
+So, adding this to the validation.
+
+So, in the code:
+
+(defn gamestate [board]
+  (letfn [(has-won? [player]
+            (or
+             (some (fn [row] (every? #(= % player) row)) board)
+             (some (fn [i]
+                     (let [col (map (fn [row] (get-in row [i])) board)]
+                       (every? #(= % player) col)))
+                   (range 3))
+             (every? #(= % player) [(get-in board [0 0]) (get-in board [1 1]) (get-in board [2 2])])
+             (every? #(= % player) [(get-in board [0 2]) (get-in board [1 1]) (get-in board [2 0])])))
+          (board-full? []
+            (not (some nil? (flatten board))))
+          (count-players []
+            (let [xs (count (filter #(= % 'X') (flatten board)))
+                  os (count (filter #(= % 'O') (flatten board)))]
+              [xs os]))]
+    (if (not (= 3 (count board)))
+      (throw (Exception. "Invalid board: not 3 rows.")))
+    (doseq [row board]
+      (if (not (= 3 (count row)))
+        (throw (Exception. "Invalid board: row does not have 3 elements."))))
+    (let [[xs os] (count-players)]
+      (if (not (or (= xs os) (= xs (inc os))))
+        (throw (Exception. "Invalid board: wrong turn order.")))
+      (let [x-wins (has-won? 'X')
+            o-wins (has-won? 'O')]
+        (if (and x-wins o-wins)
+          (throw (Exception. "Invalid board: both players have winning lines.")))
+        (if x-wins
+          (if (not (= xs (inc os)))
+            (throw (Exception. "Invalid board: X has a winning line but counts are wrong."))))
+        (if o-wins
+          (if (not (= xs os))
+            (throw (Exception. "Invalid board: O has a winning line but counts are wrong."))))
+        (if x-wins
+          :win
+          (if o-wins
+            :win
+            (if (board-full?)
+              :draw
+              :ongoing)))))))
+
+This should handle cases where the board is not 3x3.
+
+Now, what about the cells? Are they only 'X', 'O', or nil?
+
+In the problem statement, the examples show empty cells as spaces, but in code, perhaps they are represented as nil or as empty strings.
+
+But in the count-players function, we are filtering for 'X' and 'O', so any other value (like empty string, or other characters) would be treated as empty.
+
+But according to the problem statement, the board is a tic-tac-toe board, so the cells can only be 'X', 'O', or empty.
+
+So, perhaps the code is correct.
+
+Now, testing the code.
+
+Another test case: the invalid example where O has a winning line but counts are wrong.
+
+For example:
+
+O | O | O
+
+X | X | 
+
+  |   |
+
+In this case, O has a winning line, but counts are O:3, X:2.
+
+So, xs is 2, os is 3.
+
+Which is invalid because xs should be equal to os or os +1.
+
+So, the code will throw an error.
+
+Another test case: X has a winning line, but counts are correct.
+
+So, xs is 3, os is 2.
+
+So, the code will not throw an error, and return :win.
+
+Another case: O has a winning line, but xs is 3, os is 3.
+
+Which is correct, because O can only win on their turn, which is after X's move.
+
+So, counts are correct.
+
+So, the code will not throw an error and return :win.
+
+Now, what about a board where X has a winning line, but O has more marks.
+
+Like, X has three in a row, but os is 3, xs is 3.
+
+Which is invalid because X must have one more than O when X wins.
+
+So, the code will throw an error.
+
+So, the code seems to handle all these cases.
+
+Thus, the code should be correct.
+
+</think>
+To solve this problem, we need to determine the state of a tic-tac-toe game given a 3x3 board. The possible states are ongoing, draw, or win. Additionally, we must validate the board to ensure it is in a valid state according to the rules of the game.
+
+### Approach
+1. **Validation of the Board**:
+   - Ensure the board is a 3x3 grid.
+   - Check that the counts of 'X' and 'O' are valid. 'X' must either be equal to 'O' or exactly one more than 'O' since 'X' starts first.
+   - Ensure that both players cannot have winning lines simultaneously.
+   - If a player has a winning line, the counts must be correct. For example, if 'X' wins, 'X' must have exactly one more mark than 'O'.
+
+2. **Determine the Game State**:
+   - Check if either player has a winning line. If so, the game state is a win.
+   - If no one has won, check if the board is full. If it is, the game state is a draw.
+   - If the board is neither full nor has a winner, the game is ongoing.
+
+### Solution Code
+```clojure
+(ns state-of-tic-tac-toe)
+
+(defn gamestate
+  "Returns the gamestate of a tic-tac-toe board."
+  [board]
+  (letfn [(has-won? [player]
+            (or
+             (some (fn [row] (every? #(= % player) row)) board)
+             (some (fn [i]
+                     (let [col (map (fn [row] (get-in row [i])) board)]
+                       (every? #(= % player) col)))
+                   (range 3))
+             (every? #(= % player) [(get-in board [0 0]) (get-in board [1 1]) (get-in board [2 2])])
+             (every? #(= % player) [(get-in board [0 2]) (get-in board [1 1]) (get-in board [2 0])])))
+          (board-full? []
+            (not (some nil? (flatten board))))
+          (count-players []
+            (let [xs (count (filter #(= % 'X') (flatten board)))
+                  os (count (filter #(= % 'O') (flatten board)))]
+              [xs os]))]
+    (if (not (= 3 (count board)))
+      (throw (Exception. "Invalid board: not 3 rows.")))
+    (doseq [row board]
+      (if (not (= 3 (count row)))
+        (throw (Exception. "Invalid board: row does not have 3 elements."))))
+    (let [[xs os] (count-players)]
+      (if (not (or (= xs os) (= xs (inc os))))
+        (throw (Exception. "Invalid board: wrong turn order.")))
+      (let [x-wins (has-won? 'X')
+            o-wins (has-won? 'O')]
+        (if (and x-wins o-wins)
+          (throw (Exception. "Invalid board: both players have winning lines.")))
+        (if x-wins
+          (if (not (= xs (inc os)))
+            (throw (Exception. "Invalid board: X has a winning line but counts are wrong."))))
+        (if o-wins
+          (if (not (= xs os))
+            (throw (Exception. "Invalid board: O has a winning line but counts are wrong."))))
+        (if x-wins
+          :win
+          (if o-wins
+            :win
+            (if (board-full?)
+              :draw
+              :ongoing)))))))
+```
+
+### Explanation
+- **Validation**: The code first checks if the board is a valid 3x3 grid. It then verifies the counts of 'X' and 'O' to ensure they follow the game rules. It also checks for invalid scenarios where both players have winning lines or where the counts do not match the winning conditions.
+- **Game State Determination**: After validation, the code checks if either player has a winning line. If so, it returns a win state. If the board is full without a winner, it returns a draw. Otherwise, the game is ongoing.
+
+This approach ensures that the board is valid and accurately determines the current state of the game based on the positions of 'X' and 'O'.

@@ -1,0 +1,209 @@
+<think>
+Okay, I need to solve this problem where I have to find all possible combinations of numbers for a Killer Sudoku cage. The function is called combinations and takes a cage map with exclude, size, and sum. The output should be a list of lists, each containing the valid combinations sorted.
+
+Let me think about the requirements. The cage has a certain size, which is the number of digits in the cage. The sum is the total they should add up to. Also, the digits must be distinct and not include any of the excluded numbers. Oh right, and each combination must be sorted, and the overall list of combinations should also be sorted.
+
+So, the steps I need to take are:
+
+1. Generate all possible combinations of 'size' distinct numbers from 1-9, excluding the excluded numbers.
+2. For each combination, check if the sum equals the given sum.
+3. Ensure that each combination is sorted in ascending order.
+4. Return all such valid combinations, sorted as a list.
+
+Wait, but how do I generate all possible combinations of a certain size that sum to a specific value, while excluding certain numbers?
+
+Hmm. Let's break it down.
+
+First, I need to get all possible numbers that are allowed. That's 1-9 minus the exclude list. So, allowed_numbers = (1..9) -- exclude.
+
+But wait, what if the size is larger than the number of allowed numbers? Like, if exclude has 5 elements and size is 5, but allowed_numbers has only 4. Then there are no possible combinations. So I should handle that.
+
+So first, I'll compute the allowed numbers. Then, generate all possible combinations of size 'size' from allowed_numbers, without repetition, and then check if their sum is equal to the given sum.
+
+But generating all combinations can be computationally intensive, especially for larger sizes. But given that the maximum size is 9, it's manageable.
+
+So in Elixir, how can I generate all combinations of a certain size from a list?
+
+I remember that the Enum module has a combinations function. So Enum.combinations(allowed_numbers, size) would give me all possible combinations of 'size' elements.
+
+But wait, the order in each combination doesn't matter for the sum, but each combination must be sorted. Because the output requires that each combination is sorted. So perhaps I should generate all possible combinations, then sort each one, and then proceed.
+
+Wait, no. Because Enum.combinations returns all possible subsets of a certain size, but in all possible orders. Wait, no, actually, Enum.combinations returns all possible combinations in a sorted way. Or does it? Let me think. No, I think Enum.combinations returns all possible combinations in a way that the elements are in the order they appear in the list. So for example, if allowed_numbers is [1,2,3], and size is 2, it returns [1,2], [1,3], [2,3]. So each combination is in order, which is good because we can then sort each combination, but wait, in this case, they are already in order. So perhaps the combinations are already in sorted order.
+
+Wait, no. Because the allowed_numbers list may not be sorted. Oh right, because the exclude list could be in any order. So first, I should sort the allowed_numbers to ensure that when I generate combinations, they are in order.
+
+So step by step:
+
+1. Compute allowed_numbers as (1..9) -- exclude. But since exclude is a list, perhaps I should convert it into a set for faster lookups. Or in Elixir, subtracting lists can be done with List difference.
+
+Wait, in Elixir, [1,2,3] -- [2] gives [1,3]. So allowed_numbers = (1..9) |> Enum.to_list() -- cage[:exclude].
+
+But wait, cage is a map with :exclude, :size, :sum. So cage[:exclude] is a list of integers to exclude.
+
+So allowed_numbers = (1..9) |> Enum.to_list() -- cage[:exclude]
+
+But what if the allowed_numbers has less than 'size' elements? Then there are no possible combinations, so return an empty list.
+
+So first, check if the length of allowed_numbers is less than size. If yes, return [].
+
+Else, proceed.
+
+Next, generate all possible combinations of size 'size' from allowed_numbers.
+
+But wait, the allowed_numbers may not be sorted. So when generating combinations, the order may vary. So to ensure that each combination is sorted, perhaps I should first sort the allowed_numbers.
+
+Yes, because if allowed_numbers is [3,1,2], then Enum.combinations would generate [3,1], [3,2], [1,2], which are not in order. So to avoid that, I should sort allowed_numbers first.
+
+So allowed_numbers = (1..9) |> Enum.to_list() -- cage[:exclude] |> Enum.sort()
+
+Then, generate all combinations of size 'size' from allowed_numbers.
+
+Each combination is a list of numbers. For each combination, check if the sum equals cage[:sum].
+
+If yes, then include it in the result.
+
+But wait, the combinations are already in sorted order because allowed_numbers is sorted. So each combination is in ascending order.
+
+So the steps are:
+
+- allowed = (1..9) -- exclude, sorted.
+- if length(allowed) < size, return []
+- generate all combinations of size 'size' from allowed.
+- for each combination, check if sum equals target sum.
+- collect all such combinations.
+
+But wait, in the examples, the combinations are sorted. For example, in example 2, the 2-digit cage with sum 10 has combinations [1,9], [2,8], etc., which are sorted.
+
+So yes, each combination is a list of numbers in ascending order.
+
+So the code outline is:
+
+def combinations(cage) do
+  exclude = cage[:exclude]
+  size = cage[:size]
+  sum = cage[:sum]
+
+  allowed = (1..9) |> Enum.to_list() -- exclude |> Enum.sort()
+
+  if length(allowed) < size do
+    []
+  else
+    Enum.combinations(allowed, size)
+    |> Enum.filter(fn combo -> Enum.sum(combo) == sum end)
+  end
+end
+
+Wait, but in the examples, the output is a list of lists, each sorted. So this code should handle that.
+
+Wait, let's test with example 1:
+
+Cage with size 3, sum 7, exclude is empty.
+
+allowed is [1,2,3,4,5,6,7,8,9]
+
+size is 3.
+
+combinations of 3 elements: [1,2,3], [1,2,4], etc.
+
+We need to find which of these sum to 7.
+
+Only [1,2,4] sums to 7.
+
+So the code would return [[1,2,4]].
+
+Which matches the example.
+
+Another example: 2-digit cage, sum 10, exclude is empty.
+
+allowed is [1,2,3,4,5,6,7,8,9]
+
+size 2.
+
+combinations are all 2-element lists from allowed, sorted.
+
+We filter those that sum to 10.
+
+Which are [1,9], [2,8], [3,7], [4,6].
+
+So the code returns [[1,9], [2,8], [3,7], [4,6]].
+
+Which is correct.
+
+Another example: same cage, but exclude has 1 and 4.
+
+allowed is [2,3,5,6,7,8,9] (since 1 and 4 are excluded).
+
+size 2.
+
+sum 10.
+
+Possible combinations:
+
+2+8=10 → [2,8]
+
+3+7=10 → [3,7]
+
+5+5=10 → but 5 is only once, so not allowed.
+
+So the code would return [[2,8], [3,7]].
+
+Which is correct.
+
+So the code seems to handle these cases.
+
+But wait, what about the order of the combinations in the output? The problem says the output must be sorted. So the list of combinations should be in order.
+
+In the code, Enum.combinations returns the combinations in the order of the allowed list, which is sorted. So the combinations are generated in lex order. For example, for allowed [1,2,3,4], size 2, the combinations are [1,2], [1,3], [1,4], [2,3], [2,4], [3,4]. So when we filter, the order is preserved.
+
+So the output list will be in lex order, which is correct.
+
+So the code should work.
+
+But wait, in the function, the cage is a map. So cage[:exclude] is a list. So in the code, allowed is (1..9) -- cage[:exclude], which is correct.
+
+I think that's all. So the code should be as written.
+
+</think>
+To solve this problem, we need to determine all valid combinations of digits for a given Killer Sudoku cage. Each combination must meet specific criteria, including the sum of the digits and the exclusion of certain digits already present in the Sudoku grid.
+
+### Approach
+1. **Extract Parameters**: Extract the size of the cage, the required sum, and the list of excluded digits from the input map.
+2. **Generate Allowed Numbers**: Create a list of digits from 1 to 9, excluding the digits that are already present in the Sudoku grid.
+3. **Check Feasibility**: If the number of allowed digits is less than the required size of the cage, return an empty list as no valid combinations are possible.
+4. **Generate Combinations**: Use the allowed digits to generate all possible combinations of the required size.
+5. **Filter Valid Combinations**: Check each combination to see if it sums up to the required total. Collect all valid combinations.
+6. **Return Sorted Combinations**: Ensure the resulting list of valid combinations is sorted.
+
+### Solution Code
+```elixir
+defmodule KillerSudokuHelper do
+  @doc """
+  Return the possible combinations of `size` distinct numbers from 1-9 excluding `exclude` that sum up to `sum`.
+  """
+  @spec combinations(cage :: %{exclude: [integer], size: integer, sum: integer}) :: [[integer]]
+  def combinations(cage) do
+    exclude = cage[:exclude]
+    size = cage[:size]
+    sum = cage[:sum]
+
+    allowed = (1..9) |> Enum.to_list() -- exclude |> Enum.sort()
+
+    if length(allowed) < size do
+      []
+    else
+      Enum.combinations(allowed, size)
+      |> Enum.filter(fn combo -> Enum.sum(combo) == sum end)
+    end
+  end
+end
+```
+
+### Explanation
+1. **Extract Parameters**: The function begins by extracting the size, sum, and exclude list from the input map.
+2. **Generate Allowed Numbers**: The allowed digits are generated by subtracting the exclude list from the list of digits 1 to 9 and sorting the result.
+3. **Check Feasibility**: If the number of allowed digits is less than the required size, the function immediately returns an empty list.
+4. **Generate Combinations**: Using the allowed digits, the function generates all possible combinations of the specified size.
+5. **Filter Valid Combinations**: Each combination is checked to see if its sum matches the required total. Only valid combinations are retained.
+6. **Return Sorted Combinations**: The valid combinations are returned as a sorted list, ensuring the output is easy to read and understand.
+
+This approach efficiently narrows down the possible combinations by leveraging sorting and filtering, ensuring that only valid and relevant combinations are returned.

@@ -1,0 +1,27 @@
+class BracketChecker {
+
+    private String expression;
+
+    BracketChecker(String expression) {
+        this.expression = expression;
+    }
+
+    boolean areBracketsMatchedAndNestedCorrectly() {
+        Stack<Character> stack = new Stack<>();
+        for (char c : expression.toCharArray()) {
+            if (c == '[' || c == '{' || c == '(') {
+                stack.push(c);
+            } else if (c == ']' || c == '}' || c == ')') {
+                if (stack.isEmpty()) {
+                    return false;
+                }
+                char openingBracket = stack.pop();
+                if ((c == ']' && openingBracket != '[') || (c == '}' && openingBracket != '{') || (c == ')' && openingBracket != '(')) {
+                    return false;
+                }
+            }
+        }
+        return stack.isEmpty();
+    }
+
+}

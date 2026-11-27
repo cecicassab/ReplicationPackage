@@ -1,0 +1,940 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best hand(s) from a list of poker hands. Hmm, the function is called BestHands and it's a static method in the Poker class. It takes an IEnumerable of strings and returns an IEnumerable of strings. So, each string represents a poker hand, and I need to determine which ones are the best.
+
+First, I should think about how to represent each hand. Each hand is a string like "2H 3H 4H 5H 6H" which is a straight flush. So, I need to parse each hand into its components—ranks and suits.
+
+Wait, right. Each card has a rank and a suit. So for each hand, I can split the string into individual cards, then extract the rank and suit for each. Then, I can determine what kind of poker hand it is.
+
+So the first step is to evaluate each hand and determine its rank. The possible hand ranks from highest to lowest are: Royal Flush, Straight Flush, Four of a Kind, Full House, Flush, Straight, Three of a Kind, Two Pair, One Pair, High Card.
+
+Wait, no. Wait, the order is: Royal Flush is a type of Straight Flush, but in terms of ranking, it's the highest possible straight flush. So when evaluating, a Royal Flush is just a Straight Flush with high card Ace.
+
+So for each hand, I need to determine its type and then compare them.
+
+So the plan is:
+
+1. For each hand in the input, evaluate its type and strength.
+2. Determine which hand(s) have the highest rank.
+3. Return all hands that have this highest rank.
+
+So, the first thing I need is a way to evaluate a single hand and assign it a rank and a strength that can be compared.
+
+Let me think about how to represent the evaluation. Maybe each hand can be assigned a tuple where the first element is the rank (like 0 for high card, 1 for one pair, etc.), and the second element is a list of values that determine the strength within that rank.
+
+For example, for a four of a kind, the tuple would be (7, [rank of four, kicker]). For a full house, it's (6, [triple rank, pair rank]). For a flush, it's (5, [high cards in order]). And so on.
+
+So, the evaluation function needs to return this tuple, which can then be compared to determine which hand is better.
+
+So, the steps for evaluating a hand:
+
+- Split the hand into individual cards.
+- Extract the ranks and suits.
+- Check for flush: all suits the same.
+- Check for straight: five consecutive ranks. Also, handle the special case where Ace can be low (like A-2-3-4-5 is a straight).
+- Then, based on these, determine the hand type.
+
+Let me outline the evaluation steps in code.
+
+First, for each hand string, split into cards. For example, "2H 3H 4H 5H 6H" becomes ["2H", "3H", "4H", "5H", "6H"].
+
+Then, for each card, extract the rank and suit. The rank can be converted into a numerical value. For example, '2' is 2, '3' is 3, ..., '10' is 10, 'J' is 11, 'Q' is 12, 'K' is 13, 'A' is 14.
+
+Wait, but in the case of a straight like A-2-3-4-5, the Ace is treated as 1. So, I need to handle that case.
+
+So, perhaps when checking for a straight, I can have a special case where if the ranks are A,2,3,4,5, it's considered a straight with high card 5.
+
+So, the plan is:
+
+For each hand:
+
+1. Split into cards.
+2. Extract ranks and suits.
+3. Convert ranks to numerical values, e.g., '2' becomes 2, 'A' becomes 14.
+4. Check for flush: all suits same.
+5. Check for straight: sorted ranks are consecutive. Or, if the sorted ranks are A,2,3,4,5, then it's a straight with high card 5.
+6. Then, determine the hand type based on these checks and the counts of each rank.
+
+So, let's think about the counts. For example, in a four of a kind, one rank appears four times, and another appears once. For a full house, three of one rank and two of another. For a flush, all same suit but not a straight flush.
+
+So, the evaluation function will need to:
+
+- Count the occurrences of each rank. For example, in a full house, the counts would be {3,2}.
+
+So, let's outline the evaluation steps:
+
+- Extract ranks and suits.
+- Convert ranks to numerical values.
+- Sort the ranks in descending order.
+- Check for flush: all suits same.
+- Check for straight: see if the sorted ranks are consecutive. Or, if it's A-2-3-4-5, which is a straight with high card 5.
+- Then, based on these, determine the hand type.
+
+Let's think about how to implement the straight check.
+
+One approach is to sort the ranks, then check if the difference between the highest and lowest is 4, and all are consecutive. But for the A-2-3-4-5 case, the sorted ranks would be [14,2,3,4,5], which doesn't fit. So, in this case, we can check if the ranks are A,2,3,4,5, which is a special case.
+
+Alternatively, we can create a modified list where if the ranks are A,2,3,4,5, we treat them as 1,2,3,4,5 for the purpose of checking the straight.
+
+So, perhaps:
+
+- Create a sorted list of ranks.
+- Check if the max - min ==4 and all are consecutive.
+- If not, check if the sorted ranks are [2,3,4,5,14], which would be A-2-3-4-5. In this case, it's a straight with high card 5.
+
+So, for the straight check:
+
+bool isStraight = false;
+int[] sortedRanks = ranks.OrderByDescending(r => r).ToArray();
+if (sortedRanks.Max() - sortedRanks.Min() == 4 && sortedRanks.Distinct().Count() ==5)
+{
+    isStraight = true;
+}
+else if (sortedRanks.SequenceEqual(new int[] {14,5,4,3,2}))
+{
+    isStraight = true;
+    // treat this as a straight with high card 5
+}
+
+Wait, but in the second condition, the sorted ranks would be [14,5,4,3,2], which is not in order. Wait, no. Wait, when we sort in descending order, the A-2-3-4-5 would be [14,5,4,3,2], which is not consecutive. So, in that case, the first condition would fail, but the second condition would catch it.
+
+So, in that case, isStraight is true, and the high card is 5.
+
+So, for the straight, the high card is the highest in the straight, except for the A-2-3-4-5 case, where the high card is 5.
+
+So, for the straight, the high card is either the highest in the sorted ranks, or 5 in the special case.
+
+So, for the evaluation, the tuple would include the high card(s) as part of the strength.
+
+Now, let's think about the evaluation function.
+
+The function will return a tuple that can be compared. The tuple's first element is the rank (e.g., 0 for high card, 9 for straight flush), and the second element is a list of integers that determine the strength within that rank.
+
+So, for example:
+
+- High Card: (0, [high, next high, ...])
+- One Pair: (1, [pair rank, then kickers])
+- Two Pairs: (2, [higher pair, lower pair, kicker])
+- Three of a Kind: (3, [triple rank, kickers])
+- Straight: (4, [high card])
+- Flush: (5, [high cards in order])
+- Full House: (6, [triple rank, pair rank])
+- Four of a Kind: (7, [quad rank, kicker])
+- Straight Flush: (8, [high card])
+- Royal Flush: which is a straight flush with high card Ace. So, it's just a straight flush with high card 14. So, in the tuple, it's (8, 14). So, when comparing, a royal flush is just the highest possible straight flush.
+
+So, the evaluation function for a hand will return this tuple.
+
+Once I have this tuple for each hand, I can compare them. The higher the first element, the better the hand. If the first elements are equal, then compare the second elements in order.
+
+So, the next step is to implement this evaluation function.
+
+Let me outline the steps for the evaluation function:
+
+1. Parse the hand into ranks and suits.
+2. Convert ranks to numerical values.
+3. Check for flush: all suits same.
+4. Check for straight: as discussed.
+5. Count the occurrences of each rank to determine pairs, triples, etc.
+6. Based on these, determine the hand type and create the tuple.
+
+So, let's think about the code structure.
+
+In C#, the function BestHands is static and returns IEnumerable<string>. So, for each hand in the input, I need to evaluate it, then find the maximum evaluation, then collect all hands that have that evaluation.
+
+So, the plan is:
+
+- For each hand in hands:
+   - Evaluate the hand to get its tuple.
+- Find the maximum tuple among all evaluations.
+- Collect all hands whose evaluation equals the maximum tuple.
+- Return these hands as IEnumerable<string>.
+
+So, the key is to implement the evaluation function correctly.
+
+Now, let's think about the evaluation function.
+
+First, parsing the hand.
+
+Each card is two characters: the first is the rank, the second is the suit.
+
+Wait, no. For '10', it's three characters. So, for example, "10H" is a card with rank '10' and suit 'H'.
+
+So, the parsing needs to handle this.
+
+So, for each card string, the rank is the substring before the last character, and the suit is the last character.
+
+So, for "2H", rank is "2", suit is "H".
+
+For "10H", rank is "10", suit is "H".
+
+So, in code:
+
+foreach (string card in cards)
+{
+    string suit = card.Substring(card.Length - 1);
+    string rankStr = card.Substring(0, card.Length - 1);
+    // convert rankStr to numerical value
+}
+
+So, for the rankStr, we can create a dictionary to map to numerical values.
+
+Like:
+
+Dictionary<string, int> rankValues = new Dictionary<string, int>
+{
+    {"2", 2},
+    {"3", 3},
+    {"4", 4},
+    {"5", 5},
+    {"6", 6},
+    {"7", 7},
+    {"8", 8},
+    {"9", 9},
+    {"10", 10},
+    {"J", 11},
+    {"Q", 12},
+    {"K", 13},
+    {"A", 14}
+};
+
+So, for each card, extract the rank string, look it up in this dictionary to get the numerical value.
+
+Once I have the list of numerical ranks, I can proceed.
+
+Next, check for flush: all suits same.
+
+So, get the first suit, then check if all other suits are the same.
+
+Then, check for straight.
+
+So, sortedRanks = ranks.OrderByDescending(r => r).ToArray();
+
+Check if it's a straight.
+
+Now, for the counts of each rank.
+
+We can create a frequency dictionary.
+
+Dictionary<int, int> rankCounts = new Dictionary<int, int>();
+foreach (int r in ranks)
+{
+    if (rankCounts.ContainsKey(r))
+        rankCounts[r]++;
+    else
+        rankCounts[r] = 1;
+}
+
+Then, get the counts in a list, sorted in descending order of frequency, then by rank.
+
+For example, in a full house, the counts would be 3 and 2.
+
+So, the counts list would be [3,2].
+
+In a four of a kind, it's [4,1].
+
+In two pairs, it's [2,2,1].
+
+So, the counts can help determine the hand type.
+
+So, putting it all together.
+
+Let me outline the evaluation steps:
+
+1. Parse the hand into ranks and suits.
+
+2. Check for flush: all suits same.
+
+3. Check for straight: as discussed.
+
+4. Get the counts of each rank.
+
+5. Based on these, determine the hand type.
+
+So, the order of checking is important. For example, a straight flush is both a straight and a flush.
+
+So, the evaluation should first check for straight flush, then four of a kind, etc.
+
+So, the steps in code:
+
+- Check if it's a straight flush: isStraight and isFlush.
+
+   - If yes, then it's a straight flush. The strength is the high card.
+
+   - If the high card is Ace, it's a royal flush, but that's just a straight flush with high card 14.
+
+- Else, check for four of a kind: any rank has count 4.
+
+- Else, check for full house: counts are 3 and 2.
+
+- Else, check for flush: isFlush.
+
+- Else, check for straight: isStraight.
+
+- Else, check for three of a kind: any rank has count 3.
+
+- Else, check for two pairs: two ranks have count 2.
+
+- Else, check for one pair: one rank has count 2.
+
+- Else, high card.
+
+So, the order is important because higher-ranked hands should be checked first.
+
+Once the hand type is determined, create the tuple.
+
+Now, let's think about each case.
+
+Case 1: Straight Flush.
+
+If isStraight and isFlush.
+
+Then, the tuple is (8, [high card]).
+
+But wait, the high card is the highest in the straight, except for the A-2-3-4-5 case, where the high card is 5.
+
+So, in that case, the tuple would be (8, 5).
+
+So, in code:
+
+if (isStraight && isFlush)
+{
+    int highCard = sortedRanks[0];
+    if (sortedRanks.SequenceEqual(new int[] {14,5,4,3,2}))
+    {
+        highCard = 5;
+    }
+    return Tuple.Create(8, new List<int> { highCard });
+}
+
+Wait, but in the case of a royal flush, highCard is 14.
+
+So, the tuple is (8, 14), which is higher than (8,5).
+
+So, that's correct.
+
+Case 2: Four of a kind.
+
+Check if any rank has count 4.
+
+So, in the counts, if any value is 4.
+
+Then, the tuple is (7, [quad rank, kicker]).
+
+The kicker is the remaining card.
+
+So, for example, if the ranks are [10,10,10,10,5], the tuple is (7, [10,5]).
+
+So, in code:
+
+var counts = rankCounts.Values.ToList();
+if (counts.Contains(4))
+{
+    int quadRank = ranks.First(r => rankCounts[r] ==4);
+    int kicker = ranks.First(r => r != quadRank);
+    return Tuple.Create(7, new List<int> { quadRank, kicker });
+}
+
+Wait, but in the case of four of a kind, there are four cards of the same rank, and one kicker.
+
+So, the code should extract the quad rank and the kicker.
+
+But in the code above, the first r where rankCounts[r] is 4 is the quad rank. Then, the kicker is the first r that is not equal to quad rank.
+
+But in the list of ranks, there are four of quad rank and one kicker.
+
+So, that should work.
+
+Case 3: Full House.
+
+Counts are 3 and 2.
+
+So, if counts are 3 and 2.
+
+Then, the tuple is (6, [triple rank, pair rank]).
+
+So, in code:
+
+if (counts.Count == 2 && counts[0] ==3 && counts[1] ==2)
+{
+    int tripleRank = ranks.First(r => rankCounts[r] ==3);
+    int pairRank = ranks.First(r => rankCounts[r] ==2);
+    return Tuple.Create(6, new List<int> { tripleRank, pairRank });
+}
+
+Wait, but in the counts, the order is sorted by frequency, then by rank.
+
+Wait, no. The counts are just the values, not sorted. So, perhaps I should sort the counts in descending order.
+
+Wait, perhaps I should collect the counts in a way that allows me to determine the order.
+
+Alternatively, perhaps I should create a list of (rank, count) pairs, sorted first by count descending, then by rank descending.
+
+So, for example, in a full house, the triple rank comes before the pair.
+
+So, perhaps:
+
+var rankCountList = rankCounts.Select(kv => new { Rank = kv.Key, Count = kv.Value })
+                               .OrderByDescending(kv => kv.Count)
+                               .ThenByDescending(kv => kv.Rank)
+                               .ToList();
+
+Then, for a full house, rankCountList will have two elements: the triple and the pair.
+
+So, in code:
+
+if (rankCountList.Count == 2 && rankCountList[0].Count ==3 && rankCountList[1].Count ==2)
+{
+    int triple = rankCountList[0].Rank;
+    int pair = rankCountList[1].Rank;
+    return Tuple.Create(6, new List<int> { triple, pair });
+}
+
+That makes more sense.
+
+So, perhaps I should create this rankCountList early on.
+
+So, in the evaluation function:
+
+var rankCountList = rankCounts.Select(kv => new { Rank = kv.Key, Count = kv.Value })
+                               .OrderByDescending(kv => kv.Count)
+                               .ThenByDescending(kv => kv.Rank)
+                               .ToList();
+
+Then, for each case, I can use this list.
+
+So, for four of a kind:
+
+if (rankCountList[0].Count ==4)
+{
+    // extract quad rank and kicker
+}
+
+For full house:
+
+if (rankCountList[0].Count ==3 && rankCountList[1].Count ==2)
+{
+    // full house
+}
+
+And so on.
+
+This approach seems better.
+
+So, moving on.
+
+Case 4: Flush.
+
+If isFlush is true, but not a straight flush.
+
+So, the tuple is (5, [high cards in order]).
+
+So, the strength is the ranks sorted in descending order.
+
+So, for example, a flush with ranks 10, 9, 7, 6, 2 would have a tuple of (5, [10,9,7,6,2]).
+
+So, in code:
+
+if (isFlush)
+{
+    return Tuple.Create(5, sortedRanks.ToList());
+}
+
+But wait, in the case of a straight flush, we've already handled that.
+
+So, this case is only when isFlush is true but not a straight flush.
+
+So, the code would be:
+
+if (isFlush)
+{
+    return Tuple.Create(5, sortedRanks.ToList());
+}
+
+But wait, no. Because a straight flush is a higher rank than a flush. So, in the evaluation function, the straight flush is checked before the flush.
+
+So, in the code, after checking for straight flush, four of a kind, full house, then we check for flush.
+
+So, in code:
+
+if (isStraight && isFlush)
+{
+    // handle straight flush
+}
+else if (rankCountList[0].Count ==4)
+{
+    // four of a kind
+}
+else if (rankCountList[0].Count ==3 && rankCountList[1].Count ==2)
+{
+    // full house
+}
+else if (isFlush)
+{
+    // flush
+}
+else if (isStraight)
+{
+    // straight
+}
+// and so on.
+
+So, the order is correct.
+
+Case 5: Straight.
+
+If isStraight is true.
+
+So, the tuple is (4, [high card]).
+
+Again, the high card is the highest in the straight, except for the A-2-3-4-5 case, where it's 5.
+
+So, in code:
+
+if (isStraight)
+{
+    int highCard = sortedRanks[0];
+    if (sortedRanks.SequenceEqual(new int[] {14,5,4,3,2}))
+    {
+        highCard =5;
+    }
+    return Tuple.Create(4, new List<int> { highCard });
+}
+
+Case 6: Three of a kind.
+
+If rankCountList[0].Count ==3, and the next counts are not 2 (so not a full house).
+
+So, in code:
+
+else if (rankCountList[0].Count ==3)
+{
+    // three of a kind
+    int triple = rankCountList[0].Rank;
+    var kickers = sortedRanks.Where(r => r != triple).OrderByDescending(r => r).Take(2).ToList();
+    return Tuple.Create(3, new List<int> { triple }.Concat(kickers).ToList());
+}
+
+Wait, but the kickers are the remaining two highest cards.
+
+So, in the case of three of a kind, the strength is the triple rank, followed by the two highest kickers.
+
+So, for example, if the ranks are 5,5,5,8,3, the tuple is (3, [5,8,3]).
+
+Wait, no. Wait, the kickers are the two highest cards not in the triple. So, in this case, 8 and 3, but sorted in descending order.
+
+So, the kickers list would be [8,3].
+
+So, the tuple would be (3, [5,8,3]).
+
+Wait, but in the tuple, the second element is a list of integers that determine the strength. So, for three of a kind, the list would be [triple rank, then the two highest kickers in order].
+
+So, in code:
+
+List<int> strength = new List<int>();
+strength.Add(triple);
+var kickers = sortedRanks.Where(r => r != triple).OrderByDescending(r => r).Take(2).ToList();
+strength.AddRange(kickers);
+return Tuple.Create(3, strength);
+
+Wait, but in the case where there are more than two kickers, like in a full house, but that's already handled.
+
+So, for three of a kind, the kickers are the next two highest.
+
+So, that's correct.
+
+Case 7: Two pairs.
+
+If rankCountList[0].Count ==2 and rankCountList[1].Count ==2.
+
+So, in code:
+
+else if (rankCountList[0].Count ==2 && rankCountList[1].Count ==2)
+{
+    // two pairs
+    int higherPair = Math.Max(rankCountList[0].Rank, rankCountList[1].Rank);
+    int lowerPair = Math.Min(rankCountList[0].Rank, rankCountList[1].Rank);
+    int kicker = sortedRanks.First(r => r != higherPair && r != lowerPair);
+    return Tuple.Create(2, new List<int> { higherPair, lowerPair, kicker });
+}
+
+Wait, but the two pairs could be in any order. So, perhaps we should extract all pairs, sort them in descending order, then take the two highest.
+
+Wait, perhaps a better approach is to collect all the pairs, sort them, then take the top two, and then the kicker.
+
+So, in code:
+
+var pairs = rankCountList.Where(kv => kv.Count ==2).Select(kv => kv.Rank).OrderByDescending(r => r).ToList();
+int higherPair = pairs[0];
+int lowerPair = pairs[1];
+int kicker = sortedRanks.First(r => r != higherPair && r != lowerPair);
+return Tuple.Create(2, new List<int> { higherPair, lowerPair, kicker });
+
+But wait, in the case of two pairs, there are exactly two pairs and one kicker.
+
+So, the code should work.
+
+Case 8: One pair.
+
+If rankCountList[0].Count ==2, but not two pairs or full house.
+
+So, in code:
+
+else if (rankCountList[0].Count ==2)
+{
+    // one pair
+    int pairRank = rankCountList[0].Rank;
+    var kickers = sortedRanks.Where(r => r != pairRank).OrderByDescending(r => r).Take(3).ToList();
+    return Tuple.Create(1, new List<int> { pairRank }.Concat(kickers).ToList());
+}
+
+So, the strength is the pair rank, followed by the three highest kickers.
+
+Case 9: High card.
+
+Else, it's a high card.
+
+So, the tuple is (0, [high cards in order]).
+
+So, in code:
+
+else
+{
+    return Tuple.Create(0, sortedRanks.ToList());
+}
+
+So, that's the evaluation function.
+
+Now, the next step is to implement this in C#.
+
+But wait, in C#, the evaluation function needs to return a tuple that can be compared.
+
+So, perhaps I can represent the evaluation as a tuple of (int rank, List<int> strength).
+
+But in C#, comparing tuples is done lexicographically, so the first element is compared first, then the second, etc.
+
+So, when comparing two evaluations, the one with higher rank is better. If ranks are equal, then compare the strength lists element by element.
+
+So, the evaluation function will return a tuple of (int, List<int>), which can be compared.
+
+So, the next step is to write this evaluation function.
+
+Now, let's think about the code structure.
+
+In the BestHands function:
+
+- For each hand in hands, evaluate it to get a tuple.
+
+- Find the maximum tuple.
+
+- Collect all hands that have this maximum tuple.
+
+So, the code would look something like:
+
+public static class Poker
+{
+    public static IEnumerable<string> BestHands(IEnumerable<string> hands)
+    {
+        if (hands == null || !hands.Any())
+            return new List<string>();
+
+        // Evaluate each hand
+        var evaluations = hands.Select(hand => new { Hand = hand, Eval = EvaluateHand(hand) }).ToList();
+
+        // Find the maximum evaluation
+        var maxEval = evaluations.Max(e => e.Eval);
+
+        // Collect all hands with maxEval
+        return evaluations.Where(e => e.Eval.Equals(maxEval)).Select(e => e.Hand);
+    }
+
+    private static Tuple<int, List<int>> EvaluateHand(string hand)
+    {
+        // Implementation as discussed
+    }
+}
+
+Wait, but in C#, comparing tuples with a List<int> as the second element may not work as expected because the List<int> doesn't implement IComparable in a way that compares each element. So, perhaps I need to create a custom comparer for the tuples.
+
+Alternatively, perhaps I can represent the evaluation as a list of integers, where the first element is the rank, followed by the strength elements. Then, when comparing two evaluations, we can compare them element-wise.
+
+Wait, but in C#, the Tuple class does implement IComparable, but it's based on the components. So, for example, Tuple<int, List<int>> will compare the first int, then the second object. But the List<int> doesn't implement IComparable in a way that compares each element. So, comparing two List<int> instances with .CompareTo would not work as intended.
+
+So, perhaps a better approach is to represent the evaluation as a list of integers, where the first element is the rank, followed by the strength elements. Then, when comparing two evaluations, we can compare them as lists.
+
+So, for example, the evaluation for a straight flush would be a list like [8, 14], and for a four of a kind, [7, 10, 5].
+
+Then, when comparing two evaluations, we can compare them element-wise.
+
+So, in code, the evaluation function returns a List<int> instead of a tuple.
+
+So, the EvaluateHand function would return a List<int> representing the evaluation.
+
+So, for a high card with ranks 10,9,8,7,6, the evaluation would be [0,10,9,8,7,6].
+
+For a pair of 5s with kickers 10,9,8, the evaluation is [1,5,10,9,8].
+
+So, the comparison can be done by comparing the lists element-wise.
+
+In C#, comparing two List<int> instances with the default comparer won't work as intended. So, perhaps I need to create a custom comparer for the evaluations.
+
+Alternatively, perhaps I can represent the evaluation as a list of integers, and when comparing, compare each element in order until a difference is found.
+
+So, in the BestHands function, when finding the maximum, I can use a custom comparer.
+
+But in C#, the Max function uses the default comparer, which may not work for our case.
+
+So, perhaps the best approach is to create a custom class to represent the evaluation, which implements IComparable.
+
+So, perhaps:
+
+public class HandEvaluation : IComparable<HandEvaluation>
+{
+    public int Rank { get; set; }
+    public List<int> Strength { get; set; }
+
+    public HandEvaluation(int rank, List<int> strength)
+    {
+        Rank = rank;
+        Strength = strength;
+    }
+
+    public int CompareTo(HandEvaluation other)
+    {
+        if (this.Rank != other.Rank)
+            return other.Rank.CompareTo(this.Rank); // higher rank comes first
+        else
+        {
+            for (int i = 0; i < Math.Min(this.Strength.Count, other.Strength.Count); i++)
+            {
+                int comparison = other.Strength[i].CompareTo(this.Strength[i]);
+                if (comparison != 0)
+                    return comparison;
+            }
+            return 0;
+        }
+    }
+}
+
+Wait, but in the CompareTo method, higher evaluations should come first. So, for example, a hand with a higher rank should be considered greater. So, in the CompareTo method, if this.Rank is higher than other.Rank, then this should be considered greater, so the method should return a positive number.
+
+Wait, the CompareTo method returns a negative number if this is less than other, zero if equal, and positive if this is greater than other.
+
+So, in our case, we want to sort the evaluations in descending order, so that the highest evaluation comes first.
+
+So, in the CompareTo method:
+
+if (this.Rank > other.Rank) return 1;
+
+if (this.Rank < other.Rank) return -1;
+
+else, compare the strength lists.
+
+So, in the CompareTo method:
+
+public int CompareTo(HandEvaluation other)
+{
+    if (this.Rank > other.Rank)
+        return 1;
+    else if (this.Rank < other.Rank)
+        return -1;
+    else
+    {
+        for (int i = 0; i < Math.Min(this.Strength.Count, other.Strength.Count); i++)
+        {
+            if (this.Strength[i] > other.Strength[i])
+                return 1;
+            else if (this.Strength[i] < other.Strength[i])
+                return -1;
+        }
+        // if all compared elements are equal, the longer list is considered higher?
+        // Or, since the strength lists are of the same length for the same rank, perhaps not.
+        // So, return 0.
+        return 0;
+    }
+}
+
+Wait, but for the same rank, the strength lists should be compared element-wise, with higher elements being better.
+
+So, for example, for two high cards, [0,10,9,8,7,6] vs [0,9,8,7,6,5], the first is higher.
+
+So, in the CompareTo method, for each element in the strength list, compare them in order. The first difference determines the result.
+
+So, the code above should work.
+
+So, in the BestHands function, the evaluations are stored as HandEvaluation objects, and then the Max function can be used with a custom comparer.
+
+Wait, but the Max function in LINQ uses the default comparer unless a custom comparer is provided.
+
+So, perhaps I can use the OrderBy and then pick the first, but that's not efficient.
+
+Alternatively, perhaps I can use a custom comparer in the Max function.
+
+But in C#, the Max method doesn't accept a custom comparer. So, perhaps the best approach is to order the evaluations in descending order and pick the first one.
+
+But that's not efficient for large datasets, but given that the input is a list of poker hands, which is likely small, it's acceptable.
+
+Alternatively, I can implement a loop to find the maximum.
+
+So, perhaps:
+
+HandEvaluation maxEval = evaluations[0];
+foreach (var eval in evaluations)
+{
+    if (eval.CompareTo(maxEval) > 0)
+    {
+        maxEval = eval;
+    }
+}
+
+But this requires initializing maxEval, which could be a problem if the list is empty.
+
+So, in the BestHands function, I need to handle the case where hands is empty.
+
+So, putting it all together.
+
+Now, the code outline is:
+
+public static class Poker
+{
+    public static IEnumerable<string> BestHands(IEnumerable<string> hands)
+    {
+        if (hands == null || !hands.Any())
+            return new List<string>();
+
+        var evaluations = hands.Select(hand => new { Hand = hand, Eval = EvaluateHand(hand) }).ToList();
+
+        // Find the maximum evaluation
+        HandEvaluation maxEval = evaluations[0].Eval;
+        foreach (var e in evaluations)
+        {
+            if (e.Eval.CompareTo(maxEval) > 0)
+            {
+                maxEval = e.Eval;
+            }
+        }
+
+        // Collect all hands with maxEval
+        return evaluations.Where(e => e.Eval.CompareTo(maxEval) == 0).Select(e => e.Hand);
+    }
+
+    private static HandEvaluation EvaluateHand(string hand)
+    {
+        // Implementation as discussed
+    }
+}
+
+Now, the EvaluateHand function needs to return a HandEvaluation object.
+
+So, let's implement EvaluateHand.
+
+First, parse the hand into ranks and suits.
+
+So, in code:
+
+string[] cards = hand.Split(' ');
+List<int> ranks = new List<int>();
+List<char> suits = new List<char>();
+
+foreach (string card in cards)
+{
+    string suit = card.Substring(card.Length - 1);
+    string rankStr = card.Substring(0, card.Length - 1);
+
+    // Convert rankStr to numerical value
+    int rank;
+    if (rankStr == "J")
+        rank = 11;
+    else if (rankStr == "Q")
+        rank = 12;
+    else if (rankStr == "K")
+        rank = 13;
+    else if (rankStr == "A")
+        rank = 14;
+    else
+        rank = int.Parse(rankStr);
+
+    ranks.Add(rank);
+    suits.Add(suit[0]);
+}
+
+Then, check for flush: all suits same.
+
+bool isFlush = suits.Distinct().Count() == 1;
+
+Check for straight:
+
+List<int> sortedRanks = ranks.OrderByDescending(r => r).ToList();
+bool isStraight = false;
+
+// Check for normal straight
+if (sortedRanks.Max() - sortedRanks.Min() == 4 && sortedRanks.Distinct().Count() ==5)
+{
+    isStraight = true;
+}
+else
+{
+    // Check for A-2-3-4-5 straight
+    if (sortedRanks.SequenceEqual(new int[] {14,5,4,3,2}))
+    {
+        isStraight = true;
+        // treat as straight with high card 5
+    }
+}
+
+Then, create the rankCountList:
+
+var rankCounts = ranks.GroupBy(r => r)
+                      .Select(g => new { Rank = g.Key, Count = g.Count() })
+                      .OrderByDescending(g => g.Count)
+                      .ThenByDescending(g => g.Rank)
+                      .ToList();
+
+So, rankCounts is a list of anonymous objects with Rank and Count, sorted by count descending, then rank descending.
+
+Now, determine the hand type.
+
+if (isStraight && isFlush)
+{
+    int highCard = sortedRanks[0];
+    if (sortedRanks.SequenceEqual(new int[] {14,5,4,3,2}))
+    {
+        highCard =5;
+    }
+    return new HandEvaluation(8, new List<int> { highCard });
+}
+else if (rankCounts[0].Count ==4)
+{
+    int quadRank = rankCounts[0].Rank;
+    int kicker = ranks.First(r => r != quadRank);
+    return new HandEvaluation(7, new List<int> { quadRank, kicker });
+}
+else if (rankCounts[0].Count ==3 && rankCounts[1].Count ==2)
+{
+    int tripleRank = rankCounts[0].Rank;
+    int pairRank = rankCounts[1].Rank;
+    return new HandEvaluation(6, new List<int> { tripleRank, pairRank });
+}
+else if (isFlush)
+{
+    return new HandEvaluation(5, sortedRanks);
+}
+else if (isStraight)
+{
+    int highCard = sortedRanks[0];
+    if (sortedRanks.SequenceEqual(new int[] {14,5,4,3,2}))
+    {
+        highCard =5;
+    }
+    return new HandEvaluation(4, new List<int> { highCard });
+}
+else if (rankCounts[0].Count ==3)
+{
+    int tripleRank = rankCounts[0].Rank;
+    var kickers = sortedRanks.Where(r => r != tripleRank).OrderByDescending(r => r).Take(2).ToList();
+    return new HandEvaluation(3, new List<int> { tripleRank }.Concat(kickers).ToList());
+}
+else if (rankCounts[0].Count ==2 && rankCounts[1].Count ==2)
+{
+    // two pairs
+    int higherPair = Math.Max(rankCounts[0].Rank, rankCounts[1].
+</think>

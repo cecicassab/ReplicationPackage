@@ -1,0 +1,562 @@
+<think>
+Okay, I need to solve this Diamond problem in Elixir. Let's see what the problem says.
+
+The task is to create a function that, given a letter, returns a string representing a diamond shape. The diamond starts with 'A' at the top and the given letter at the widest point. The diamond has specific patterns, like each row having certain letters and spaces arranged symmetrically.
+
+Let me look at the examples to understand better.
+
+For 'A', the output is just "A".
+
+For 'C', the diamond is:
+··A··
+·B·B·
+C···C
+·B·B·
+··A··
+
+Wait, but in the example, the rows are as follows. The first row is 'A' centered, then 'B's, then 'C's, then back down. So the diamond is symmetric both vertically and horizontally.
+
+Hmm, so the diamond has a height equal to the width. For 'C', the height is 5 rows. Wait, no, looking at the example for 'C', it's 5 rows. Wait, no, the example shows 5 rows? Let me count: 5 lines. So for 'C', which is the third letter (A=1, B=2, C=3), the height is 2*3 -1 =5. Oh right, because for 'A' it's 1 row, 'B' would be 3 rows, 'C' 5, etc. So the height is 2n-1 where n is the position of the letter in the alphabet.
+
+So the first step is to determine the size of the diamond. For a given letter, say 'E', which is the 5th letter, the diamond has 9 rows (2*5-1=9). Each row has a certain number of characters, equal to the height, so each row is a string of length 2n-1.
+
+Wait, no. Wait, for 'C', the diamond is 5 rows, each row is 5 characters long. So the width is equal to the height.
+
+So for each row, the length is 2n-1, where n is the position of the given letter. So for 'E', n is 5, so each row is 9 characters long.
+
+Now, each row has a certain pattern. Let's think about how to construct each row.
+
+The diamond is built in two parts: the top half (including the middle row) and the bottom half. The top half increases the letters up to the given letter, and the bottom half decreases back.
+
+Wait, looking at the example for 'C':
+
+Row 1: ··A·· → A is in the center, with two spaces on each side.
+Row 2: ·B·B· → B is on both ends, with one space on each side.
+Row 3: C···C → C is on both ends, with three spaces in between.
+Wait, no, wait the third row is C···C, which is 5 characters. So for row 3, the middle is filled with spaces except the first and last positions.
+
+Wait, perhaps each row has a certain number of letters and spaces. Let's think about the structure.
+
+Each row has two letters except the first and last rows, which have one. Wait, no: in the 'C' example, the first row has one 'A', the second has two 'B's, the third has two 'C's, the fourth has two 'B's, and the fifth has one 'A'. Wait, no, looking at the 'C' example:
+
+Wait, the diamond for 'C' is:
+
+Row 1: ··A·· → one 'A' in the center.
+Row 2: ·B·B· → two 'B's, each at positions 2 and 4 (0-based index 2 and 4 in a 5-length string).
+Row 3: C···C → two 'C's at positions 0 and 4.
+Wait, no, the third row is 'C···C' which is 5 characters. So the first and last are 'C's, and the middle three are spaces.
+
+Wait, perhaps each row has two letters except the middle row. Or maybe the middle row has two letters as well. Wait, in the 'C' example, the middle row is the third row, which has two 'C's.
+
+Wait, perhaps each row has two letters except the first and last rows, which have one. So for a diamond of size 5, the first row has one 'A', the second has two 'B's, the third has two 'C's, the fourth has two 'B's, and the fifth has one 'A'.
+
+Wait, but in the 'C' example, the third row is 'C···C' which is two 'C's. So that fits.
+
+So the general approach is:
+
+- For each row i (starting from 0 to 2n-2, where n is the position of the given letter), determine the letters and spaces.
+
+Wait, perhaps it's easier to model each row as having a certain number of letters and spaces, arranged symmetrically.
+
+Let me think about the diamond as a series of rows. Each row has a certain level, which determines the letters and the spacing.
+
+The diamond is built in a way that for each row, the number of letters increases up to the middle row, then decreases. But wait, in the 'C' example, the middle row is the third row, which has two 'C's. So perhaps each row has a certain level, and the letters are determined based on that level.
+
+Alternatively, perhaps each row corresponds to a certain distance from the top. For example, in the 'C' example:
+
+Row 0: distance 0 → 'A'
+Row 1: distance 1 → 'B's
+Row 2: distance 2 → 'C's
+Row 3: distance 1 → 'B's
+Row 4: distance 0 → 'A'
+
+So the distance starts at 0, increases to the middle row (distance 2 for 'C'), then decreases again.
+
+So for a given row, the distance is the minimum of (row, 2n-2 - row). For example, for 'C' (n=3), 2n-2 is 4. So for row 0: min(0,4) =0. Row 1: min(1,3)=1. Row 2: min(2,2)=2. Row 3: min(3,1)=1. Row4: min(4,0)=0.
+
+So the distance for each row is the minimum of the row index and (total rows -1 - row index).
+
+Once we have the distance, we can determine the current letter. The current letter is 'A' + distance. So for distance 0, it's 'A'; distance 1, 'B'; distance 2, 'C'; etc.
+
+Wait, but in the 'C' example, the middle row is distance 2, which is 'C'. So yes, that makes sense.
+
+So for each row, the current letter is 'A' + distance.
+
+Now, each row has two letters except the first and last rows. Wait, no: in the 'C' example, the first row has one 'A', the second has two 'B's, the third has two 'C's, the fourth has two 'B's, and the fifth has one 'A'. So the first and last rows have one letter, others have two.
+
+Wait, but in the 'E' example, the first row has one 'A', the second has two 'B's, etc., up to the middle row which has two 'E's, then back down.
+
+So the general rule is: for each row, if it's the first or last row, it has one letter. Otherwise, it has two letters.
+
+Wait, no. Wait, in the 'C' example, the third row is the middle row, which has two 'C's. So perhaps all rows except the first and last have two letters.
+
+Wait, but the first and last rows have one letter each. So for a diamond of size 2n-1, the first and last rows are the top and bottom, each with one 'A'.
+
+So the approach is:
+
+For each row in 0 to 2n-2:
+
+- Calculate the distance as min(row, (2n-2) - row)
+- The current letter is 'A' + distance
+- The number of letters in the row is 1 if it's the first or last row, else 2.
+
+Wait, but in the 'C' example, the first row (row 0) has one 'A', row 1 has two 'B's, row 2 has two 'C's, row 3 has two 'B's, row4 has one 'A'.
+
+So the number of letters is 1 for row 0 and row 4, and 2 for others.
+
+So how to model this.
+
+Alternatively, perhaps each row has two letters except the middle row, which has two letters as well. Wait, no, in the 'C' example, the middle row has two letters.
+
+Wait, perhaps the number of letters per row is 2 except for the first and last rows, which have 1.
+
+So for each row, if it's the first or last, it has one letter. Otherwise, two letters.
+
+So for each row, the letters are placed symmetrically, with spaces in between and on the sides.
+
+Now, the next thing is to determine the positions of the letters in the row.
+
+Each row has a certain width, which is 2n-1. For each row, the letters are placed at specific positions, with spaces in between.
+
+For example, in the 'C' example, row 0 (distance 0) has 'A' in the center. So for a width of 5, the center is position 2 (0-based). So the row is "  A  ".
+
+Row 1 (distance 1) has two 'B's. The positions are 1 and 3. So the row is " B B ".
+
+Row 2 (distance 2) has two 'C's at positions 0 and 4. So the row is "C   C".
+
+Wait, no, in the 'C' example, row 2 is "C···C", which is 5 characters. So the first and last are 'C's, and the middle three are spaces.
+
+So for a row, the letters are placed at certain positions, and the rest are spaces.
+
+So for each row, the letters are placed at positions (distance) from the start and end.
+
+Wait, perhaps the letters are placed at (distance) positions from the left and right.
+
+Wait, for row 0 in 'C' example: distance is 0. So the letter is placed at position 2 (center). So the string is "  A  ".
+
+For row 1: distance is 1. So the letters are placed at positions 1 and 3. So the string is " B B ".
+
+For row 2: distance is 2. So the letters are placed at positions 0 and 4. So the string is "C   C".
+
+So the pattern is: for a given distance d, the letters are placed at positions d and (width-1 -d). So for a row of width w, the letters are at d and w-1 -d.
+
+So for each row, the letters are placed at positions d and (w-1 -d), and the rest are spaces.
+
+But wait, in the first row (row 0 for 'C'), the distance is 0, so the letters are at 0 and 4. But that's not the case. Wait, no, in row 0, the distance is 0, but the letter is only placed once in the center.
+
+Ah, right. So perhaps the rule is: for the first and last rows (distance 0), the letter is placed once in the center. For other rows, the letter is placed twice, at positions d and (w-1 -d).
+
+So the steps are:
+
+1. Determine the position of the given letter in the alphabet. For example, 'A' is 1, 'B' is 2, etc. So for a given letter, n = letter - 'A' + 1.
+
+2. The total number of rows is 2n -1. Each row has a width of 2n-1.
+
+3. For each row i (0-based from 0 to 2n-2):
+
+   a. Compute the distance d = min(i, (2n-2) - i).
+
+   b. The current letter is 'A' + d.
+
+   c. If d is 0, then the row has one letter in the center.
+
+   d. Else, the row has two letters, placed at positions d and (width-1 -d).
+
+4. For each row, create a string of length (2n-1) with the appropriate letters and spaces.
+
+So, how to implement this in Elixir.
+
+First, I need to find the position n of the given letter. For example, 'C' is 3.
+
+Then, the width is 2n-1.
+
+For each row i in 0..(2n-2):
+
+   d = min(i, (2n-2) - i)
+
+   current_char = 'A' + d
+
+   if d == 0:
+
+      create a string with current_char in the center, surrounded by spaces.
+
+   else:
+
+      create a string where positions d and (width-1 -d) are current_char, others are spaces.
+
+So, how to create each row.
+
+Let's think about the 'C' example, n=3, width=5.
+
+Row 0: d=0 → 'A' in center → "  A  ".
+
+Row 1: d=1 → 'B's at positions 1 and 3 → " B B ".
+
+Row 2: d=2 → 'C's at 0 and 4 → "C   C".
+
+Row 3: d=1 → same as row 1.
+
+Row 4: d=0 → same as row 0.
+
+So, the function needs to generate each row as a string, then join all rows with newlines.
+
+Now, in Elixir, how to create each row.
+
+Each row is a string of length width, filled with spaces, except for certain positions which are filled with the current_char.
+
+So for a given row, we can create a list of characters, initialized to spaces, then set the appropriate positions to current_char.
+
+So, for each row:
+
+- Initialize a list of ' ' of length width.
+
+- If d == 0:
+
+   set the middle position (width//2) to current_char.
+
+- Else:
+
+   set positions d and (width-1 -d) to current_char.
+
+Then, convert the list to a string.
+
+So, let's think about the code.
+
+First, get the given letter, which is a char. For example, 'C'.
+
+n = letter - 'A' + 1 → 'C' is 3.
+
+width = 2n -1 → 5.
+
+rows = 2n-1 → 5.
+
+Then, for each i in 0..4:
+
+d = min(i, 4 -i)
+
+current_char = 'A' + d → for i=0, d=0 → 'A'; i=1, d=1 → 'B'; i=2, d=2 → 'C'; etc.
+
+Then, create the row.
+
+So, in Elixir:
+
+def build_shape(letter) do
+  n = letter - ?A + 1
+  width = 2 * n - 1
+  rows = 2 * n - 1
+  Enum.map(0..rows-1, fn i ->
+    d = min(i, (rows-1) - i)
+    current_char = ?A + d
+    row = List.duplicate(' ', width)
+    if d == 0 do
+      # only one character in the center
+      middle = div(width, 2)
+      row = List.replace_at(row, middle, current_char)
+    else
+      # two characters at positions d and width-1 -d
+      row = List.replace_at(row, d, current_char)
+      row = List.replace_at(row, width-1 -d, current_char)
+    end
+    row |> Enum.join
+  end) |> Enum.join("\n")
+end
+
+Wait, but in the 'C' example, the third row is 'C···C', which is 'C   C' (with three spaces in between). So for d=2, positions 2 and 2? Wait, no, for width=5, positions are 0-based.
+
+Wait, for d=2, positions are 2 and 5-1-2=2. So both positions are 2. So that would result in a single 'C' in the middle. But that's not correct.
+
+Wait, that's a problem. Because for d=2, in a width of 5, the positions are 2 and 2, which is the same position. So the row would have only one 'C' in the middle, but according to the example, it should have two 'C's at the ends.
+
+Wait, wait, perhaps I made a mistake in the calculation of the positions.
+
+Wait, for d=2, in a width of 5, the positions are d=2 and (width-1 -d) = 5-1-2=2. So both are 2. So the row would have a single 'C' in the middle. But in the example, the third row is 'C···C' which is 'C   C' (positions 0 and 4).
+
+Wait, that's a problem. So my approach is incorrect.
+
+Hmm, I think I made a mistake in the way I'm calculating the positions.
+
+Wait, perhaps the positions are not d and (width-1 -d), but something else.
+
+Wait, let's think again about the 'C' example.
+
+For row 2 (i=2), d=2.
+
+The row should have 'C's at positions 0 and 4.
+
+But according to the previous approach, d=2, so positions are 2 and 2, which is incorrect.
+
+So the approach is wrong.
+
+What's the correct way to find the positions?
+
+Wait, perhaps the distance d is not the same as the position. Maybe the distance is the number of steps from the center.
+
+Wait, perhaps for each row, the letters are placed at a certain distance from the center.
+
+Alternatively, perhaps the distance is the number of letters away from the top.
+
+Wait, perhaps the distance is the number of steps from the top, and the letters are placed at positions (n-1 -d) and (n-1 +d), where n is the position of the given letter.
+
+Wait, let's think for 'C' example, n=3.
+
+For row i=0: d=0 → positions (2-0) =2 and (2+0)=2 → same position. So only one 'A' in the center.
+
+For row i=1: d=1 → positions (2-1)=1 and (2+1)=3 → 'B's at 1 and 3.
+
+For row i=2: d=2 → positions (2-2)=0 and (2+2)=4 → 'C's at 0 and 4.
+
+That makes sense.
+
+So the correct positions are (n-1 -d) and (n-1 +d), where n is the position of the given letter.
+
+So for a given row, the positions are (n-1 -d) and (n-1 +d).
+
+So in code:
+
+n = letter - ?A + 1
+
+for each row i:
+
+d = min(i, (2n-2) -i)
+
+current_char = ?A + d
+
+positions = [n-1 -d, n-1 +d]
+
+But wait, for d=0, both positions are n-1, which is correct.
+
+For d=1, positions are n-2 and n.
+
+For d=2, positions are n-3 and n+1.
+
+Wait, but for n=3, n-1 is 2.
+
+So for d=2, positions are 2-2=0 and 2+2=4, which is correct.
+
+Yes, that makes sense.
+
+So the code should be modified to calculate the positions as (n-1 -d) and (n-1 +d).
+
+So, in the code:
+
+n = letter - ?A + 1
+
+width = 2n -1
+
+for each i in 0..(2n-2):
+
+d = min(i, (2n-2) -i)
+
+current_char = ?A + d
+
+positions = [n-1 -d, n-1 +d]
+
+then, for each position in positions, set the character in the row.
+
+But wait, for d=0, both positions are the same, so we only set once.
+
+So in code:
+
+row = List.duplicate(' ', width)
+
+if d == 0 do
+  # set only once
+  row = List.replace_at(row, n-1, current_char)
+else
+  # set both positions
+  row = List.replace_at(row, positions[0], current_char)
+  row = List.replace_at(row, positions[1], current_char)
+end
+
+Wait, but in the 'C' example, for row 2 (i=2), d=2, positions are 0 and 4. So the row becomes 'C   C'.
+
+Yes, that's correct.
+
+So the code needs to be adjusted to calculate the positions correctly.
+
+So, let's rework the code.
+
+In Elixir:
+
+def build_shape(letter) do
+  n = letter - ?A + 1
+  width = 2 * n - 1
+  rows = 2 * n - 1
+  Enum.map(0..rows-1, fn i ->
+    d = min(i, (rows - 1) - i)
+    current_char = ?A + d
+    positions = [n-1 - d, n-1 + d]
+    row = List.duplicate(' ', width)
+    if d == 0 do
+      row = List.replace_at(row, n-1, current_char)
+    else
+      positions
+      |> Enum.each(fn pos ->
+        row = List.replace_at(row, pos, current_char)
+      end)
+    end
+    Enum.join(row)
+  end) |> Enum.join("\n")
+end
+
+Wait, but in Elixir, the Enum.each won't modify the row variable in the way I wrote it. Because in Elixir, variables are immutable. So I need to find a way to replace the positions.
+
+Alternatively, perhaps I can create a list and set the positions.
+
+Another approach is to create a list of spaces, then for each position in positions, set the character.
+
+So, for each position in positions, set the row's position to current_char.
+
+In Elixir, since lists are immutable, each replace_at returns a new list.
+
+So, for the else case:
+
+row = Enum.reduce(positions, row, fn pos, acc ->
+  List.replace_at(acc, pos, current_char)
+end)
+
+So, in code:
+
+else
+  row = Enum.reduce(positions, row, fn pos, acc ->
+    List.replace_at(acc, pos, current_char)
+  end)
+end
+
+So putting it all together.
+
+Testing this code with 'C' should give the correct result.
+
+Another test case: 'E' should have 9 rows, each of 9 characters.
+
+Wait, let's see for 'E' (n=5):
+
+Row 0: d=0 → positions [4-0=4, 4+0=4] → 'A' at position 4.
+
+Row 1: d=1 → positions 3 and 5 → 'B's.
+
+Row 2: d=2 → positions 2 and 6 → 'C's.
+
+Row 3: d=3 → positions 1 and 7 → 'D's.
+
+Row 4: d=4 → positions 0 and 8 → 'E's.
+
+Row 5: d=3 → positions 1 and 7 → 'D's.
+
+Row 6: d=2 → positions 2 and 6 → 'C's.
+
+Row 7: d=1 → positions 3 and 5 → 'B's.
+
+Row 8: d=0 → position 4 → 'A'.
+
+So the diamond for 'E' should look like the example.
+
+So the code should handle this correctly.
+
+Another test case: 'A' (n=1).
+
+width=1, rows=1.
+
+i=0: d=0 → position 0 → 'A'.
+
+So the output is "A".
+
+Another test case: 'B' (n=2).
+
+width=3, rows=3.
+
+Row 0: d=0 → position 1 → 'A'.
+
+Row 1: d=1 → positions 0 and 2 → 'B's.
+
+Row 2: d=0 → position 1 → 'A'.
+
+So the output is:
+
+ A 
+
+B B 
+
+ A 
+
+Wait, but in the example for 'C', the first row is "··A··" which is 5 characters. So for 'B', the output would be:
+
+·A·
+B·B
+·A·
+
+Wait, but according to the code, for 'B' (n=2), the width is 3.
+
+Row 0: 'A' in position 1 → " A ".
+
+Row 1: 'B's at 0 and 2 → "B B".
+
+Row 2: 'A' in position 1 → " A ".
+
+So the output is:
+
+ A 
+B B
+ A 
+
+Which is correct.
+
+So the code should handle all these cases.
+
+Now, let's think about the code.
+
+In Elixir, the function is called build_shape, which takes a char.
+
+We need to handle the case where the given letter is uppercase. But according to the problem statement, the input is a letter, but it's not specified if it's uppercase or lowercase. But in the examples, the letters are uppercase. So perhaps the function expects the input to be an uppercase letter.
+
+So the code should work as long as the input is an uppercase letter.
+
+Testing the code with 'C' should produce the correct output.
+
+So the code seems correct.
+
+</think>
+To solve this problem, we need to generate a diamond shape pattern starting with 'A' and ending with the given letter at the widest point. The diamond should be symmetric both horizontally and vertically, with each row having a specific number of letters and spaces arranged in a particular order.
+
+### Approach
+1. **Determine the Position**: Calculate the position of the given letter in the alphabet. For example, 'A' is 1, 'B' is 2, and so on.
+2. **Calculate Dimensions**: The width and height of the diamond are both equal to `2n - 1`, where `n` is the position of the given letter.
+3. **Generate Rows**: For each row, determine the distance from the top or bottom, which helps in identifying the current letter and its positions in the row.
+4. **Construct Each Row**: Each row is constructed by placing the appropriate letters at calculated positions, with spaces filling the rest of the row.
+
+### Solution Code
+```elixir
+defmodule Diamond do
+  @doc """
+  Given a letter, it prints a diamond starting with 'A',
+  with the supplied letter at the widest point.
+  """
+  @spec build_shape(char) :: String.t()
+  def build_shape(letter) do
+    n = letter - ?A + 1
+    width = 2 * n - 1
+    rows = 2 * n - 1
+    Enum.map(0..rows-1, fn i ->
+      d = min(i, (rows - 1) - i)
+      current_char = ?A + d
+      positions = [n-1 - d, n-1 + d]
+      row = List.duplicate(' ', width)
+      if d == 0 do
+        List.replace_at(row, n-1, current_char)
+      else
+        Enum.reduce(positions, row, fn pos, acc ->
+          List.replace_at(acc, pos, current_char)
+        end)
+      end
+    end) |> Enum.map(&Enum.join/1) |> Enum.join("\n")
+  end
+end
+```
+
+### Explanation
+1. **Position Calculation**: The position `n` of the given letter is determined by subtracting the ASCII value of 'A' and adding 1.
+2. **Dimensions**: The width and height of the diamond are both `2n - 1`.
+3. **Row Generation**: For each row index `i`, the distance `d` from the top or bottom is calculated. This distance determines the current letter and its positions in the row.
+4. **Row Construction**: Each row is initialized with spaces. Depending on the distance `d`, the current letter is placed either once in the center (for the top and bottom rows) or twice symmetrically (for other rows).
+
+This approach ensures that the diamond is constructed efficiently and correctly, adhering to the specified symmetry and pattern requirements.

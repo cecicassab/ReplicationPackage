@@ -1,0 +1,792 @@
+<think>
+Okay, I need to write a Clojure function called number that converts a given number into its English word representation. The number can be as big as 999,999,999,999, which is up to the trillions. Hmm, let's think about how to approach this.
+
+First, I remember that numbers can be broken down into groups. Like, every three digits form a group, and each group has a scale word like thousand, million, etc. So for example, 123,456,789 would be broken into 123 (million), 456 (thousand), and 789.
+
+So I think I should create a helper function that converts a three-digit number into words. Then, I can handle each group and append the appropriate scale word.
+
+Wait, but what about numbers less than three digits? Like 5 or 45. The helper function should handle that too.
+
+Let me outline the steps:
+
+1. Split the number into chunks of three digits, starting from the right.
+2. For each chunk, convert it to words using the helper function.
+3. Append the corresponding scale word (like thousand, million) based on the chunk's position.
+4. Combine all the parts together.
+
+So first, I need the helper function for three digits. Let's think about that. For numbers 0-999.
+
+Breaking down the three-digit number:
+- The hundreds place: if it's non-zero, we add the word for that digit plus "hundred".
+- Then, the last two digits. For those, if it's 0, we add nothing. Otherwise, we add the words for that two-digit number.
+
+Wait, but for two-digit numbers, if it's less than 20, we have unique names like eleven, twelve, etc. So I need a list for numbers 0-19.
+
+Then, for two-digit numbers 20-99: tens place (twenty, thirty, etc.) plus the ones place if non-zero.
+
+So the helper function for two digits would be something like:
+if n < 20, return the corresponding word.
+else, get the tens part and the ones part.
+
+Putting it all together, the helper function for three digits would be:
+if n is 0, return empty string.
+else, process hundreds, then process the last two digits.
+
+Wait, but for the three-digit helper, if the hundreds is zero, we just process the last two digits.
+
+So, let's plan the helper functions.
+
+First, create a map for numbers 0-19.
+
+Then, a map for the tens: 20 is twenty, 30 thirty, etc.
+
+Then, the helper function for two digits:
+defn two-digit [n]
+  if n is 0, return ""
+  else if n < 20, return the word
+  else, get the tens part (n / 10 * 10) and the ones part (n % 10)
+  if ones is zero, return the tens word
+  else, return tens word + "-" + ones word.
+
+Wait, but in the examples, like 123 is "one hundred twenty-three". So hyphens are used for numbers between 21-99 where the ones digit is non-zero.
+
+So the two-digit function should return a string with a hyphen if needed.
+
+But wait, in the example 123, it's "one hundred twenty-three". So the hyphen is present.
+
+So, the two-digit function should return the correct string, including hyphens.
+
+So, the helper function for two digits would be:
+
+defn two-digit [n]
+  if n == 0, return ""
+  if n < 20, return the word
+  else:
+    tens = n / 10 * 10
+    ones = n % 10
+    if ones == 0, return (word for tens)
+    else, return (word for tens) + "-" + (word for ones)
+
+But wait, in Clojure, I can't have a function like that directly. I need to implement it with conditionals.
+
+So, in code:
+
+(defn two-digit [n]
+  (if (zero? n)
+    ""
+    (let [words (case n
+                  0 ""
+                  1 "one"
+                  2 "two"
+                  ... up to 19)]
+      (if (< n 20)
+        words
+        (let [tens (* 10 (quot n 10))
+              ones (rem n 10)]
+          (if (zero? ones)
+            (get tens-map tens)
+            (str (get tens-map tens) "-" (get ones-map ones))))))))
+
+Wait, but that's a lot of case statements. Alternatively, I can create a map for 0-19, and another for the tens.
+
+So, let's create:
+
+(def ones ["zero" "one" "two" "three" "four" "five" "six" "seven" "eight" "nine" "ten" "eleven" "twelve" "thirteen" "fourteen" "fifteen" "sixteen" "seventeen" "eighteen" "nineteen"])
+
+(def tens ["twenty" "thirty" "forty" "fifty" "sixty" "seventy" "eighty" "ninety"])
+
+Wait, but the indexes for tens are 20,30,...90. So for a two-digit number, if it's >=20, we can get the tens part by (n / 10) - 2, since 20 is index 0.
+
+Wait, for n=20: 20 /10 is 2, minus 2 is 0, which is "twenty".
+
+Yes.
+
+So, the two-digit function can be written as:
+
+(defn two-digit [n]
+  (if (zero? n)
+    ""
+    (if (< n 20)
+      (nth ones n)
+      (let [tens-digit (/ n 10)
+            ones-digit (rem n 10)]
+        (if (zero? ones-digit)
+          (nth tens (- tens-digit 2))
+          (str (nth tens (- tens-digit 2)) "-" (nth ones ones-digit)))))))
+
+Wait, but for n=0, it returns empty string. But in the case where the entire three-digit group is zero, we don't want to add anything.
+
+Wait, but in the three-digit helper function, if the entire group is zero, it returns empty string. So for example, 1,000 would be "one thousand".
+
+So, the three-digit helper function:
+
+defn three-digit [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (rem n 100)]
+      (if (zero? hundreds)
+        (two-digit remainder)
+        (let [hundred-word (nth ones hundreds)]
+          (if (zero? remainder)
+            (str hundred-word " hundred")
+            (str hundred-word " hundred " (two-digit remainder)))))))
+
+Wait, but what about n=100? It should return "one hundred". For n=105, it's "one hundred five". For n=120, it's "one hundred twenty". For n=123, "one hundred twenty-three".
+
+So the three-digit function seems correct.
+
+Now, the main function needs to split the number into groups of three digits, starting from the right.
+
+So, for example, 123456789 would be split into 123, 456, 789.
+
+Wait, no. Wait, 123456789 is 123,456,789. So the groups are 123 (million), 456 (thousand), 789.
+
+Wait, but the scales are: thousand, million, billion, trillion.
+
+Wait, the scales are as follows:
+
+- 0-999: no scale
+- 1,000-999,999: thousand
+- 1,000,000-999,999,999: million
+- 1,000,000,000-999,999,999,999: billion
+Wait, no. Wait, 1,000,000 is million. 1,000,000,000 is billion. 1,000,000,000,000 is trillion.
+
+So the scales are:
+
+- 10^3: thousand
+- 10^6: million
+- 10^9: billion
+- 10^12: trillion
+
+So, for a number up to 999,999,999,999, we have up to the billion scale.
+
+Wait, no. Wait, 999,999,999,999 is 999 billion 999 million 999 thousand 999.
+
+So, the scales are:
+
+- 10^3: thousand
+- 10^6: million
+- 10^9: billion
+- 10^12: trillion
+
+So, the scales list would be ["", "thousand", "million", "billion", "trillion"].
+
+So, the plan is:
+
+1. Split the number into groups of three digits, starting from the right.
+
+For example, 1234567890 → 1,234,567,890 → groups are 1, 234, 567, 890.
+
+Wait, no. Wait, 1234567890 is 1,234,567,890 → which is 1 (billion), 234 (million), 567 (thousand), 890.
+
+So, the groups are [890, 567, 234, 1], but we process them in reverse order, appending the scale words.
+
+Wait, no. Wait, the groups are taken from the right, so for 1234567890, the groups are:
+
+- 890 (units)
+- 567 (thousand)
+- 234 (million)
+- 1 (billion)
+
+So, when processing, we start from the highest group.
+
+So, the steps are:
+
+- Split the number into groups of three digits, starting from the right.
+- For each group, convert to words using the three-digit helper.
+- If the group is non-zero, append the scale word (like thousand, million) based on the group's position.
+- Combine all parts, separated by spaces.
+
+So, how to split the number into groups?
+
+In Clojure, I can repeatedly take mod 1000 and then divide by 1000.
+
+For example:
+
+n = 1234567890
+
+groups = []
+while n > 0:
+  groups.add(n % 1000)
+  n = quot n 1000
+
+So, groups would be [890, 567, 234, 1]
+
+Then, for each group, process it, and if the result is not empty, append the scale word.
+
+The scales are in the order of ["", "thousand", "million", "billion", "trillion"], but the index depends on the group's position.
+
+Wait, the first group is units (scale is ""), the second is thousand (scale index 1), third is million (index 2), fourth is billion (index 3), fifth is trillion (index 4), etc.
+
+So, for each group in groups, starting from index 0 (units), the scale is scales[i].
+
+Wait, no. Because groups are [890, 567, 234, 1], which correspond to:
+
+890 → units → scale index 0 → ""
+567 → thousand → index 1
+234 → million → index 2
+1 → billion → index 3
+
+So, the scales list is ["", "thousand", "million", "billion", "trillion"]
+
+So, for each group, the scale is scales[i], where i is the index in the groups list.
+
+Wait, no. Because the groups are in the order of units, thousand, million, etc. So the first group is units (scale 0), second is thousand (scale 1), third is million (scale 2), etc.
+
+So, for each group in the groups list, the scale index is the position in the list.
+
+So, for group 0: scale 0 → ""
+group 1: scale 1 → thousand
+group 2: scale 2 → million
+group 3: scale 3 → billion
+group 4: scale 4 → trillion
+
+So, in code:
+
+(def scales ["", "thousand", "million", "billion", "trillion"])
+
+Then, for each group in groups, with index i:
+
+if the three-digit result is not empty, then append the scale word scales[i].
+
+So, the main function:
+
+defn number [num]
+  if num is 0, return "zero"
+  else:
+    split into groups
+    process each group with three-digit helper
+    for each group, if the result is not empty, add the scale word
+    combine all parts, separated by spaces
+    trim any leading or trailing spaces
+
+Wait, but what about when a group is zero? For example, 1,000,000 → groups are [0, 0, 1]. So, the first group (0) is ignored, the second (0) is ignored, the third (1) is "one million".
+
+So, in code:
+
+groups = []
+n = num
+while n > 0:
+  groups.add(n % 1000)
+  n = quot n 1000
+
+Then, for each i in 0 to (count groups -1):
+  group = groups[i]
+  part = (three-digit group)
+  if part is not empty:
+    add part + " " + scales[i] to the result
+
+Wait, but the scales[i] is for the group's position. So for group 0, it's units, scale is scales[0] → "".
+
+So, for each group, if the three-digit part is not empty, we add the part and the scale word.
+
+But wait, the scales are in the order of ["", "thousand", "million", ...], so for group 0, it's units, group 1 is thousand, etc.
+
+So, in code:
+
+(defn number [num]
+  (if (zero? num)
+    "zero"
+    (let [groups (loop [n num, acc []]
+                   (if (zero? n)
+                     acc
+                     (recur (quot n 1000) (conj acc (rem n 1000)))))]
+      (let [parts (map-indexed (fn [i group]
+                                 (let [part (three-digit group)]
+                                   (if (empty? part)
+                                     nil
+                                     (str part " " (nth scales i)))))
+                               groups)]
+        (apply str (interpose " " (filter identity parts)))))))
+
+Wait, but in the groups, the first element is the least significant group (units), then thousand, million, etc. So, when we process them, the first group is units, then thousand, then million, etc.
+
+But when we map-indexed, the index starts at 0 for the first group (units), which is correct.
+
+Wait, but in the groups list, the first element is the units, then thousand, then million, etc. So, for example, groups for 1,234,567 would be [567, 234, 1].
+
+So, when processing group 0 (567), scale is scales[0] → "", group 1 (234) → scales[1] → thousand, group 2 (1) → scales[2] → million.
+
+So, the code seems correct.
+
+But wait, in the code above, the groups are built by taking n % 1000 and then n = quot n 1000. So for 123456789, the groups would be [789, 456, 123]. So, group 0 is 789 (units), group 1 is 456 (thousand), group 2 is 123 (million).
+
+So, when processing group 2, the scale is scales[2] → million.
+
+Yes.
+
+Now, let's think about the three-digit function. It returns a string, which could be empty if the group is zero.
+
+So, in the parts list, for each group, if the three-digit part is not empty, we add the part plus the scale word.
+
+But wait, in the code above, the parts are generated as (str part " " (nth scales i)), but if part is empty, it returns nil.
+
+Wait, no. Let's see:
+
+In the map-indexed function, for each group and index i:
+
+part = (three-digit group)
+
+if part is empty, return nil.
+
+else, return (str part " " (nth scales i)).
+
+Wait, but in the code, it's:
+
+(map-indexed (fn [i group]
+              (let [part (three-digit group)]
+                (if (empty? part)
+                  nil
+                  (str part " " (nth scales i)))))
+            groups)
+
+So, for each group, if the part is empty, it returns nil. Else, returns the string.
+
+Then, in the parts list, we have some nils and some strings.
+
+Then, we filter out the nils, and interpose " " between them.
+
+Wait, but when we interpose, the strings are already including the scale word. So, for example, "one hundred twenty-three thousand" and "four hundred fifty-six million".
+
+Wait, but in the example 1,234 → one thousand two hundred thirty-four.
+
+Wait, no. Let's see:
+
+num = 1234 → groups are [234, 1].
+
+Processing group 0: 234 → three-digit returns "two hundred thirty-four", scale is scales[0] → "" → so the string is "two hundred thirty-four ".
+
+Wait, no. Because in the code, it's (str part " " (nth scales i)).
+
+So for group 0, scales[0] is "", so the string is "two hundred thirty-four ".
+
+Wait, but that would add a space at the end. Hmm, that's a problem.
+
+Wait, no. Because in the code, the parts are strings like "two hundred thirty-four" + " " + "" → which is "two hundred thirty-four ".
+
+But when we interpose " " between them, it would add another space.
+
+Wait, perhaps the way the code is structured is causing issues.
+
+Alternatively, perhaps the three-digit function should return the part without the scale, and the scale is added in the main function.
+
+Wait, perhaps a better approach is:
+
+For each group, if the three-digit part is non-empty, then append the part and the scale word (if scale is not empty).
+
+So, for group 0, scale is "", so just the part.
+
+For group 1, scale is "thousand", so part + " thousand".
+
+So, in code, for each group:
+
+if part is not empty:
+
+  if scale is not empty, then part + " " + scale.
+
+  else, part.
+
+So, in the map-indexed function:
+
+(map-indexed (fn [i group]
+              (let [part (three-digit group)]
+                (if (empty? part)
+                  nil
+                  (let [scale-word (nth scales i)]
+                    (if (empty? scale-word)
+                      part
+                      (str part " " scale-word)))))))
+
+So, for group 0, scale is "", so just part.
+
+For group 1, scale is "thousand", so part + " thousand".
+
+This way, the parts are correctly formed.
+
+So, in the code, the parts would be:
+
+For group 0: "two hundred thirty-four"
+
+For group 1: "one thousand"
+
+So, when we interpose " " between them, it becomes "one thousand two hundred thirty-four".
+
+Wait, but in the example, 1234 is "one thousand two hundred thirty-four".
+
+Yes.
+
+So, the code needs to be adjusted to handle this.
+
+So, the parts are built as:
+
+for each group, if part is not empty, then:
+
+if scale is empty, just part.
+
+else, part + " " + scale.
+
+So, in the code:
+
+(map-indexed (fn [i group]
+              (let [part (three-digit group)]
+                (if (empty? part)
+                  nil
+                  (let [scale-word (nth scales i)]
+                    (if (empty? scale-word)
+                      part
+                      (str part " " scale-word)))))))
+
+Then, the parts are collected, and any nils are filtered out.
+
+Then, the parts are joined with spaces.
+
+So, the code would look like:
+
+(defn number [num]
+  (if (zero? num)
+    "zero"
+    (let [groups (loop [n num, acc []]
+                   (if (zero? n)
+                     acc
+                     (recur (quot n 1000) (conj acc (rem n 1000)))))]
+      (let [parts (map-indexed (fn [i group]
+                                 (let [part (three-digit group)]
+                                   (if (empty? part)
+                                     nil
+                                     (let [scale-word (nth scales i)]
+                                       (if (empty? scale-word)
+                                         part
+                                         (str part " " scale-word))))))
+                               groups)]
+        (apply str (interpose " " (filter identity parts)))))))
+
+Wait, but in the groups, the first group is the least significant. So, when we process them, the first group is units, then thousand, etc.
+
+But when we map-indexed, the index starts at 0 for the first group (units), which is correct.
+
+So, for 1234, groups are [234, 1].
+
+Processing group 0: 234 → part is "two hundred thirty-four", scale is scales[0] → "" → so part is "two hundred thirty-four".
+
+Group 1: 1 → part is "one", scale is scales[1] → "thousand" → so part becomes "one thousand".
+
+So, parts are ["two hundred thirty-four", "one thousand"].
+
+Then, when we interpose " " between them, it becomes "two hundred thirty-four one thousand", which is incorrect.
+
+Wait, that's a problem. Because the order is reversed.
+
+Ah, right! Because the groups are [234, 1], which are units and thousand. So, when processing, the parts are "two hundred thirty-four" (units) and "one thousand" (thousand). But when we interpose, the order is units first, then thousand, which is wrong.
+
+Because 1234 is one thousand two hundred thirty-four.
+
+So, the parts are in the wrong order.
+
+So, the problem is that the groups are [234, 1], which are units and thousand. So, when processing, the parts are "two hundred thirty-four" and "one thousand". But when we interpose, it's in the order of units first, which is incorrect.
+
+So, the solution is to reverse the groups before processing.
+
+Because the groups are built as [234, 1], which is units, then thousand. So, when we process them, the thousand comes after the units, which is wrong.
+
+So, the groups should be reversed before processing.
+
+So, in the code, after collecting the groups, we reverse them.
+
+So, in the code:
+
+groups = (loop ... ) → [234, 1]
+
+then, groups = (reverse groups) → [1, 234]
+
+Then, when processing, the first group is 1 (thousand), then 234 (units).
+
+Wait, no. Because the groups are [234, 1], which are units and thousand. Reversing gives [1, 234], which is thousand and units.
+
+So, when processing, group 0 is 1 (thousand), group 1 is 234 (units).
+
+Wait, but in the scales, group 0 is units, group 1 is thousand.
+
+Wait, no. Because after reversing, the groups are [1, 234], which are the thousand group and the units group.
+
+So, when processing, group 0 is 1 (thousand), group 1 is 234 (units).
+
+But scales[i] for group 0 is scales[0] → "", which is incorrect because group 0 is now the thousand group.
+
+Wait, this is getting complicated.
+
+Alternative approach: when splitting the groups, the first group is the least significant (units), the next is thousand, then million, etc. So, when processing, we need to process the groups in reverse order, starting from the highest scale.
+
+So, for 1234 → groups are [234, 1]. We need to process group 1 first (thousand), then group 0 (units).
+
+So, in code, after collecting the groups, we reverse them, so that the first element is the highest scale.
+
+Wait, no. Because groups are [234, 1], which are units and thousand. Reversing gives [1, 234], which is thousand and units.
+
+So, when processing, the first group is 1 (thousand), then 234 (units).
+
+But scales[i] for group 0 is scales[0] → "", which is wrong because group 0 is now the thousand group.
+
+So, perhaps the scales should be indexed based on the position in the reversed groups.
+
+Wait, perhaps the scales are in the order of ["", "thousand", "million", ...], and the index is the position in the reversed groups.
+
+Wait, perhaps the scales should be in the order of the groups after reversing.
+
+Alternatively, perhaps the scales should be in the order of the groups as they are processed.
+
+Wait, perhaps the scales should be in the order of the groups as they are processed, which is from highest to lowest.
+
+So, for groups [1, 234], which are thousand and units, the scales would be "thousand" and "".
+
+So, scales for the reversed groups would be ["thousand", ""].
+
+But that's not the case.
+
+Alternatively, perhaps the scales are determined based on the position in the original groups.
+
+Wait, perhaps the scales are determined by the position in the original groups, but when processing, we process the groups in reverse order.
+
+So, for groups [234, 1], the scales for group 0 is "", group 1 is "thousand".
+
+When processing in reverse order (group 1, then group 0), the scales would be "thousand" and "".
+
+So, in code, after reversing the groups, for each group in the reversed list, the scale is scales[i], where i is the index in the reversed list.
+
+Wait, but the scales are in the order of ["", "thousand", "million", ...], which correspond to the original group positions.
+
+So, perhaps the scales should be determined based on the original group index.
+
+Wait, perhaps the scales are determined by the original group index, not the reversed one.
+
+So, for groups [234, 1], which are group 0 (units) and group 1 (thousand), when reversed, the groups are [1, 234], which are group 1 and group 0.
+
+So, when processing, for each group in the reversed list, the scale is scales[i], where i is the original group index.
+
+Wait, but that's not possible because the original group index is not known after reversing.
+
+Hmm, perhaps a better approach is to collect the groups along with their scale index.
+
+Wait, perhaps when collecting the groups, we can also track their scale index.
+
+Alternatively, perhaps the scales can be determined based on the position in the reversed groups.
+
+Wait, perhaps the scales are in the order of ["", "thousand", "million", ...], and when the groups are reversed, the scales are also reversed.
+
+Wait, no. Because the scales are in the order of units, thousand, million, etc.
+
+So, perhaps the scales should be in the same order as the groups after reversing.
+
+Wait, perhaps the scales should be in the order of ["", "thousand", "million", ...], and the groups are processed in reverse order, so the scales are also processed in reverse order.
+
+Wait, perhaps the scales list is ["", "thousand", "million", "billion", "trillion"], and for the reversed groups, the scales are taken in reverse order.
+
+Wait, no. Because for the reversed groups, the first group is the highest scale.
+
+So, for groups [1, 234], which are thousand and units, the scales should be "thousand" and "".
+
+So, the scales for the reversed groups are ["thousand", ""].
+
+But the original scales list is ["", "thousand", "million", ...].
+
+So, perhaps the scales for the reversed groups are the reverse of the scales list, but that's not correct.
+
+Alternatively, perhaps the scales are determined based on the position in the reversed groups.
+
+Wait, perhaps the scales are determined as follows:
+
+For each group in the reversed groups, the scale is scales[i], where i is the position in the reversed groups.
+
+But that's not correct because the scales are in the order of units, thousand, million, etc.
+
+Wait, perhaps the scales are determined based on the original group index.
+
+So, for groups [234, 1], group 0 is units (scale 0), group 1 is thousand (scale 1).
+
+When reversed, the groups are [1, 234], which are group 1 and group 0.
+
+So, for each group in the reversed list, the scale is scales[original index].
+
+But how to track the original index.
+
+Hmm, perhaps when collecting the groups, we can collect them along with their scale index.
+
+Alternatively, perhaps the scales can be determined based on the position in the reversed groups.
+
+Wait, perhaps the scales are in the order of ["", "thousand", "million", ...], and for the reversed groups, the scales are taken in reverse order.
+
+Wait, no. Because for the reversed groups, the first group is the highest scale.
+
+So, for groups [1, 234], which are thousand and units, the scales should be "thousand" and "".
+
+So, the scales for the reversed groups are ["thousand", ""].
+
+Which is the reverse of the original scales list, but only up to the length of the groups.
+
+Wait, the original scales list is ["", "thousand", "million", "billion", "trillion"].
+
+For groups of length 2, the scales for reversed groups would be ["thousand", ""].
+
+Which is the reverse of the first two elements of the scales list, excluding the empty string.
+
+Wait, perhaps not.
+
+Alternatively, perhaps the scales for the reversed groups are the same as the original scales list, but the index is determined based on the position in the reversed groups.
+
+Wait, perhaps I'm overcomplicating.
+
+Alternative approach: when processing the groups, process them in reverse order, and for each group, the scale is scales[i], where i is the original group index.
+
+But how to track the original group index.
+
+Alternatively, perhaps the groups are processed in reverse order, and the scale is determined by the position in the original groups.
+
+Wait, perhaps the groups are processed in reverse order, and for each group, the scale is scales[i], where i is the original group index.
+
+But in the code, when we reverse the groups, we lose the original indexes.
+
+Hmm.
+
+Perhaps a better approach is to collect the groups along with their scale index.
+
+So, when collecting the groups, for each group, we also track its scale index.
+
+For example, for 1234 → groups are [234, 1], with scale indexes 0 and 1.
+
+Then, when processing, we reverse the groups, so the order is [1, 234], with scale indexes 1 and 0.
+
+So, for each group in the reversed list, the scale is scales[scale-index].
+
+So, in code:
+
+groups = (loop [n num, acc []]
+           (if (zero? n)
+             acc
+             (recur (quot n 1000) (conj acc [ (rem n 1000), (count acc) ] ))))
+
+Wait, no. Because for each group, the scale index is the position in the original groups list.
+
+Wait, perhaps when collecting the groups, we can track the scale index as the position in the groups list.
+
+So, for the first group (units), scale index is 0.
+
+Second group (thousand), scale index is 1.
+
+Third group (million), scale index is 2.
+
+So, when collecting the groups, each group is a vector [value, scale-index].
+
+Then, when processing, we reverse the groups, so the highest scale comes first.
+
+Then, for each group in the reversed list, we have the value and the scale index.
+
+So, in code:
+
+(defn number [num]
+  (if (zero? num)
+    "zero"
+    (let [groups (loop [n num, acc []]
+                   (if (zero? n)
+                     acc
+                     (recur (quot n 1000) (conj acc [ (rem n 1000) (count acc) ] ))))]
+      (let [reversed-groups (reverse groups)]
+        (let [parts (map (fn [[group scale-index]]
+                           (let [part (three-digit group)]
+                             (if (empty? part)
+                               nil
+                               (let [scale-word (nth scales scale-index)]
+                                 (if (empty? scale-word)
+                                   part
+                                   (str part " " scale-word))))))
+                         reversed-groups)]
+          (apply str (interpose " " (filter identity parts))))))))
+
+Wait, but in this code, the groups are collected as [value, scale-index], where scale-index is the position in the original groups list.
+
+For example, for 1234 → groups are [234, 0], [1, 1].
+
+Reversed groups are [[1,1], [234,0]].
+
+Then, processing each group:
+
+For [1,1], part is "one", scale-word is scales[1] → "thousand" → so part becomes "one thousand".
+
+For [234,0], part is "two hundred thirty-four", scale-word is scales[0] → "" → so part remains "two hundred thirty-four".
+
+So, parts are ["one thousand", "two hundred thirty-four"].
+
+Interposing spaces gives "one thousand two hundred thirty-four", which is correct.
+
+Yes, this seems to solve the problem.
+
+So, the code now correctly processes the groups in the right order, with the correct scale words.
+
+Now, let's think about the three-digit function.
+
+Wait, in the code, the three-digit function is called with group, which is a number.
+
+But in the groups, each group is [value, scale-index], so in the map function, we extract group and scale-index.
+
+Wait, no. In the code above, the groups are [value, scale-index], so in the map function, each element is a vector [group, scale-index].
+
+So, in the map function, we extract group and scale-index.
+
+So, the three-digit function is called with group, which is the value part.
+
+Yes.
+
+Now, let's think about the three-digit function.
+
+The three-digit function should handle numbers from 0 to 999.
+
+So, for 0, it returns empty string.
+
+For 123, it returns "one hundred twenty-three".
+
+For 20, it returns "twenty".
+
+For 5, it returns "five".
+
+So, the three-digit function is:
+
+(defn three-digit [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (rem n 100)]
+      (if (zero? hundreds)
+        (two-digit remainder)
+        (let [hundred-word (nth ones hundreds)]
+          (if (zero? remainder)
+            (str hundred-word " hundred")
+            (str hundred-word " hundred " (two-digit remainder))))))))
+
+And the two-digit function:
+
+(defn two-digit [n]
+  (if (zero? n)
+    ""
+    (if (< n 20)
+      (nth ones n)
+      (let [tens (quot n 10)
+            ones-digit (rem n 10)]
+        (if (zero? ones-digit)
+          (nth tens tens)
+          (str (nth tens tens) "-" (nth ones ones-digit)))))))
+
+Wait, but we need to define the ones and tens arrays.
+
+So, in the code, we need to define:
+
+(def ones ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"])
+
+(def tens ["", "ten", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"])
+
+So, putting it all together.
+
+Now, let's test the code with some examples.
+
+Example 1: num = 0 → returns "zero".
+
+Example 2: num = 5 → groups are [5,
+</think>

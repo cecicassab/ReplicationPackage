@@ -1,0 +1,85 @@
+public static class ListOps
+{
+    public static int Length<T>(List<T> input)
+    {
+        int count = 0;
+        foreach (T item in input)
+        {
+            count++;
+        }
+        return count;
+    }
+
+    public static List<T> Reverse<T>(List<T> input)
+    {
+        List<T> reversed = new List<T>();
+        for (int i = input.Count - 1; i >= 0; i--)
+        {
+            reversed.Add(input[i]);
+        }
+        return reversed;
+    }
+
+    public static List<TOut> Map<TIn, TOut>(List<TIn> input, Func<TIn, TOut> map)
+    {
+        List<TOut> output = new List<TOut>();
+        foreach (TIn item in input)
+        {
+            output.Add(map(item));
+        }
+        return output;
+    }
+
+    public static List<T> Filter<T>(List<T> input, Func<T, bool> predicate)
+    {
+        List<T> output = new List<T>();
+        foreach (T item in input)
+        {
+            if (predicate(item))
+            {
+                output.Add(item);
+            }
+        }
+        return output;
+    }
+
+    public static TOut Foldl<TIn, TOut>(List<TIn> input, TOut start, Func<TOut, TIn, TOut> func)
+    {
+        TOut accumulator = start;
+        foreach (TIn item in input)
+        {
+            accumulator = func(accumulator, item);
+        }
+        return accumulator;
+    }
+
+    public static TOut Foldr<TIn, TOut>(List<TIn> input, TOut start, Func<TIn, TOut, TOut> func)
+    {
+        TOut accumulator = start;
+        for (int i = input.Count - 1; i >= 0; i--)
+        {
+            accumulator = func(input[i], accumulator);
+        }
+        return accumulator;
+    }
+
+    public static List<T> Concat<T>(List<List<T>> input)
+    {
+        List<T> output = new List<T>();
+        foreach (List<T> list in input)
+        {
+            foreach (T item in list)
+            {
+                output.Add(item);
+            }
+        }
+        return output;
+    }
+
+    public static List<T> Append<T>(List<T> left, List<T> right)
+    {
+        List<T> output = new List<T>(left);
+        output.AddRange(right);
+        return output;
+    }
+}

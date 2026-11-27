@@ -1,0 +1,595 @@
+<think>
+Okay, I need to implement the Vigenère cipher in Clojure. Let's see, the problem says that I have to create functions encode and decode, along with a rand-key function that generates a random key.
+
+First, let's think about the encode function. The Vigenère cipher works by shifting each letter of the plaintext by a certain amount determined by the key. The key is repeated to match the length of the plaintext. Each character in the key corresponds to a shift value: 'a' is 0, 'b' is 1, up to 'z' which is 25.
+
+So, for each character in the plaintext, I need to find the corresponding shift from the key. Then, shift the plaintext character by that amount. But wait, the shift is cyclic, so after 'z' it wraps around to 'a'.
+
+Wait, but how do I handle the key when it's shorter than the plaintext? Oh right, I have to cycle through the key. So for the i-th character in the plaintext, the shift is determined by the (i mod key-length)-th character of the key.
+
+So, the steps for encode are:
+1. Generate a sequence of shifts based on the key, repeating as necessary to match the length of the plaintext.
+2. For each plaintext character, shift it by the corresponding shift value.
+3. Convert the shifted characters into the ciphertext string.
+
+Similarly, for decoding, each ciphertext character is shifted back by the same shift values.
+
+Now, let's think about the functions.
+
+Starting with rand-key. It needs to return a string of at least 100 random lowercase letters. So, in Clojure, I can generate a random character by taking a random number between 0 and 25, adding it to the ASCII code for 'a', and converting it to a character. Then, I can create a string of 100 such characters.
+
+Wait, but the problem says "at least 100", so maybe 100 is the minimum. So, perhaps generate exactly 100 characters.
+
+So, for rand-key, I can do something like:
+
+(generate a sequence of 100 random chars, each between 'a' and 'z').
+
+Now, for encode and decode.
+
+Let's think about the helper functions. Maybe a helper function to compute the shift for a given key character. For example, 'a' gives 0, 'b' gives 1, etc.
+
+Another helper function could be to shift a character by a certain amount, wrapping around if necessary.
+
+Wait, but in Clojure, characters can be treated as their ASCII values. So, for a character c, its value is (int c). So, for 'a', it's 97. So, to get the shift, for a key character k, the shift is (- (int k) 97). So, 'a' gives 0, 'b' gives 1, etc.
+
+So, for the key, I can precompute the shifts as a list of integers. For example, the key "abcd" would become [0,1,2,3].
+
+Then, for the plaintext, each character is shifted by the corresponding shift value.
+
+But wait, the key may be shorter than the plaintext. So, I need to cycle through the key shifts. So, for each character in plaintext, the shift is the (i mod key-length)-th element of the shifts.
+
+So, in code:
+
+For encode:
+- Convert the key into a list of shifts (e.g., [0,1,2,3] for "abcd").
+- For each character in plaintext, get the corresponding shift (cycle the key shifts).
+- For each plaintext character, shift it by the shift value, wrapping around 'z' to 'a' if necessary.
+
+Wait, but how to handle the shifting. For example, 'a' shifted by 1 is 'b', 'z' shifted by 1 is 'a'.
+
+So, for a character c, its shifted value is:
+
+shifted_char = (c - 'a' + shift) mod 26 + 'a'
+
+But wait, in Clojure, since we're dealing with integers, we can compute this.
+
+So, for a given character c, its code is (int c). Then, subtract 97 to get 0-25. Add the shift, mod 26, then add 97 to get back to the character code.
+
+Similarly, for decoding, it's the reverse: subtract the shift, mod 26.
+
+So, the steps for encode:
+
+1. Convert the key into a list of shifts. For each character in the key, compute (int c) - 97.
+
+2. For each character in the plaintext, get the corresponding shift from the key shifts, cycling as needed.
+
+3. For each plaintext character, compute the shifted code as ( ( (int c) - 97 + shift ) mod 26 ) + 97.
+
+4. Convert this back to a character and build the ciphertext string.
+
+Similarly, for decode:
+
+3. Compute the shifted code as ( ( (int c) - 97 - shift ) mod 26 ) + 97.
+
+But wait, mod can give negative numbers, so we need to handle that. For example, ( -1 mod 26 ) is 25 in some languages, but in Clojure, (-1 % 26) is 25, because Clojure's mod returns a result with the same sign as the denominator.
+
+Wait, let me check: in Clojure, (mod -1 26) is 25, because 26 * (-1) is -26, which is less than -1. So, -1 - (-26) is 25.
+
+Yes, so (mod x 26) will always give a value between 0 and 25, even if x is negative.
+
+So, for the encode function:
+
+- For each plaintext character, compute ( ( (int c) - 97 + shift ) mod 26 ) + 97.
+
+For decode:
+
+- For each ciphertext character, compute ( ( (int c) - 97 - shift ) mod 26 ) + 97.
+
+Now, let's think about the functions.
+
+First, the encode function.
+
+The function signature is [key plaintext]. So, key is a string, plaintext is a string.
+
+So, steps:
+
+1. Convert the key into a list of shifts. For each character in key, compute (int c) - 97.
+
+But wait, what if the key is empty? According to the problem statement, the key is a series of lowercase letters, so it's non-empty. Because in the starter code, the encode function is called with a key, but if no key is provided, the rand-key function is used, which returns a string of at least 100 letters.
+
+So, in the encode function, the key is non-empty.
+
+So, for the key, create a list of shifts.
+
+Then, for each character in plaintext, get the corresponding shift.
+
+But since the key may be shorter than the plaintext, we need to cycle through the shifts.
+
+So, for i from 0 to (length of plaintext - 1), the shift is shifts[i mod (length of shifts)].
+
+So, in Clojure, we can create an infinite sequence of shifts by cycling the shifts list, then take as many as needed.
+
+Wait, but in Clojure, the shifts list is a vector. So, for example, if shifts is [0,1,2,3], then for i=0,1,2,3,4,5,... the shifts are 0,1,2,3,0,1,2,3, etc.
+
+So, in code, for each index i, the shift is (nth shifts (mod i (count shifts))).
+
+So, for each character in plaintext, we can map it with the corresponding shift.
+
+So, the code for encode could be:
+
+(defn encode [key plaintext]
+  (let [shifts (map #(- (int %) 97) key)
+        key-length (count shifts)
+        plaintext-chars (seq plaintext)]
+    (apply str
+          (map-indexed
+           (fn [i c]
+             (let [shift (nth shifts (mod i key-length))]
+               (char (+ 97 (mod (+ (- (int c) 97) shift) 26)))))
+           plaintext-chars))))
+
+Wait, but wait: for each character in plaintext, we get its index i, then compute the shift as the i-th element of the shifts, cycling as needed.
+
+Yes.
+
+Similarly, for decode:
+
+(defn decode [key ciphertext]
+  (let [shifts (map #(- (int %) 97) key)
+        key-length (count shifts)
+        ciphertext-chars (seq ciphertext)]
+    (apply str
+          (map-indexed
+           (fn [i c]
+             (let [shift (nth shifts (mod i key-length))]
+               (char (+ 97 (mod (- (- (int c) 97) shift) 26)))))
+           ciphertext-chars))))
+
+Wait, let me test this.
+
+Wait, in the encode function, for each c in plaintext, we compute:
+
+new_char_code = ( (c_code - 97) + shift ) mod 26 + 97.
+
+In Clojure, (int c) gives the ASCII code. So, for example, 'a' is 97.
+
+So, for 'a' shifted by 0: (0 + 0) mod 26 = 0 → 97 → 'a'.
+
+For 'a' shifted by 1: 1 mod 26 is 1 → 98 → 'b'.
+
+For 'z' shifted by 1: (25 + 1) mod 26 = 26 mod 26 = 0 → 97 → 'a'.
+
+Yes.
+
+In the decode function, for each c in ciphertext, we compute:
+
+new_char_code = ( (c_code - 97) - shift ) mod 26 + 97.
+
+But wait, in Clojure, the mod function returns a non-negative result when the denominator is positive. So, for example, ( -1 mod 26 ) is 25.
+
+So, for 'a' (97) with shift 1: (0 -1) mod 26 is 25 → 25 +97=122 → 'z'.
+
+Which is correct.
+
+So, the code for encode and decode seems correct.
+
+Now, the rand-key function.
+
+It needs to return a string of at least 100 random lowercase letters.
+
+So, in Clojure, I can generate a sequence of 100 random integers between 0 and 25, then map each to a character by adding 97.
+
+So, the function could be:
+
+(defn rand-key []
+  (apply str
+        (repeatedly 100
+          (fn []
+            (char (+ 97 (rand-int 26)))))))
+
+Wait, but wait: (repeatedly 100 ...) will generate a sequence of 100 elements, each generated by the function. So, each element is a random char between 'a' and 'z'.
+
+Yes.
+
+So, putting it all together.
+
+Wait, but in the encode function, what if the key is longer than the plaintext? It doesn't matter, because we take the shifts in order, but for the plaintext, only the first n shifts are used, where n is the length of the plaintext.
+
+Yes.
+
+Testing the functions.
+
+Let's take the example given in the problem.
+
+Example 1: key is "abcd", plaintext is "hello".
+
+The shifts are [0,1,2,3].
+
+Plaintext is 5 letters, so the shifts used are 0,1,2,3,0.
+
+So, each letter is shifted by 0,1,2,3,0.
+
+h (7th letter, 7) + 0 → 7 → h.
+
+e (4) +1 →5 →f.
+
+l (11) +2 →13 →n.
+
+l (11) +3 →14 →o.
+
+o (14) +0 →14 →o.
+
+So, the ciphertext is "hfnoo".
+
+So, encode "hello" with key "abcd" should return "hfnoo".
+
+Let's see what the code does.
+
+In the encode function:
+
+shifts = [0,1,2,3].
+
+For each character in "hello":
+
+i=0: shift 0 → h remains h.
+
+i=1: shift 1 → e becomes f.
+
+i=2: shift 2 → l becomes n.
+
+i=3: shift 3 → l becomes o.
+
+i=4: shift 0 → o remains o.
+
+So, the result is "hfnoo", which is correct.
+
+Another example: key is "a", plaintext is "iamapandabear".
+
+Since the key is "a", all shifts are 0. So, the ciphertext is same as plaintext.
+
+Wait, no: the example says that if the key is "dddddd", then all letters are shifted by 3. So, in that case, the key is "d", which is shift 3.
+
+Wait, in the problem statement, the example says that the plaintext "iamapandabear" becomes "ldpdsdqgdehdu" when the key is "dddddd".
+
+Wait, let's see: each letter is shifted by 3.
+
+i → l, a→d, m→p, a→d, p→s, a→d, n→q, d→g, a→d, b→e, e→h, a→d, r→u.
+
+So, the ciphertext is "ldpdsdqgdehdu".
+
+So, the code should handle that.
+
+Another test case: key is "a", plaintext is "test". The ciphertext should be "test".
+
+Yes.
+
+Now, what about when the key is longer than the plaintext? For example, key is "abc", plaintext is "hi".
+
+Shifts are 0,1,2. But plaintext is 2 letters, so shifts are 0 and 1.
+
+h +0 →h, i+1→j. So, ciphertext is "hj".
+
+Yes.
+
+Now, the decode function.
+
+Take the example where ciphertext is "hfnoo" and key is "abcd".
+
+Shifts are [0,1,2,3,0].
+
+For each character:
+
+h shifted back by 0 →h.
+
+f shifted back by 1 →e.
+
+n shifted back by 2 →l.
+
+o shifted back by 3 →l.
+
+o shifted back by 0 →o.
+
+So, the decoded text is "hello".
+
+Yes.
+
+Another test: ciphertext is "ldpdsdqgdehdu", key is "d".
+
+Each shift is 3.
+
+So, each character is shifted back by 3.
+
+l →i, d→a, p→m, d→a, s→p, d→a, q→n, g→d, d→a, e→b, h→e, d→a, u→r.
+
+So, the decoded text is "iamapandabear".
+
+Yes.
+
+So, the code seems to handle these cases.
+
+Now, let's think about edge cases.
+
+What if the plaintext is empty? Then, the ciphertext is empty.
+
+What if the key is empty? But according to the problem statement, the key is a series of lowercase letters, so it's non-empty.
+
+What about uppercase letters in the plaintext or key? The problem says the key is a series of lowercase letters, and the functions are called with the key as a string. So, the functions assume that the key is lowercase. But what if the plaintext has uppercase letters? The problem says that the functions are to encode and decode text, but the examples use lowercase.
+
+Wait, the problem says that the key is a series of lowercase letters, but the plaintext can be any string. So, in the functions, we need to handle only lowercase letters in the key, but the plaintext can have any characters.
+
+Wait, but the Vigenère cipher typically works on letters, but the problem doesn't specify handling non-letters. So, perhaps the functions should only process letters, and leave non-letters as is.
+
+Wait, the problem statement says that the functions are to encode and decode text. So, perhaps the functions should only process lowercase letters, and leave other characters (like spaces, punctuation) unchanged.
+
+Wait, but the problem statement doesn't specify that. It says that the key is a series of lowercase letters, but the plaintext can be any string.
+
+So, perhaps the functions should only process letters, and leave other characters as is.
+
+Wait, but in the problem statement's example, the plaintext is "hello" which is all lowercase, and the ciphertext is "hfnoo".
+
+So, perhaps the functions are intended to work only on lowercase letters, and uppercase letters are treated as lowercase? Or perhaps the functions should only process lowercase letters, and leave other characters as is.
+
+But the problem statement doesn't specify. So, perhaps the functions should only process lowercase letters, and leave other characters unchanged.
+
+Wait, but the problem says that the key is a series of lowercase letters, but the plaintext can be any string. So, perhaps the functions should process each character in the plaintext, regardless of case, but the shift is based on the key's lowercase letters.
+
+Wait, but the problem statement says that the key is a series of lowercase letters, but the functions are called with the key as a string. So, perhaps the functions should process the plaintext as is, but only shift the letters, and leave other characters as is.
+
+But the problem statement doesn't specify, so perhaps the functions should only process lowercase letters, and leave others as is.
+
+But in the problem statement's examples, the plaintext is all lowercase, and the ciphertext is all lowercase.
+
+So, perhaps the functions are intended to work only on lowercase letters, and other characters are left as is.
+
+But the problem statement doesn't specify, so perhaps the functions should process all letters, regardless of case, but the key is lowercase.
+
+Wait, but the problem says that the key is a series of lowercase letters. So, perhaps the functions should only process the lowercase letters in the plaintext, and leave uppercase letters and other characters as is.
+
+But the problem statement's examples don't cover this, so perhaps the functions should process all letters, treating uppercase as lowercase, but the problem statement doesn't specify.
+
+Alternatively, perhaps the functions should only process lowercase letters, and uppercase letters are treated as is, but not shifted.
+
+But this is unclear.
+
+Wait, looking back at the problem statement:
+
+In the examples, the plaintext is all lowercase, and the ciphertext is all lowercase.
+
+So, perhaps the functions are intended to work on lowercase letters, and other characters are left as is.
+
+So, in the code, perhaps we should only process lowercase letters, and leave others as is.
+
+So, in the encode function, for each character in plaintext:
+
+if it's a lowercase letter, shift it.
+
+else, leave it as is.
+
+Similarly for decode.
+
+So, how to handle that.
+
+In the code, for each character c in plaintext:
+
+if (Character/isLowerCase c), then shift.
+
+else, leave as is.
+
+So, in the encode function, the code would be modified to:
+
+for each c in plaintext:
+
+if c is lowercase, shift it.
+
+else, leave it.
+
+Similarly for decode.
+
+So, in the code, the functions should check if the character is a lowercase letter before shifting.
+
+So, in the encode function:
+
+(map-indexed (fn [i c] ... )
+
+Inside the function, check if c is a lowercase letter.
+
+If yes, compute the shifted character.
+
+Else, leave as is.
+
+So, in Clojure, we can check if (Character/isLowerCase c).
+
+So, modifying the encode function:
+
+(defn encode [key plaintext]
+  (let [shifts (map #(- (int %) 97) key)
+        key-length (count shifts)
+        plaintext-chars (seq plaintext)]
+    (apply str
+          (map-indexed
+           (fn [i c]
+             (if (Character/isLowerCase c)
+               (let [shift (nth shifts (mod i key-length))]
+                 (char (+ 97 (mod (+ (- (int c) 97) shift) 26))))
+               c))
+           plaintext-chars))))
+
+Similarly for decode.
+
+This way, only lowercase letters are shifted, others are left as is.
+
+But the problem statement doesn't specify this, but the examples only use lowercase letters.
+
+So, perhaps this is the correct approach.
+
+So, the functions now handle only lowercase letters, leaving others as is.
+
+Now, what about uppercase letters in the plaintext? They are left as is.
+
+But the problem statement doesn't specify, so perhaps this is acceptable.
+
+So, the code now includes this check.
+
+Testing this, for example, plaintext is "Hello", key is "a".
+
+The 'H' is uppercase, so it's left as is. The 'e' is lowercase, shifted by 0, remains 'e'. 'l' is shifted by 0, remains 'l', etc.
+
+So, the ciphertext is "Hello".
+
+Yes.
+
+Another test: plaintext is "Hi!", key is "b".
+
+H is uppercase, left as is.
+
+i is lowercase, shifted by 1 → j.
+
+! is left as is.
+
+So, ciphertext is "Hj!".
+
+Yes.
+
+So, the code now handles this.
+
+Now, what about the key? The problem says that the key is a series of lowercase letters. So, in the functions, the key is assumed to be lowercase.
+
+But what if the key contains uppercase letters? The problem statement says the key is a series of lowercase letters, so perhaps the functions can assume that the key is lowercase.
+
+But perhaps the functions should convert the key to lowercase before processing.
+
+But the problem statement doesn't specify, so perhaps the functions should process the key as is, but the key is expected to be lowercase.
+
+So, the functions as written will process the key as is.
+
+But if the key contains uppercase letters, their shifts would be based on their ASCII values, which would be incorrect.
+
+So, perhaps the functions should convert the key to lowercase before processing.
+
+So, in the encode and decode functions, the key is converted to lowercase.
+
+So, in the code, the key is first converted to lowercase.
+
+So, in the encode function:
+
+shifts (map #(- (int %) 97) (clojure.string/lower-case key))
+
+Wait, but the key is a string. So, in the code, before processing, we can convert the key to lowercase.
+
+So, in the encode function:
+
+(let [key (clojure.string/lower-case key)
+      shifts (map #(- (int %) 97) key)
+      ... ]
+
+Similarly for decode.
+
+Yes, this would handle cases where the key has uppercase letters.
+
+So, the code should include this step.
+
+So, in the encode function:
+
+(defn encode [key plaintext]
+  (let [key (clojure.string/lower-case key)
+        shifts (map #(- (int %) 97) key)
+        key-length (count shifts)
+        plaintext-chars (seq plaintext)]
+    (apply str
+          (map-indexed
+           (fn [i c]
+             (if (Character/isLowerCase c)
+               (let [shift (nth shifts (mod i key-length))]
+                 (char (+ 97 (mod (+ (- (int c) 97) shift) 26))))
+               c))
+           plaintext-chars))))
+
+Similarly for decode.
+
+This way, the key is treated as lowercase, regardless of input.
+
+Yes.
+
+So, this should handle any uppercase letters in the key.
+
+Now, what about non-letter characters in the key? For example, '!', '1', etc.
+
+In the problem statement, the key is a series of lowercase letters, so perhaps the functions can assume that the key contains only lowercase letters.
+
+But if the key has other characters, their shifts would be computed based on their ASCII values, which may not be intended.
+
+But the problem statement says that the key is a series of lowercase letters, so perhaps the functions can assume that the key is valid.
+
+So, the code as written will handle any key, but the problem expects the key to be lowercase letters.
+
+So, the functions are correct as written.
+
+Now, putting it all together.
+
+The rand-key function returns a string of 100 random lowercase letters.
+
+The encode and decode functions process each lowercase letter in the plaintext or ciphertext, shifting them according to the key, and leave other characters as is.
+
+So, the code should be as follows.
+
+</think>
+To solve this problem, we need to implement the Vigenère cipher, which is a method of encrypting alphabetic text by using a simple form of polyalphabetic substitution. The cipher uses a keyword to determine the shift for each letter in the plaintext. Each letter of the keyword determines the shift for the corresponding letter in the plaintext, cycling through the keyword as needed.
+
+### Approach
+1. **Generate a Random Key**: The `rand-key` function generates a string of 100 random lowercase letters. This is used when no key is provided.
+2. **Encoding**: The `encode` function converts the plaintext into ciphertext using the Vigenère cipher. Each letter in the plaintext is shifted by a number of positions determined by the corresponding letter in the key. The key is repeated cyclically if it is shorter than the plaintext.
+3. **Decoding**: The `decode` function reverses the encoding process to retrieve the original plaintext from the ciphertext. It uses the same key to shift each letter back by the corresponding number of positions.
+
+### Solution Code
+```clojure
+(ns simple-cipher)
+
+(defn rand-key
+  "Returns a random key."
+  []
+  (apply str (repeatedly 100 (fn [] (char (+ 97 (rand-int 26)))))))
+
+(defn encode
+  "Encodes text using the specified key."
+  [key plaintext]
+  (let [key (clojure.string/lower-case key)
+        shifts (map #(- (int %) 97) key)
+        key-length (count shifts)
+        plaintext-chars (seq plaintext)]
+    (apply str
+          (map-indexed
+           (fn [i c]
+             (if (Character/isLowerCase c)
+               (let [shift (nth shifts (mod i key-length))]
+                 (char (+ 97 (mod (+ (- (int c) 97) shift) 26))))
+               c))
+           plaintext-chars))))
+
+(defn decode
+  "Decodes text using the specified key."
+  [key ciphertext]
+  (let [key (clojure.string/lower-case key)
+        shifts (map #(- (int %) 97) key)
+        key-length (count shifts)
+        ciphertext-chars (seq ciphertext)]
+    (apply str
+          (map-indexed
+           (fn [i c]
+             (if (Character/isLowerCase c)
+               (let [shift (nth shifts (mod i key-length))]
+                 (char (+ 97 (mod (- (- (int c) 97) shift) 26))))
+               c))
+           ciphertext-chars))))
+```
+
+### Explanation
+1. **Random Key Generation**: The `rand-key` function uses `repeatedly` to generate 100 random characters, each converted to a lowercase letter by adding a random integer between 0 and 25 to the ASCII value of 'a'.
+2. **Encoding Process**:
+   - Convert the key to lowercase to ensure uniformity.
+   - Convert each character of the key to a shift value (0 for 'a', 1 for 'b', etc.).
+   - For each character in the plaintext, determine the corresponding shift from the key, cycling through the key as needed.
+   - Shift each lowercase letter in the plaintext by the determined amount, wrapping around the alphabet if necessary. Non-lowercase characters are left unchanged.
+3. **Decoding Process**:
+   - Similar to encoding, but each character is shifted back by the corresponding shift value to retrieve the original plaintext. Non-lowercase characters are left unchanged.
+
+This approach ensures that the Vigenère cipher is correctly implemented, handling both encoding and decoding efficiently while maintaining the integrity of non-alphabetic characters.

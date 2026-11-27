@@ -1,0 +1,287 @@
+<think>
+Okay, I need to solve this programming challenge using Clojure. Let's read the problem carefully.
+
+The task is to create a D&D character generator. The character has six abilities: strength, dexterity, constitution, intelligence, wisdom, and charisma. Each ability is determined by rolling four six-sided dice, summing the largest three, and assigning that sum to the ability. Then, the hitpoints are calculated based on the constitution modifier.
+
+First, I'll break down the steps.
+
+1. For each ability, generate four dice rolls, sum the top three, and assign that as the ability score.
+2. Calculate the constitution modifier: (constitution - 10) / 2, rounded down.
+3. Hitpoints are 10 plus the constitution modifier.
+
+So, I need to write three functions: score-modifier, rand-ability, and rand-character.
+
+Let's start with score-modifier. It takes a score and returns the modifier. The formula is (score - 10) divided by 2, rounded down. In Clojure, integer division truncates towards zero, so for example, (3-10) is -7, divided by 2 is -3.5, which becomes -3 when using /, but wait, in Clojure, 7 divided by 2 is 3, but negative numbers: -7 / 2 is -3. So, for a score of 3, (3-10) is -7, divided by 2 is -3.5, but since we're using integer division, it's -3. But wait, the problem says to round down. So for negative numbers, we need to make sure it's rounded down, which for -3.5 would be -4. So using integer division in Clojure might not be sufficient.
+
+Wait, let's test: (3-10) is -7. Divided by 2 is -3.5. Rounding down would be -4. But in Clojure, (-7) / 2 is -3, because it truncates towards zero. So that's not correct. So how can I compute this correctly?
+
+Hmm, perhaps I can use Math/floor. So, (score - 10) is the value, then divided by 2.0 to get a float, then floor it, then cast to integer.
+
+Wait, let's see: For a score of 3, (3-10) is -7. Divided by 2 is -3.5. Floor is -4. So the modifier is -4.
+
+Another example: score is 14. (14-10) is 4. 4/2 is 2. So modifier is 2.
+
+So, the formula is (score - 10) / 2, rounded down. So in Clojure, I can compute it as (Math/floor (/ (score - 10) 2)).
+
+But wait, in Clojure, the division of integers can be tricky. So perhaps I should cast to float first.
+
+So, the function score-modifier would be:
+
+(defn score-modifier [score]
+  (Math/floor (/ (score - 10) 2)))
+
+Wait, but (score -10) is an integer. Dividing by 2 could result in a float. For example, 3-10 is -7, divided by 2 is -3.5. Math/floor of that is -4.0. So the function returns a float, but we need an integer. So perhaps we can cast it to int.
+
+Alternatively, perhaps using integer division with some adjustment.
+
+Wait, another approach: (score - 10) is the value. We can compute (score - 10) divided by 2, but using floor division. So for even and odd numbers.
+
+Wait, for even (score -10), like 4, it's 2. For 5, it's 2.5, which when floored is 2. Wait no, 5 divided by 2 is 2.5, floor is 2. But wait, the problem says to round down, which for positive numbers is the same as integer division, but for negative numbers, it's different.
+
+Wait, perhaps the correct way is to use (score - 10) divided by 2, using floor division. So in Clojure, perhaps we can compute it as (quot (score - 10) 2). Wait, quot is integer division, but it truncates towards negative infinity. Let's see:
+
+For 7, 7/2 is 3.5, quot is 3.
+
+For -7, -7/2 is -3.5, quot is -4. Because quot rounds towards negative infinity.
+
+Yes, that's correct. So for (score -10) being 7, quot 2 is 3. For -7, quot 2 is -4.
+
+So, the function can be written as:
+
+(defn score-modifier [score]
+  (quot (score - 10) 2))
+
+Yes, that should work.
+
+Next, the rand-ability function. It needs to generate four dice rolls, sum the top three, and return that sum.
+
+So, how to generate four dice rolls. Each die is 1-6. So in Clojure, perhaps using (rand-int 6) + 1 for each die.
+
+But wait, Clojure's rand-int returns a number from 0 to n-1. So for a 6-sided die, we can do (rand-int 6) + 1.
+
+So, for four dice, we can generate a list of four such numbers.
+
+Once we have the four numbers, we need to sum the top three.
+
+So, for example, [5,3,1,6] becomes [5,3,6] sum is 14.
+
+So, the steps are:
+
+1. Generate four random integers between 1 and 6.
+
+2. Sort them in ascending order.
+
+3. Take the last three (the largest three).
+
+4. Sum them.
+
+Alternatively, we can sort in descending order and take the first three.
+
+Wait, perhaps it's easier to sort in ascending order, then drop the first element (the smallest) and sum the remaining three.
+
+Yes.
+
+So, in code:
+
+(defn rand-ability []
+  (let [dice (map #(+ % 1) (repeatedly 4 #(rand-int 6)))]
+    (->> dice
+         (sort)
+         (drop 1)
+         (reduce +))))
+
+Wait, let's see. dice is a list of four numbers. We sort them, which gives them in ascending order. Then, we drop the first element (the smallest), leaving the three largest. Then sum them.
+
+Yes.
+
+Wait, but in Clojure, (repeatedly 4 ...) returns a lazy sequence of four elements. So, the code should work.
+
+Wait, but in Clojure, the map function is applied to each element of the sequence. So, (map #(+ % 1) (repeatedly 4 ...)) would generate four numbers, each being 1-6.
+
+Yes.
+
+So, the function rand-ability should return the sum of the top three dice.
+
+Now, the third function is rand-character. It needs to generate a character with all six abilities and hitpoints.
+
+The function should return a map with keys :strength, :dexterity, :constitution, :intelligence, :wisdom, :charisma, and :hitpoints.
+
+So, the steps are:
+
+1. For each ability, call rand-ability to get the score.
+
+2. Compute the constitution modifier.
+
+3. Compute hitpoints as 10 + constitution modifier.
+
+So, in code:
+
+(defn rand-character []
+  (let [abilities {:strength (rand-ability)
+                   :dexterity (rand-ability)
+                   :constitution (rand-ability)
+                   :intelligence (rand-ability)
+                   :wisdom (rand-ability)
+                   :charisma (rand-ability)}]
+    (let [con-mod (score-modifier (:constitution abilities))]
+      (merge abilities {:hitpoints (+ 10 con-mod)}))))
+
+Wait, but in Clojure, the merge function can be used to add the hitpoints to the map.
+
+Alternatively, we can create a new map that includes all the abilities and the hitpoints.
+
+Yes.
+
+So, putting it all together.
+
+Wait, but in the starter code, the functions are in the namespace dnd-character.
+
+So, the code should be in that namespace.
+
+Now, let's test the functions.
+
+For example, in the sample given:
+
+The six rolls are:
+
+5,3,1,6 → sum 5+3+6=14 → strength.
+
+3,2,5,3 → sum 3+5+3=11 → dexterity.
+
+1,1,1,1 → sum 1+1+1=3 → constitution.
+
+2,1,6,6 → sum 2+6+6=14 → intelligence.
+
+3,5,3,4 → sum 5+3+4=12 → wisdom.
+
+6,6,6,6 → sum 6+6+6=18 → charisma.
+
+Constitution is 3, so modifier is (3-10)/2 = -3.5 → rounded down to -4. So hitpoints are 10 + (-4) =6.
+
+So, the function should generate a map with these values.
+
+Now, in Clojure, the functions should be written as per the starter code.
+
+Wait, but the functions are in the same namespace, so they can call each other.
+
+So, the code should be:
+
+In the namespace dnd-character.
+
+Implementing the functions as discussed.
+
+Wait, but in the rand-ability function, I used (repeatedly 4 ...), which returns a sequence of four elements. Then, map adds 1 to each.
+
+Wait, but (repeatedly 4 ...) is a function that returns a sequence of four elements. So, for example, (repeatedly 4 #(rand-int 6)) would generate four random integers between 0 and 5. Then, adding 1 to each gives 1-6.
+
+Yes.
+
+So, the code for rand-ability is as I wrote.
+
+Now, putting it all together.
+
+Wait, but in Clojure, the functions are defined in the namespace.
+
+So, the complete code would be:
+
+(ns dnd-character)
+
+(defn score-modifier
+  "Calculates the modifier of the given score."
+  [score]
+  (quot (score - 10) 2))
+
+(defn rand-ability
+  "Generates a random ability."
+  []
+  (let [dice (map #(+ % 1) (repeatedly 4 #(rand-int 6)))]
+    (->> dice
+         (sort)
+         (drop 1)
+         (reduce +))))
+
+(defn rand-character
+  "Generates a random character."
+  []
+  (let [abilities {:strength (rand-ability)
+                   :dexterity (rand-ability)
+                   :constitution (rand-ability)
+                   :intelligence (rand-ability)
+                   :wisdom (rand-ability)
+                   :charisma (rand-ability)}]
+    (let [con-mod (score-modifier (:constitution abilities))]
+      (merge abilities {:hitpoints (+ 10 con-mod)}))))
+
+Wait, but in the rand-ability function, the dice are generated as a sequence of four numbers. Then, sorted, then drop 1, then sum.
+
+Yes.
+
+Testing this code:
+
+For example, when the dice are [1,1,1,1], sorted is [1,1,1,1], drop 1 gives [1,1,1], sum is 3.
+
+Another example: [5,3,1,6] sorted is [1,3,5,6], drop 1 gives [3,5,6], sum is 14.
+
+Yes.
+
+So, the code should work.
+
+But wait, in Clojure, the (repeatedly 4 ...) function returns a sequence of four elements. So, the map function is applied to each element, which is correct.
+
+Wait, but (repeatedly 4 ...) is a function that returns a sequence of four elements. So, for example, (repeatedly 4 #(rand-int 6)) returns a sequence of four numbers, each 0-5.
+
+Yes.
+
+So, the code should be correct.
+
+Another thing to consider: the rand-ability function could be written more concisely. For example, using (apply + (take-last 3 (sort dice))).
+
+But the current approach is correct.
+
+So, the code should be as written.
+
+</think>
+To solve this problem, we need to generate a random character for a Dungeons & Dragons game. The character will have six abilities, each determined by rolling four six-sided dice and summing the largest three rolls. Additionally, the character's hitpoints are calculated based on their constitution score.
+
+### Approach
+1. **Score Modifier Calculation**: The constitution modifier is calculated by subtracting 10 from the constitution score, dividing by 2, and rounding down. This is implemented using integer division which truncates towards negative infinity.
+2. **Random Ability Generation**: For each ability, four dice rolls are generated, the smallest roll is discarded, and the sum of the remaining three rolls is taken as the ability score.
+3. **Character Generation**: Six abilities (strength, dexterity, constitution, intelligence, wisdom, and charisma) are generated using the random ability function. The hitpoints are then calculated based on the constitution modifier.
+
+### Solution Code
+```clojure
+(ns dnd-character)
+
+(defn score-modifier
+  "Calculates the modifier of the given score."
+  [score]
+  (quot (score - 10) 2))
+
+(defn rand-ability
+  "Generates a random ability."
+  []
+  (let [dice (map #(+ % 1) (repeatedly 4 #(rand-int 6)))]
+    (->> dice
+         (sort)
+         (drop 1)
+         (reduce +))))
+
+(defn rand-character
+  "Generates a random character."
+  []
+  (let [abilities {:strength (rand-ability)
+                   :dexterity (rand-ability)
+                   :constitution (rand-ability)
+                   :intelligence (rand-ability)
+                   :wisdom (rand-ability)
+                   :charisma (rand-ability)}]
+    (let [con-mod (score-modifier (:constitution abilities))]
+      (merge abilities {:hitpoints (+ 10 con-mod)}))))
+```
+
+### Explanation
+1. **score-modifier Function**: This function takes a score as input, subtracts 10, and then uses integer division by 2 to compute the modifier. This ensures that the result is rounded down correctly, even for negative values.
+2. **rand-ability Function**: This function generates four random dice rolls (each between 1 and 6), sorts them, discards the smallest roll, and sums the remaining three to get the ability score.
+3. **rand-character Function**: This function generates the six abilities by calling `rand-ability` for each. It then calculates the constitution modifier and hitpoints, and returns a map containing all the abilities and hitpoints.
+
+This approach ensures that each character is generated randomly according to the specified rules, providing a fair and consistent method for character creation in a Dungeons & Dragons game.

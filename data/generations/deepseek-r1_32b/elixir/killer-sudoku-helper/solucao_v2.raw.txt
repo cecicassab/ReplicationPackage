@@ -1,0 +1,166 @@
+<think>
+Okay, I need to solve this problem where I have to find all possible combinations of numbers for a Killer Sudoku cage. The function is called combinations and takes a cage map with exclude, size, and sum. The output should be a list of lists, each containing the valid numbers in sorted order.
+
+Let me think about the requirements. The cage has a certain size, which is the number of digits in the cage. The sum is the total they should add up to. Also, the digits must be distinct and not include any of the excluded numbers. Plus, each combination must be sorted.
+
+So, the steps I need to take are:
+
+1. Generate all possible combinations of 'size' distinct numbers from 1 to 9, excluding the ones in 'exclude'.
+2. For each combination, check if the sum equals the given sum.
+3. Ensure that each combination is sorted in ascending order.
+4. Return all such valid combinations, sorted as per the output.
+
+Wait, but how do I generate all possible combinations? Oh right, in Elixir, I can use Enum.combination to get all possible combinations of a certain size from a list. But first, I need to create a list of possible numbers that are not in exclude.
+
+So, first, I'll create a list of available numbers. That would be 1..9, minus the exclude list. Let's see: available = (1..9) -- exclude.
+
+But wait, what if exclude contains numbers outside 1-9? Probably, the function can handle that since subtracting them won't affect the list.
+
+Once I have the available numbers, I can generate all possible combinations of size 'size' from this list. Then, for each combination, I need to check if the sum is equal to the given sum.
+
+But wait, the combinations are generated in all possible orders, but the problem requires each combination to be sorted. So, for example, in the second example, the combinations are 19, 28, etc., which are sorted. So, each combination in the output should be a sorted list.
+
+So, when generating the combinations, each one is a list of numbers in a certain order, but I can sort them before adding to the result.
+
+Wait, no. Because Enum.combination returns all possible combinations in a sorted manner. For example, Enum.combination([1,2,3], 2) gives [1,2], [1,3], [2,3]. So each combination is already in order. So when I generate the combinations, each is a list in ascending order. So I don't need to sort them again.
+
+Wait, but what about the order of the numbers in the cage? For example, in a 2-digit cage with sum 10, the possible combinations are 19, 28, 37, 46. So the function should return [[1,9], [2,8], [3,7], [4,6]].
+
+So, the approach is:
+
+- Generate all possible combinations of 'size' distinct numbers from the available list (1-9 excluding exclude).
+- For each combination, check if the sum is equal to the given sum.
+- Collect all such combinations.
+
+But wait, the available list is 1..9 minus exclude. So, for example, in example 3, the exclude is [1,4], so available is [2,3,5,6,7,8,9]. Then, for a 2-digit cage with sum 10, the possible combinations are 2+8=10, 3+7=10, 5+5 is invalid because duplicates, etc. So the valid combinations are [2,8], [3,7].
+
+So, the steps in code:
+
+1. Extract exclude, size, sum from the cage map.
+2. Generate the available numbers: (1..9) -- exclude.
+3. Generate all combinations of size 'size' from available.
+4. For each combination, check if the sum is equal to the given sum.
+5. Collect all such combinations, which are already in sorted order.
+
+So, the code structure would be:
+
+def combinations(cage) do
+  exclude = cage[:exclude]
+  size = cage[:size]
+  sum = cage[:sum]
+  available = (1..9) |> Enum.to_list() |> Enum.reject(fn x -> Enum.member?(exclude, x) end)
+  # Generate all combinations of size 'size' from available
+  all_combinations = Enum.combination(available, size)
+  # Filter those that sum to 'sum'
+  valid = Enum.filter(all_combinations, fn combo -> Enum.sum(combo) == sum end)
+  # Return the valid combinations, which are already sorted
+  valid
+end
+
+Wait, but in the examples, the output is a list of lists, each in ascending order. So the code above should handle that.
+
+Testing this logic with example 1: cage with size 3, sum 7, exclude is empty.
+
+Available is 1-9. Enum.combination(available, 3) will generate all possible 3-number combinations. Then, we filter those that sum to 7.
+
+The only combination is [1,2,4], since 1+2+4=7. Are there any others? Let's see: 1+2+4=7, 1+3+3 is invalid (duplicates), 2+2+3 is invalid. So yes, only one combination.
+
+Another test case: example 2, size 2, sum 10, exclude is empty.
+
+Available is 1-9. Enum.combination(available, 2) gives all possible pairs. Then, filter those that sum to 10.
+
+The valid combinations are [1,9], [2,8], [3,7], [4,6]. So the code should return these four.
+
+In example 3, exclude is [1,4], size 2, sum 10.
+
+Available is [2,3,5,6,7,8,9]. Enum.combination(available, 2) gives all possible pairs. Then, filter sum 10.
+
+Possible pairs:
+
+2+8=10 → yes.
+
+3+7=10 → yes.
+
+5+5=10 → invalid.
+
+6+4=10 but 4 is excluded.
+
+So the valid combinations are [2,8], [3,7].
+
+So the code should return [[2,8], [3,7]].
+
+Wait, but in the code, the available list is [2,3,5,6,7,8,9]. So the combinations are:
+
+[2,3] sum 5 → no.
+
+[2,5] sum 7 → no.
+
+... until [2,8] sum 10 → yes.
+
+[3,7] sum 10 → yes.
+
+[5,5] is not in the combinations since Enum.combination returns unique elements.
+
+So the code should correctly handle that.
+
+What about the case where the sum is too low or too high? For example, size 2, sum 2. The only possible is [1,1], but duplicates are not allowed. So no combinations.
+
+Or size 2, sum 17: 9+8=17. So if exclude doesn't include 8 or 9, then [8,9] is the only combination.
+
+Another test case: size 1, sum 5. Then, the combination is [5], provided 5 is not excluded.
+
+So, the code seems to handle all these cases.
+
+Now, let's think about the function's parameters. The cage is a map with keys :exclude, :size, :sum.
+
+So, the function starts by extracting these values.
+
+Wait, but in Elixir, the keys are atoms. So cage[:exclude] is correct.
+
+But what if the exclude list is empty? That's handled correctly.
+
+What about when the size is 0? But according to the problem statement, the cage has a size, which is the number of cells, so it's at least 1.
+
+So, the code should handle all valid inputs.
+
+Another thing to consider: the order of the combinations. Since Enum.combination returns them in sorted order, the output is correct.
+
+So, the code should be as follows.
+
+</think>
+To solve this problem, we need to determine all valid combinations of digits for a given Killer Sudoku cage. Each combination must meet specific criteria, including the sum of the digits, the number of digits (size), and excluding certain digits already present in the Sudoku column or row.
+
+### Approach
+1. **Extract Parameters**: Extract the size, sum, and excluded digits from the given cage parameters.
+2. **Generate Available Numbers**: Create a list of numbers from 1 to 9, excluding the specified excluded digits.
+3. **Generate Combinations**: Use the available numbers to generate all possible combinations of the specified size.
+4. **Filter Valid Combinations**: Check each combination to see if the sum of its digits matches the given sum. Collect all valid combinations.
+5. **Return Sorted Combinations**: The combinations are generated in sorted order, so the result is returned directly.
+
+### Solution Code
+```elixir
+defmodule KillerSudokuHelper do
+  @doc """
+  Return the possible combinations of `size` distinct numbers from 1-9 excluding `exclude` that sum up to `sum`.
+  """
+  @spec combinations(cage :: %{exclude: [integer], size: integer, sum: integer}) :: [[integer]]
+  def combinations(cage) do
+    exclude = cage[:exclude]
+    size = cage[:size]
+    sum = cage[:sum]
+    available = (1..9) |> Enum.to_list() |> Enum.reject(fn x -> Enum.member?(exclude, x) end)
+    all_combinations = Enum.combination(available, size)
+    valid_combinations = Enum.filter(all_combinations, fn combo -> Enum.sum(combo) == sum end)
+    valid_combinations
+  end
+end
+```
+
+### Explanation
+1. **Extract Parameters**: The function starts by extracting the `exclude`, `size`, and `sum` from the input map.
+2. **Generate Available Numbers**: The available numbers are generated by excluding the specified digits from the range 1 to 9.
+3. **Generate Combinations**: Using `Enum.combination`, all possible combinations of the specified size are generated from the available numbers.
+4. **Filter Valid Combinations**: Each combination is checked to see if its sum matches the required sum. Only valid combinations are collected.
+5. **Return Sorted Combinations**: The valid combinations are returned as they are generated in sorted order, ensuring the output is easy to read and meets the problem requirements.
+
+This approach efficiently generates and filters combinations, ensuring that all constraints are met and the results are presented in a clear and sorted manner.

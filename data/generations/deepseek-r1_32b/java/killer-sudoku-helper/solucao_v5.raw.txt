@@ -1,0 +1,922 @@
+<think>
+Okay, I need to solve this problem where I have to find all valid combinations for a Killer Sudoku cage. The function is called combinationsInCage and there are two versions: one that takes an exclude list and one that doesn't. Hmm, let's think about how to approach this.
+
+First, I remember that in Killer Sudoku, each cage has a sum, and the digits in the cage must add up to that sum without repeating. Also, each digit must be unique in the cage. So for a given cage size and sum, I need to generate all possible combinations of unique digits that add up to the sum.
+
+Wait, but the digits are from 1 to 9, right? Because Sudoku uses digits 1-9. So for a cage of size n, the numbers must be distinct and between 1 and 9.
+
+So the first step is to generate all possible combinations of 'cageSize' distinct integers that sum to 'cageSum'. But also, each combination must be sorted in ascending order because the output needs to be sorted for readability.
+
+But wait, the problem says that the combinations must be sorted. So each individual combination is a list of integers in ascending order, and the overall list of combinations is also sorted.
+
+So how do I generate these combinations?
+
+I think a recursive approach might work here. For each position in the combination, I can choose a number that is larger than the previous one (to avoid duplicates and ensure order), and check if adding it keeps the sum within the target.
+
+Alternatively, I can use backtracking to build combinations step by step, ensuring that each step adds a number larger than the last to maintain order and uniqueness.
+
+Let me outline the steps:
+
+1. Generate all possible combinations of 'cageSize' distinct integers from 1 to 9.
+2. Each combination must sum to 'cageSum'.
+3. Additionally, if there's an 'exclude' list, none of the numbers in the combination can be in this list.
+4. The combinations must be sorted in ascending order, both within each combination and the list of combinations.
+
+Wait, the exclude list is for the current cage's possible digits. For example, in Example 3, the column already has 1 and 4, so the cage can't include those. So the exclude list contains digits that are already present in the same row, column, or 3x3 box, thus cannot be in the cage.
+
+So, when generating the combinations, I need to make sure that none of the digits in the combination are in the exclude list.
+
+So the steps are:
+
+For each combination:
+- All digits are unique.
+- Sum equals cageSum.
+- All digits are between 1 and 9.
+- None of the digits are in the exclude list.
+
+So, how to implement this.
+
+Let's think about the function without the exclude list first. Then, the function with the exclude list can call the other function and filter out any combinations that include any of the excluded digits.
+
+Wait, but that might not be efficient. Alternatively, I can have a helper function that handles both cases, perhaps.
+
+But let's think about the first function: combinationsInCage(cageSum, cageSize). It needs to generate all possible combinations of cageSize distinct digits that sum to cageSum, sorted, and each combination is a list of integers in ascending order.
+
+So, for example, if cageSum is 7 and cageSize is 3, the only combination is [1,2,4].
+
+Another example: cageSum 10, cageSize 2: [1,9], [2,8], [3,7], [4,6].
+
+So, the approach is to generate all possible combinations of cageSize distinct digits, in ascending order, that sum to cageSum.
+
+How to generate these combinations?
+
+I can use a recursive backtracking approach. Let's think about it.
+
+We can start by choosing the first number, then the next must be larger than the first, and so on, ensuring that the sum doesn't exceed cageSum.
+
+Wait, but the sum must exactly equal cageSum. So, for each step, we can track the current sum and the current combination.
+
+Let's outline the steps for the helper function:
+
+- Start with an empty combination.
+- For each step, choose the next number to be larger than the last in the current combination.
+- Ensure that the sum of the current combination plus the next number doesn't exceed cageSum.
+- Continue until the combination has cageSize elements, and their sum is cageSum.
+
+So, the base case is when the combination has cageSize elements and their sum is cageSum. Then, add this combination to the result.
+
+For the recursive step, for each possible next number (greater than the last in the current combination), check if adding it keeps the sum within the target.
+
+Wait, but how to calculate the minimum and maximum possible sum for the remaining steps.
+
+For example, if I have a combination of size k, and I need to reach cageSize elements, then the sum so far is currentSum. The remaining sum needed is cageSum - currentSum.
+
+The next number must be larger than the last in the combination. Let's say the last number is last. The next number must be at least last + 1.
+
+The remaining numbers (cageSize - k) must be chosen in such a way that their sum is remainingSum.
+
+The minimum possible sum for the remaining numbers is (last + 1) + (last + 2) + ... + (last + (cageSize - k)).
+
+Wait, no. Because each subsequent number must be larger than the previous. So, for the next number, it's at least last + 1, then the next is at least last + 2, etc.
+
+So, the minimum possible sum for the remaining numbers is the sum of the next (cageSize - k) consecutive integers starting from last + 1.
+
+Similarly, the maximum possible sum is the sum of the largest possible numbers, which is 9, 8, etc., but ensuring that each is larger than the previous.
+
+Wait, but the maximum possible sum for the remaining numbers is the sum of the largest (cageSize - k) numbers available, which are 9, 8, ..., (9 - (cageSize -k -1)).
+
+So, for each step, we can calculate the minimum and maximum possible sum for the remaining numbers. If the remainingSum is between these two, then it's possible to proceed.
+
+This can help in pruning the search space.
+
+So, the algorithm could be:
+
+Function to generate combinations:
+
+Parameters:
+- cageSum: the target sum
+- cageSize: the number of digits in the combination
+- currentCombination: the current list of digits being built
+- start: the next number must be >= start
+- currentSum: sum of currentCombination
+- result: the list to collect valid combinations
+
+Base case:
+If currentCombination.size() == cageSize:
+   if currentSum == cageSum, add to result
+   return
+
+Else:
+   for nextNumber from start to 9:
+      if currentSum + nextNumber > cageSum:
+          break (since adding larger numbers will only increase the sum)
+      if currentCombination is empty, then nextNumber can be from 1 to 9
+      else, nextNumber must be > last element of currentCombination
+      calculate the remainingSum = cageSum - (currentSum + nextNumber)
+      remainingNumbers = cageSize - currentCombination.size() - 1
+      minPossibleSum = sum of nextNumber + 1, nextNumber + 2, ..., nextNumber + remainingNumbers
+      maxPossibleSum = sum of 9, 8, ..., (9 - remainingNumbers + 1)
+      if remainingSum < minPossibleSum or remainingSum > maxPossibleSum:
+          continue (prune this branch)
+      else:
+          add nextNumber to currentCombination
+          recursively call the function with nextNumber + 1 as the new start
+          remove nextNumber from currentCombination (backtrack)
+
+Wait, but the minPossibleSum is the sum of the next 'remainingNumbers' numbers after nextNumber. So, for example, if nextNumber is 3, and remainingNumbers is 2, then the next two numbers must be 4 and 5, sum is 9.
+
+Similarly, the maxPossibleSum is the sum of the largest possible numbers, which would be 9, 8, etc., for the remainingNumbers.
+
+So, for each nextNumber, we can calculate the min and max possible sum for the remaining steps. If the remainingSum is not between these, we can skip this nextNumber.
+
+This will help in pruning the search space and making the algorithm more efficient.
+
+So, the helper function can be implemented with these checks.
+
+Now, let's think about the exclude list. The function combinationsInCage(cageSum, cageSize, exclude) needs to generate combinations that do not include any of the excluded numbers.
+
+So, in the recursive function, when choosing the nextNumber, we must ensure that it is not in the exclude list.
+
+Wait, but the exclude list is a list of integers that cannot be in the combination. So, in the loop for nextNumber, we need to skip any number that is in the exclude list.
+
+So, in the recursive step, for each nextNumber, we check if it's in the exclude list. If yes, skip it.
+
+Alternatively, in the helper function, when building the combinations, we can filter out any numbers that are in the exclude list.
+
+So, the approach is:
+
+In the helper function, when generating the nextNumber, it must not be in the exclude list.
+
+So, in the loop, for each nextNumber, if exclude.contains(nextNumber), skip.
+
+So, the helper function can be modified to take the exclude list as a parameter.
+
+Wait, but the two functions have different parameters. One has exclude, the other doesn't. So perhaps the function without exclude can call the helper function with an empty exclude list.
+
+Yes, that makes sense.
+
+So, the plan is:
+
+Implement a helper function that takes cageSum, cageSize, exclude, currentCombination, start, currentSum, and result.
+
+Then, the public functions can call this helper.
+
+Wait, but in Java, it's a bit tricky to have helper functions with mutable parameters. Alternatively, the helper function can be a separate method.
+
+Alternatively, the helper function can be a static method, but in this case, since the starter code is in a class, perhaps it's better to have a helper method within the class.
+
+But for now, perhaps the helper function can be a separate method.
+
+So, the steps are:
+
+1. For the function combinationsInCage(cageSum, cageSize, exclude), generate all combinations of cageSize distinct digits, sum to cageSum, not containing any digits in exclude, sorted.
+
+2. For the function combinationsInCage(cageSum, cageSize), it's the same as above but exclude is empty.
+
+So, the helper function can be written to handle both cases.
+
+So, the helper function can be called with the exclude list, which may be empty.
+
+Now, let's think about the implementation.
+
+In Java, the function will be:
+
+List<List<Integer>> combinationsInCage(Integer cageSum, Integer cageSize, List<Integer> exclude) {
+   // implementation
+}
+
+And the other function:
+
+List<List<Integer>> combinationsInCage(Integer cageSum, Integer cageSize) {
+   return combinationsInCage(cageSum, cageSize, new ArrayList<>());
+}
+
+Wait, but in the starter code, the second function is declared as:
+
+List<List<Integer>> combinationsInCage(Integer cageSum, Integer cageSize) {
+   throw new UnsupportedOperationException("Delete this statement and write your own implementation.");
+}
+
+So, the second function can call the first function with an empty exclude list.
+
+So, the first function is the main one, and the second is a wrapper.
+
+So, the main function is combinationsInCage(cageSum, cageSize, exclude).
+
+Now, the implementation of this function.
+
+We can proceed as follows:
+
+Initialize a list to hold the result.
+
+Call a helper function that builds the combinations recursively.
+
+The helper function will take parameters like currentCombination, start, currentSum, exclude, cageSum, cageSize, and the result.
+
+So, the helper function could be a private method in the class.
+
+Let me outline the helper function:
+
+private void helper(int cageSum, int cageSize, List<Integer> exclude, List<Integer> currentCombination, int start, int currentSum, List<List<Integer>> result) {
+
+   if (currentCombination.size() == cageSize) {
+       if (currentSum == cageSum) {
+           result.add(new ArrayList<>(currentCombination));
+       }
+       return;
+   }
+
+   for (int i = start; i <= 9; i++) {
+
+       // Check if i is in exclude
+       if (exclude.contains(i)) {
+           continue;
+       }
+
+       // Check if adding i is possible without exceeding cageSum
+       if (currentSum + i > cageSum) {
+           break; // since further numbers are larger, sum will only increase
+       }
+
+       // Calculate remaining sum and numbers needed
+       int remainingSum = cageSum - (currentSum + i);
+       int remainingNumbers = cageSize - currentCombination.size() - 1;
+
+       // Calculate min possible sum for remaining numbers
+       int minPossible = 0;
+       int maxPossible = 0;
+
+       if (remainingNumbers > 0) {
+           // The next number after i must be at least i+1
+           // So the min possible is sum of i+1, i+2, ..., i+remainingNumbers
+           minPossible = (i + 1) * remainingNumbers + (remainingNumbers * (remainingNumbers - 1)) / 2;
+
+           // The max possible is sum of 9, 8, ..., (9 - remainingNumbers +1)
+           maxPossible = (9 + (9 - remainingNumbers + 1)) * remainingNumbers / 2;
+       }
+
+       // If remainingSum is less than minPossible or greater than maxPossible, skip
+       if (remainingSum < minPossible || remainingSum > maxPossible) {
+           continue;
+       }
+
+       // Add i to currentCombination
+       currentCombination.add(i);
+       // Recurse with next start as i+1
+       helper(cageSum, cageSize, exclude, currentCombination, i + 1, currentSum + i, result);
+       // Backtrack
+       currentCombination.remove(currentCombination.size() - 1);
+   }
+}
+
+Wait, but in the helper function, the 'start' is the next number to consider. So, in the first call, start is 1, but if the currentCombination is empty, the next number can be from 1 to 9, but in the loop, i starts from 'start' which is 1.
+
+Wait, but in the initial call, when currentCombination is empty, the next number can be any from 1 to 9, but in the helper function, the loop starts at 'start' which is 1.
+
+But in the next recursive calls, 'start' is set to i+1, ensuring that each next number is larger than the previous.
+
+Yes, that makes sense.
+
+So, the initial call would be:
+
+currentCombination is empty, start is 1, currentSum is 0.
+
+So, for each i from 1 to 9:
+
+- Check if i is in exclude. If yes, skip.
+- Check if currentSum + i > cageSum. If yes, break.
+- Then, calculate the remaining sum and numbers needed.
+- Check if remainingSum is within the min and max possible for the remaining numbers.
+- If yes, add i to currentCombination, recurse, then backtrack.
+
+So, the helper function is correct.
+
+Now, in the main function, we can call this helper.
+
+So, the main function:
+
+List<List<Integer>> combinationsInCage(Integer cageSum, Integer cageSize, List<Integer> exclude) {
+
+   List<List<Integer>> result = new ArrayList<>();
+   List<Integer> currentCombination = new ArrayList<>();
+
+   // Sort the exclude list to make contains faster? Or perhaps use a Set for exclude.
+   // Since exclude is a List, but in Java, contains is O(n). For small exclude lists, it's acceptable.
+
+   // Call the helper function
+   helper(cageSum, cageSize, exclude, currentCombination, 1, 0, result);
+
+   // Now, the result may have combinations in any order. But the problem says the output must be sorted.
+
+   // Wait, but in the helper function, the combinations are built in ascending order, so each combination is already sorted.
+
+   // However, the list of combinations may not be in order. For example, in the 2-digit cage with sum 10, the combinations are [1,9], [2,8], etc. So the helper function adds them in the order of 1, then 2, etc. So the result list is already in order.
+
+   // So no need to sort the result again.
+
+   return result;
+}
+
+Wait, but in the helper function, the combinations are generated in order, so the result list is already in the correct order.
+
+But let's test with the examples.
+
+In example 2, cageSum 10, cageSize 2: the helper function would generate [1,9], [2,8], [3,7], [4,6]. So the result list is in order.
+
+Yes, because the loop starts from 1, then 2, etc.
+
+So the result is already sorted as required.
+
+So, the function can return the result as is.
+
+Now, what about the exclude list? For example, in example 3, the exclude list contains 1 and 4.
+
+So, when the helper function is called, it will skip any i that is in exclude.
+
+So, in the 2-digit cage with sum 10, the possible combinations are [1,9], [2,8], [3,7], [4,6]. But exclude is [1,4], so 1 and 4 are excluded.
+
+So, the helper function will generate [2,8], [3,7], [4,6] is excluded because 4 is in exclude. Wait, no: 4 is in exclude, so 4 is skipped. So the combinations would be [2,8], [3,7].
+
+Wait, but in the example, the exclude list is [1,4], so 1 and 4 are excluded. So the possible combinations are [2,8], [3,7], [4,6] is excluded because 4 is in exclude. So the result is [2,8], [3,7].
+
+Yes, that's correct.
+
+So, the helper function correctly skips any i that is in the exclude list.
+
+Now, let's think about the base cases.
+
+What if cageSum is too small or too large?
+
+For example, cageSize is 3, cageSum is 3: the only possible combination is [1,2,0], but 0 is invalid. So no combination exists.
+
+Wait, no. Because the digits must be between 1 and 9. So for cageSize 3, the minimum sum is 1+2+3=6. So if cageSum is less than 6, no combinations are possible.
+
+Similarly, the maximum sum for cageSize 3 is 7+8+9=24. So if cageSum is larger than 24, no combinations.
+
+So, in the helper function, these cases will be handled automatically.
+
+For example, if cageSum is 5 and cageSize is 3, the helper function will not find any combinations, so the result will be empty.
+
+Another test case: cageSum 6, cageSize 3: the only combination is [1,2,3].
+
+Yes.
+
+So, the helper function correctly handles these cases.
+
+Now, let's think about the code.
+
+In Java, the helper function is a private method.
+
+But in the starter code, the functions are in the KillerSudokuHelper class.
+
+So, the code outline is:
+
+public class KillerSudokuHelper {
+
+    private void helper(int cageSum, int cageSize, List<Integer> exclude, List<Integer> currentCombination, int start, int currentSum, List<List<Integer>> result) {
+        // implementation
+    }
+
+    public List<List<Integer>> combinationsInCage(Integer cageSum, Integer cageSize, List<Integer> exclude) {
+        // implementation
+    }
+
+    public List<List<Integer>> combinationsInCage(Integer cageSum, Integer cageSize) {
+        return combinationsInCage(cageSum, cageSize, new ArrayList<>());
+    }
+}
+
+Wait, but in Java, the parameters are passed as Integer, but in the helper function, they are int. So, we need to unbox them.
+
+But cageSum and cageSize can be null? No, because in the function signature, they are Integer, but in the problem statement, they are given as parameters. So, in the function, we can assume that cageSum and cageSize are not null.
+
+But perhaps in the code, we should handle null cases, but according to the problem statement, the functions are called with valid parameters.
+
+So, in the code, we can proceed.
+
+Now, let's think about the helper function.
+
+Wait, in the helper function, the cageSum and cageSize are passed as int, but in the main function, they are Integer. So, in the main function, we can extract their values.
+
+So, in the main function:
+
+List<List<Integer>> combinationsInCage(Integer cageSum, Integer cageSize, List<Integer> exclude) {
+
+   if (cageSum == null || cageSize == null) {
+       return new ArrayList<>();
+   }
+
+   int sum = cageSum;
+   int size = cageSize;
+
+   List<List<Integer>> result = new ArrayList<>();
+   List<Integer> currentCombination = new ArrayList<>();
+
+   helper(sum, size, exclude, currentCombination, 1, 0, result);
+
+   return result;
+}
+
+Wait, but cageSum and cageSize are given as parameters, but in the function, they are Integer. So, if they are null, the function may throw a NullPointerException when unboxing. So, perhaps we should add a null check.
+
+But according to the problem statement, the functions are called with valid parameters, so perhaps it's not necessary. But to make the code robust, perhaps adding a null check is better.
+
+But in the problem statement, the functions are called with valid parameters, so perhaps it's not needed.
+
+But in the code, perhaps it's better to handle null cases.
+
+So, in the main function:
+
+if (cageSum == null || cageSize == null) {
+   return new ArrayList<>();
+}
+
+But in the problem statement, the functions are called with valid parameters, so perhaps this is unnecessary.
+
+But to avoid NullPointerExceptions, it's better to include.
+
+Now, let's think about the helper function.
+
+In the helper function, for each i in the loop, we check if i is in exclude.
+
+But in Java, the exclude list is a List<Integer>, so exclude.contains(i) will work, but it's O(n) for each check. For small exclude lists, this is acceptable. But for larger lists, it's better to use a Set for faster lookups.
+
+So, perhaps in the main function, we can convert the exclude list to a Set for faster contains checks.
+
+So, in the main function:
+
+Set<Integer> excludeSet = new HashSet<>(exclude);
+
+Then, in the helper function, we can pass excludeSet instead of exclude.
+
+But in the helper function, the exclude is a List, so perhaps it's better to pass a Set.
+
+Alternatively, in the helper function, we can check if exclude contains i by using a Set.
+
+So, perhaps in the helper function, we can have:
+
+if (excludeSet.contains(i)) continue;
+
+But then, the helper function needs to take a Set as a parameter.
+
+So, perhaps it's better to modify the helper function to take a Set<Integer> excludeSet.
+
+So, the helper function becomes:
+
+private void helper(int cageSum, int cageSize, Set<Integer> excludeSet, List<Integer> currentCombination, int start, int currentSum, List<List<Integer>> result) {
+
+   if (currentCombination.size() == cageSize) {
+       if (currentSum == cageSum) {
+           result.add(new ArrayList<>(currentCombination));
+       }
+       return;
+   }
+
+   for (int i = start; i <= 9; i++) {
+
+       // Check if i is in excludeSet
+       if (excludeSet.contains(i)) {
+           continue;
+       }
+
+       // ... rest of the code ...
+
+   }
+}
+
+And in the main function:
+
+Set<Integer> excludeSet = new HashSet<>(exclude);
+
+helper(cageSum, cageSize, excludeSet, currentCombination, 1, 0, result);
+
+This will make the contains check O(1) instead of O(n), which is more efficient.
+
+So, this is a better approach.
+
+So, the code will be modified accordingly.
+
+Now, let's think about the helper function's parameters.
+
+The helper function is called with cageSum, cageSize, excludeSet, currentCombination, start, currentSum, and result.
+
+So, the code is:
+
+private void helper(int cageSum, int cageSize, Set<Integer> excludeSet, List<Integer> currentCombination, int start, int currentSum, List<List<Integer>> result) {
+
+   if (currentCombination.size() == cageSize) {
+       if (currentSum == cageSum) {
+           result.add(new ArrayList<>(currentCombination));
+       }
+       return;
+   }
+
+   for (int i = start; i <= 9; i++) {
+
+       // Check if i is excluded
+       if (excludeSet.contains(i)) {
+           continue;
+       }
+
+       // Check if adding i exceeds cageSum
+       if (currentSum + i > cageSum) {
+           break;
+       }
+
+       // Calculate remaining sum and numbers needed
+       int remainingSum = cageSum - (currentSum + i);
+       int remainingNumbers = cageSize - currentCombination.size() - 1;
+
+       // If no remaining numbers, check if remainingSum is zero
+       if (remainingNumbers == 0) {
+           if (remainingSum == 0) {
+               // Add i to currentCombination and add to result
+               currentCombination.add(i);
+               result.add(new ArrayList<>(currentCombination));
+               currentCombination.remove(currentCombination.size() - 1);
+           }
+           continue;
+       }
+
+       // Calculate min and max possible sum for remaining numbers
+       int minPossible = 0;
+       int maxPossible = 0;
+
+       // Min possible sum: next numbers are i+1, i+2, ..., i+remainingNumbers
+       minPossible = (i + 1) * remainingNumbers + (remainingNumbers * (remainingNumbers - 1)) / 2;
+
+       // Max possible sum: next numbers are 9, 8, ..., (9 - remainingNumbers + 1)
+       maxPossible = (9 + (9 - remainingNumbers + 1)) * remainingNumbers / 2;
+
+       if (remainingSum < minPossible || remainingSum > maxPossible) {
+           continue;
+       }
+
+       // Add i to currentCombination
+       currentCombination.add(i);
+       // Recurse with next start as i+1
+       helper(cageSum, cageSize, excludeSet, currentCombination, i + 1, currentSum + i, result);
+       // Backtrack
+       currentCombination.remove(currentCombination.size() - 1);
+   }
+}
+
+Wait, but in the case where remainingNumbers is zero, we have to check if remainingSum is zero. Because if currentCombination.size() + 1 == cageSize, then adding i would make the combination complete.
+
+So, in that case, if currentSum + i == cageSum, then add the combination.
+
+So, the code inside the loop is:
+
+if (currentCombination.size() + 1 == cageSize) {
+   if (currentSum + i == cageSum) {
+       currentCombination.add(i);
+       result.add(new ArrayList<>(currentCombination));
+       currentCombination.remove(currentCombination.size() - 1);
+   }
+   continue;
+}
+
+Wait, perhaps it's better to handle this case before calculating min and max.
+
+So, in the helper function:
+
+if (currentCombination.size() + 1 == cageSize) {
+   // Only one more number needed
+   if (currentSum + i == cageSum) {
+       currentCombination.add(i);
+       result.add(new ArrayList<>(currentCombination));
+       currentCombination.remove(currentCombination.size() - 1);
+   }
+   continue;
+}
+
+So, this way, we avoid unnecessary calculations.
+
+But in the code above, the helper function already checks if the currentCombination.size() == cageSize, so perhaps this is redundant.
+
+Wait, no. Because in the helper function, the base case is when currentCombination.size() == cageSize. So, when currentCombination.size() is cageSize - 1, adding i would make it cageSize.
+
+So, in the loop, when i is added, the helper function is called with currentCombination.size() + 1, which is cageSize. So, in the next recursive call, the base case is triggered.
+
+So, perhaps the code can proceed without this check.
+
+But to optimize, perhaps it's better to handle this case.
+
+Alternatively, perhaps it's better to proceed as is.
+
+Now, let's test the code with example 1.
+
+Example 1: cageSum 7, cageSize 3.
+
+The helper function starts with currentCombination empty, start 1, currentSum 0.
+
+Loop i from 1 to 9.
+
+i=1:
+
+excludeSet is empty, so proceed.
+
+currentSum + i = 1 <=7.
+
+remainingSum = 7-1=6.
+
+remainingNumbers = 3-0-1=2.
+
+minPossible: (1+1)*2 + (2*1)/2 = 2*2 + 1=5.
+
+maxPossible: (9 + 8)*2/2= 17.
+
+6 is between 5 and 17, so proceed.
+
+Add 1 to currentCombination.
+
+Call helper with currentCombination [1], start 2, currentSum 1.
+
+In this call:
+
+Loop i from 2 to 9.
+
+i=2:
+
+excludeSet is empty.
+
+currentSum + i = 3 <=7.
+
+remainingSum =7-3=4.
+
+remainingNumbers=1.
+
+minPossible: (2+1)*1 + 0=3.
+
+maxPossible: (9)*1=9.
+
+4 is between 3 and 9.
+
+Add 2 to currentCombination.
+
+Call helper with [1,2], start 3, currentSum 3.
+
+In this call:
+
+Loop i from 3 to 9.
+
+i=3:
+
+currentSum +3=6 <=7.
+
+remainingSum=1.
+
+remainingNumbers=0.
+
+So, in the helper function, since currentCombination.size() is 2, adding i=3 makes it 3, which is cageSize.
+
+So, check if currentSum +3 ==7: 3+3=6 !=7. So, no addition.
+
+Wait, no. currentSum is 3, adding 3 gives 6, which is less than 7.
+
+So, the base case is triggered, but currentSum is 6 !=7, so nothing is added.
+
+So, this path is invalid.
+
+So, i=3 is skipped.
+
+i=4:
+
+currentSum +4=7.
+
+So, currentCombination becomes [1,2,4], sum is 7.
+
+So, add this to result.
+
+So, the combination [1,2,4] is added.
+
+So, the helper function returns this.
+
+So, the code correctly finds this combination.
+
+Another test case: cageSum 10, cageSize 2.
+
+The helper function starts with currentCombination empty, start 1, currentSum 0.
+
+i=1:
+
+excludeSet is empty.
+
+currentSum +1=1 <=10.
+
+remainingSum=9.
+
+remainingNumbers=1.
+
+minPossible: (1+1)*1=2.
+
+maxPossible:9.
+
+9 is between 2 and9.
+
+Add 1 to currentCombination.
+
+Call helper with [1], start 2, currentSum 1.
+
+In this call:
+
+Loop i from 2 to9.
+
+i=2:
+
+currentSum +2=3 <=10.
+
+remainingSum=7.
+
+remainingNumbers=0.
+
+So, check if currentSum +2 ==10: 1+2=3 !=10. So, no.
+
+i=3:
+
+currentSum +3=4 !=10.
+
+...
+
+i=9:
+
+currentSum +9=10.
+
+So, currentCombination becomes [1,9], sum 10.
+
+Add to result.
+
+So, the combination [1,9] is added.
+
+Then, backtrack.
+
+So, the helper function returns to the initial call.
+
+i=2:
+
+currentSum +2=2 <=10.
+
+remainingSum=8.
+
+remainingNumbers=1.
+
+minPossible: (2+1)*1=3.
+
+maxPossible:9.
+
+8 is between 3 and9.
+
+Add 2 to currentCombination.
+
+Call helper with [2], start 3, currentSum 2.
+
+In this call:
+
+Loop i from3 to9.
+
+i=3:
+
+currentSum +3=5 !=10.
+
+...
+
+i=8:
+
+currentSum +8=10.
+
+So, currentCombination becomes [2,8], sum 10.
+
+Add to result.
+
+So, the combination [2,8] is added.
+
+And so on.
+
+So, the code correctly finds all possible combinations.
+
+Now, let's think about the code in Java.
+
+The helper function is private, so it's accessible within the class.
+
+The main function creates a new ArrayList for currentCombination and result.
+
+The helper function is called with the initial parameters.
+
+Now, in the code, the helper function is called with cageSum, cageSize, excludeSet, currentCombination, start, currentSum, and result.
+
+So, the code is correct.
+
+Now, let's write the code.
+
+But wait, in the helper function, when currentCombination.size() +1 == cageSize, we can directly check if currentSum +i == cageSum.
+
+But in the code, this is handled in the base case.
+
+So, the code is correct.
+
+Now, let's write the code.
+
+But in the helper function, when remainingNumbers is zero, we have to check if currentSum +i == cageSum.
+
+But in the code, the base case is when currentCombination.size() == cageSize.
+
+So, when currentCombination.size() is cageSize-1, adding i will make it cageSize.
+
+So, in the helper function, when currentCombination.size() is cageSize-1, the next call will have currentCombination.size() == cageSize, and the base case will check if currentSum +i == cageSum.
+
+So, the code is correct.
+
+Now, let's write the code.
+
+But in the helper function, the code for minPossible and maxPossible is:
+
+minPossible = (i + 1) * remainingNumbers + (remainingNumbers * (remainingNumbers - 1)) / 2;
+
+maxPossible = (9 + (9 - remainingNumbers + 1)) * remainingNumbers / 2;
+
+Wait, let's test this.
+
+For remainingNumbers=2:
+
+minPossible = (i+1)*2 + (2*1)/2 = 2(i+1) +1.
+
+maxPossible = (9 + (9 -2 +1)) *2 /2 = (9+8)*2/2= 17.
+
+Which is correct.
+
+Yes.
+
+So, the code is correct.
+
+Now, the code is written.
+
+But in the helper function, the code for minPossible and maxPossible is:
+
+int minPossible = (i + 1) * remainingNumbers + (remainingNumbers * (remainingNumbers - 1)) / 2;
+
+int maxPossible = (9 + (9 - remainingNumbers + 1)) * remainingNumbers / 2;
+
+Which is correct.
+
+So, the code is correct.
+
+Now, the final code is as follows.
+
+</think>
+To solve this problem, we need to generate all possible combinations of digits that sum up to a given target sum, using a specified number of digits. Additionally, we need to exclude certain digits from being used in the combinations.
+
+### Approach
+1. **Problem Analysis**: We need to find all combinations of `cageSize` digits that sum up to `cageSum`. Each digit must be between 1 and 9, and we must exclude any digits specified in the `exclude` list.
+
+2. **Recursive Backtracking**: We use a recursive approach with backtracking to explore all possible combinations. This method allows us to build combinations incrementally and backtrack when a combination is no longer viable.
+
+3. **Pruning**: To optimize the search, we prune branches where the remaining sum cannot be achieved with the remaining digits. This is done by calculating the minimum and maximum possible sums for the remaining digits and checking if the remaining sum falls within this range.
+
+4. **Efficiency**: Using a set for the exclude list allows for O(1) time complexity checks for excluded digits, improving efficiency.
+
+### Solution Code
+```java
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public class KillerSudokuHelper {
+
+    private void helper(int cageSum, int cageSize, Set<Integer> excludeSet, List<Integer> currentCombination, int start, int currentSum, List<List<Integer>> result) {
+        if (currentCombination.size() == cageSize) {
+            if (currentSum == cageSum) {
+                result.add(new ArrayList<>(currentCombination));
+            }
+            return;
+        }
+
+        for (int i = start; i <= 9; i++) {
+            if (excludeSet.contains(i)) {
+                continue;
+            }
+
+            if (currentSum + i > cageSum) {
+                break;
+            }
+
+            int remainingSum = cageSum - (currentSum + i);
+            int remainingNumbers = cageSize - currentCombination.size() - 1;
+
+            if (remainingNumbers == 0) {
+                if (remainingSum == 0) {
+                    currentCombination.add(i);
+                    result.add(new ArrayList<>(currentCombination));
+                    currentCombination.remove(currentCombination.size() - 1);
+                }
+                continue;
+            }
+
+            int minPossible = (i + 1) * remainingNumbers + (remainingNumbers * (remainingNumbers - 1)) / 2;
+            int maxPossible = (9 + (9 - remainingNumbers + 1)) * remainingNumbers / 2;
+
+            if (remainingSum < minPossible || remainingSum > maxPossible) {
+                continue;
+            }
+
+            currentComb

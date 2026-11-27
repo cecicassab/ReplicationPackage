@@ -1,0 +1,910 @@
+<think>
+Okay, I need to solve this problem where I have to implement the square code encoding method. Let's see what the problem says.
+
+So, the steps are: first, normalize the input string by removing spaces and punctuation, and converting to lowercase. Then, arrange the normalized characters into a rectangle as square as possible. The rectangle's rows and columns have to satisfy certain conditions. Then, read the columns from top to bottom, left to right, and form the encoded message. Finally, output the encoded text in chunks that form perfect rectangles, padding with spaces if necessary.
+
+Hmm, let's break this down step by step.
+
+First, normalization. So, I need to take the input string, remove all spaces and punctuation, and make everything lowercase. How to do that in Elixir? Well, I can use String.downcase to make it lowercase. Then, remove all non-alphanumeric characters. Wait, but the problem says to remove spaces and punctuation. So, perhaps I can replace all characters that are not letters or digits with empty strings. Or maybe, more precisely, remove any character that is not a lowercase letter, since after downcasing, all letters are lowercase.
+
+Wait, the problem says to remove spaces and punctuation. So, perhaps I should remove any character that is not a letter. So, in Elixir, I can use a regular expression to replace all non-alphabetic characters with empty strings. Like, replace [^a-z] with "".
+
+Wait, but the example given: the input is "If man was meant to stay on the ground, god would have given us roots." which becomes "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots". So, the punctuation like commas and periods are removed, as well as spaces. So yes, the normalization step is to remove all non-alphabetic characters and make it lowercase.
+
+So, the first step is to process the input string into this normalized form.
+
+Next, determine the number of rows and columns for the rectangle. The conditions are:
+
+- r * c >= length of message
+- c >= r
+- c - r <= 1
+
+We need to find the smallest possible c such that these conditions are met.
+
+Wait, no. The problem says to find the smallest possible integer c such that r*c >= len, c >= r, and c - r <=1. So, for example, in the sample, the length is 54. So, r is 7, c is 8. Because 7*8=56 >=54, and 8-7=1 which is <=1.
+
+So, how to compute r and c?
+
+Let me think: the rectangle should be as square as possible. So, the rows and columns should be as close as possible. So, for a given length, the rows and columns are the floor and ceiling of the square root of the length.
+
+Wait, for example, if the length is 54, the square root is about 7.348. So, the rows would be 7, columns 8.
+
+Another example: if the length is 4, then rows and columns are 2 each. If the length is 5, then rows would be 2, columns 3.
+
+So, the process is: compute the square root of the length, take the floor as r, then see if r * r is >= length. If not, then c is r, but perhaps that's not the case. Wait, perhaps the correct way is to find the smallest c such that c >= r, c - r <=1, and r*c >= len.
+
+Wait, perhaps the correct approach is to compute r as the floor of the square root of len, then compute c as the ceiling of len / r. But wait, that might not satisfy c - r <=1.
+
+Alternatively, perhaps the correct way is to find the smallest possible c where c is the smallest integer >= r, and c - r <=1, and r*c >= len.
+
+Wait, perhaps the steps are:
+
+1. Compute the square root of the length, len. Let r be the floor of this value.
+
+2. Then, compute c as the ceiling of len / r. But wait, that might not satisfy c - r <=1.
+
+Alternatively, perhaps r is the largest integer such that r <= sqrt(len), and c is the smallest integer >= r such that r*c >= len and c - r <=1.
+
+Wait, maybe a better approach is to find r as the integer part of the square root, and then adjust r and c accordingly.
+
+Let me think of some examples.
+
+Example 1: len = 54.
+
+sqrt(54) is ~7.348, so r is 7. Then c is 8 because 7*7=49 <54, so c must be 8.
+
+Another example: len=5.
+
+sqrt(5)=~2.236, so r=2. Then c must be 3 because 2*2=4 <5, so c=3.
+
+Another example: len=6.
+
+sqrt(6)=~2.449, r=2. c=3, since 2*3=6 >=6.
+
+Another example: len=7.
+
+sqrt(7)=~2.645, r=2. c=4? Because 2*3=6 <7, so c=4? But wait, 2*4=8 >=7, but c - r is 2, which is more than 1. So that's not allowed.
+
+Wait, no. Because the condition is c - r <=1. So, in this case, for len=7, r=2, c can't be 4 because 4-2=2>1. So, perhaps r should be 3, c=3. Because 3*3=9 >=7, and c-r=0 <=1.
+
+Wait, but 3 is larger than the square root of 7. So, perhaps the approach is to find r as the floor of the square root, and then if r*r < len, then c is r+1. But then, if r*(r+1) >= len, then that's acceptable. Otherwise, perhaps r needs to be increased.
+
+Wait, perhaps the correct way is to compute r as the floor of the square root of len. Then, if r*r >= len, then c = r. Else, if r*(r+1) >= len, then c = r+1. Otherwise, r is increased by 1, and c is r.
+
+Wait, let's test this.
+
+For len=54:
+
+r = 7, 7*7=49 <54. So, check if 7*8=56 >=54. Yes. So c=8.
+
+For len=7:
+
+r=2, 2*2=4 <7. 2*3=6 <7. So, can't use c=3. So, we need to increase r to 3. Then, 3*3=9 >=7. So c=3.
+
+Another example: len=8.
+
+r=2, 2*2=4 <8. 2*3=6 <8. So, can't use c=3. So, r becomes 3. 3*3=9 >=8. So c=3.
+
+Another example: len=10.
+
+r=3 (sqrt(10)=3.16). 3*3=9 <10. So, check 3*4=12 >=10. So c=4.
+
+Yes, because 4-3=1 <=1.
+
+So, the algorithm is:
+
+Compute r as the floor of the square root of len.
+
+If r * r >= len: c = r.
+
+Else, if r*(r+1) >= len: c = r+1.
+
+Else: r = r+1, c = r.
+
+Wait, but in the case where len is 7, r=2, r*(r+1)=6 <7. So, we have to increase r to 3, and c=3.
+
+So, the steps are:
+
+1. Compute len = length of normalized string.
+
+2. If len is 0, return empty string.
+
+3. Compute r = floor(sqrt(len)).
+
+4. If r == 0, then r = 1.
+
+5. Check if r * r >= len: then c = r.
+
+6. Else, check if (r+1) * r >= len: then c = r+1.
+
+7. Else, set r = r+1, c = r.
+
+Wait, perhaps a better way is to find the smallest c >= r such that c - r <=1 and r*c >= len.
+
+So, for a given len, find the minimal c where c >= r, c - r <=1, and r*c >= len.
+
+But how to compute r and c.
+
+Alternatively, perhaps the correct approach is to find r as the integer part of the square root, and then compute c as the ceiling of len / r. But then, if c - r >1, then we need to adjust.
+
+Wait, perhaps the code can be written as:
+
+r = floor(sqrt(len))
+
+if r == 0, set r = 1.
+
+then, while r * c < len or c - r >1:
+
+   if c is not set, set c = r.
+
+   else, increment r by 1.
+
+Wait, maybe not. Let's think of another approach.
+
+Another way: find the minimal c such that c >= r, c - r <=1, and r*c >= len.
+
+We can compute r as the integer part of the square root, then compute c as the minimal possible.
+
+Wait, perhaps the correct way is to compute r as the floor of the square root, and then compute c as the ceiling of len / r. But if c - r >1, then we need to increase r.
+
+Wait, perhaps the correct approach is:
+
+Compute r as the floor of the square root of len.
+
+If r is 0, set r=1.
+
+Compute c as the ceiling of len / r.
+
+If c - r >1, then set r = r +1, and c = r.
+
+Wait, let's test this.
+
+For len=54:
+
+r=7, c=ceil(54/7)=8. 8-7=1 <=1. So okay.
+
+For len=7:
+
+r=2, c=ceil(7/2)=4. 4-2=2>1. So, set r=3, c=3.
+
+Which is correct.
+
+For len=8:
+
+r=2, c=4. 4-2=2>1. So set r=3, c=3.
+
+Which is correct.
+
+For len=10:
+
+r=3, c=4. 4-3=1 <=1. So okay.
+
+For len=6:
+
+r=2, c=3. 3-2=1 <=1. So okay.
+
+For len=5:
+
+r=2, c=3. 3-2=1 <=1. So okay.
+
+For len=4:
+
+r=2, c=2. Correct.
+
+For len=3:
+
+r=1, c=3. 3-1=2>1. So set r=2, c=2. Because 2*2=4 >=3.
+
+Yes.
+
+So, the algorithm is:
+
+Compute r as the floor of the square root of len.
+
+If r is 0, set r=1.
+
+Compute c as the ceiling of len / r.
+
+If c - r >1, then set r = r +1, c = r.
+
+Wait, but in the case where len=7:
+
+r=2, c=4. 4-2=2>1. So, set r=3, c=3.
+
+Which is correct.
+
+Another example: len=12.
+
+r=3, c=4. 4-3=1 <=1. So okay.
+
+Another example: len=13.
+
+r=3, c=5 (ceil(13/3)=5). 5-3=2>1. So, set r=4, c=4. Because 4*4=16 >=13.
+
+Yes.
+
+So, the steps are:
+
+1. Compute len = length of normalized string.
+
+2. If len is 0, return empty string.
+
+3. Compute r = floor(sqrt(len)).
+
+4. If r ==0, set r=1.
+
+5. Compute c = ceil(len / r).
+
+6. If c - r >1:
+
+   a. set r = r +1.
+
+   b. set c = r.
+
+7. Now, r and c are determined.
+
+Once r and c are determined, the next step is to arrange the normalized string into a grid of r rows and c columns.
+
+But wait, the grid may have r rows and c columns, but the total number of characters is r*c. So, if the normalized string is shorter than r*c, we need to pad it with spaces to make it fit.
+
+Wait, no. Because in the sample, the normalized string is 54 characters, and r=7, c=8. 7*8=56. So, the normalized string is 54, so two spaces are added at the end.
+
+So, the process is:
+
+- Take the normalized string.
+
+- Calculate the required length: r*c.
+
+- If the normalized string's length is less than r*c, pad it with spaces at the end to make it r*c.
+
+So, the normalized string is padded with spaces to reach r*c length.
+
+Once that's done, the string is split into rows of c characters each.
+
+Wait, no. Because in the sample, the normalized string is 54, r=7, c=8. 7*8=56. So, the string is 54, so two spaces are added, making it 56.
+
+Then, the string is split into 7 rows of 8 characters each.
+
+So, the grid is:
+
+row 0: ifmanwas (8 chars)
+
+row 1: meanttos (8)
+
+row 2: tayonthe (8)
+
+row 3: groundgo (8)
+
+row 4: dwouldha (8)
+
+row 5: vegivenu (8)
+
+row 6: sroots  (8, with two spaces at the end)
+
+Wait, no. Wait, the sample shows the 7th row as "sroots  " which is 8 characters, including two spaces.
+
+So, the grid is built by taking the normalized string, padding it with spaces to make it r*c in length, then splitting into r rows, each of c characters.
+
+Once the grid is formed, the encoded message is created by reading down the columns, left to right.
+
+So, for each column index from 0 to c-1:
+
+   for each row index from 0 to r-1:
+
+      take the character at (row, column)
+
+   concatenate all these characters for the column.
+
+Then, concatenate all the columns in order.
+
+So, for the sample, the first column is 'i', 'm', 't', 'g', 'd', 'v', 's' → "imtgdvs".
+
+The second column is 'f', 'e', 'a', 'o', 'w', 'e', 's' → "feaowes"? Wait, no. Wait, the sample output is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, perhaps I should think about how the columns are read.
+
+In the sample, the grid is:
+
+Row 0: i f m a n w a s
+
+Row 1: m e a n t t o s
+
+Row 2: t a y o n t h e
+
+Row 3: g r o u n d g o
+
+Row 4: d w o u l d h a
+
+Row 5: v e g i v e n u
+
+Row 6: s r o o t s  (with two spaces)
+
+Wait, perhaps the grid is:
+
+Row 0: i f m a n w a s
+
+Row 1: m e a n t t o s
+
+Row 2: t a y o n t h e
+
+Row 3: g r o u n d g o
+
+Row 4: d w o u l d h a
+
+Row 5: v e g i v e n u
+
+Row 6: s r o o t s  (plus two spaces?)
+
+Wait, perhaps the grid is:
+
+Row 0: i f m a n w a s → 8 characters.
+
+Row 1: m e a n t t o s → 8.
+
+Row 2: t a y o n t h e → 8.
+
+Row 3: g r o u n d g o → 8.
+
+Row 4: d w o u l d h a → 8.
+
+Row 5: v e g i v e n u → 8.
+
+Row 6: s r o o t s  → but that's 7 characters, so two spaces are added to make it 8.
+
+So, the grid is 7 rows of 8 characters each.
+
+Then, the encoded message is formed by reading each column from top to bottom, left to right.
+
+So, column 0 is row0[0], row1[0], row2[0], ..., row6[0] → i, m, t, g, d, v, s → "imtgdvs".
+
+Column 1 is f, e, a, r, w, e, r → "feaerwr"? Wait, no. Wait, the sample output is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, perhaps I'm miscalculating. Let me look at the sample.
+
+The sample's encoded message is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, each chunk is 7 characters, but the last chunk is 6? Or perhaps the output is split into c chunks of r length each.
+
+Wait, the output is to be in chunks that form perfect rectangles. So, the encoded message is split into c chunks, each of r length, separated by spaces.
+
+Wait, the problem says: output the encoded text in chunks that fill perfect rectangles (r X c), with c chunks of r length, separated by spaces.
+
+Wait, no. Wait, the output is to be in chunks that form perfect rectangles. So, the encoded message is split into c chunks, each of r length. So, for the sample, r=7, c=8. So, the encoded message is 7*8=56 characters. So, the encoded message is 56 characters, which is split into 8 chunks of 7 characters each.
+
+Wait, but in the sample output, the encoded message is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Wait, that's 8 chunks, each of 7 characters. Let's count:
+
+"imtgdvs" →7
+
+"fearwer" →7
+
+"mayoogo" →7
+
+"anouuio" →7
+
+"ntnnlvt" →7
+
+"wttddes" →7
+
+"aohghn " →7 (with a space at the end)
+
+"sseoau " →7 (with a space at the end)
+
+Wait, but that's 8 chunks, each of 7 characters. So, the encoded message is 56 characters, split into 8 chunks of 7.
+
+So, the process is:
+
+- After forming the grid, read each column top to bottom, left to right, to form the encoded message.
+
+- The encoded message is a single string of length r*c.
+
+- Then, split this string into c chunks, each of r characters.
+
+- If the encoded message is not a multiple of r, pad with spaces to make it so.
+
+Wait, but in the sample, the encoded message is 56 characters, which is exactly 8*7, so no padding is needed.
+
+But in cases where the encoded message is not a multiple of r, perhaps we need to pad with spaces.
+
+Wait, but the problem says that the output is in chunks that form perfect rectangles. So, each chunk is r characters, and there are c chunks.
+
+So, the encoded message must be of length r*c. So, perhaps during the encoding, the normalized string is padded to r*c, so the encoded message is exactly r*c in length.
+
+So, the steps are:
+
+1. Normalize the input string.
+
+2. Compute len = length of normalized string.
+
+3. Compute r and c as per the conditions.
+
+4. Pad the normalized string with spaces to make its length r*c.
+
+5. Split into r rows, each of c characters.
+
+6. Read each column top to bottom, left to right, to form the encoded message.
+
+7. Split the encoded message into c chunks of r characters each.
+
+8. Join these chunks with spaces between them.
+
+So, the code needs to:
+
+- Normalize the input.
+
+- Compute r and c.
+
+- Pad the normalized string.
+
+- Split into rows.
+
+- Read columns.
+
+- Form the encoded message.
+
+- Split into chunks.
+
+Now, let's think about how to implement this in Elixir.
+
+First, the normalization.
+
+In Elixir, to remove all non-alphabetic characters and convert to lowercase:
+
+normalized = String.downcase(str) |> String.replace(~r/[^a-z]/, "")
+
+Wait, but the problem says to remove spaces and punctuation. So, perhaps it's better to remove any character that is not a letter (a-z, case-insensitive), and then downcase.
+
+So, the code would be:
+
+normalized = String.downcase(str) |> String.replace(~r/[^a-z]/, "")
+
+Wait, but in the sample, the input is "If man was meant to stay on the ground, god would have given us roots." which becomes "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots".
+
+So, the code correctly removes all non-letters and downcases.
+
+Next, compute len = String.length(normalized).
+
+If len is 0, return empty string.
+
+Compute r and c.
+
+In Elixir, we can compute the square root using :math.sqrt, but that returns a float. So, r = floor of sqrt(len).
+
+But if len is 0, we can't compute sqrt, but in that case, we return empty string.
+
+So:
+
+if len == 0, return "".
+
+r = floor(sqrt(len)).
+
+But in Elixir, we can compute it as:
+
+r = floor(Math.sqrt(len))
+
+But wait, Math.sqrt returns a float. So, for len=54, Math.sqrt(54) is ~7.348, floor is 7.
+
+But in Elixir, we can use the function :math.sqrt, but it's in the Math module.
+
+Wait, in Elixir, it's Math.sqrt, but it's a function that returns a float.
+
+So, in code:
+
+r = floor(Math.sqrt(len))
+
+But in Elixir, we can write:
+
+r = len |> Math.sqrt |> floor
+
+But wait, len is an integer, so Math.sqrt returns a float. So, for len=54, Math.sqrt(54) is 7.348..., floor is 7.
+
+But in Elixir, the function floor is in the Integer module? Or is it a function in the Math module?
+
+Wait, no. In Elixir, the function floor is in the Float module, but perhaps it's easier to use the function as:
+
+r = trunc(Math.sqrt(len))
+
+Wait, no. Because trunc would give the integer part, but for 7.348, trunc is 7, which is correct.
+
+Wait, but for len=7, Math.sqrt(7) is ~2.645, trunc is 2.
+
+Which is correct.
+
+So, perhaps:
+
+r = trunc(Math.sqrt(len))
+
+But wait, in Elixir, the function is called :math.sqrt, but perhaps it's better to use the function as:
+
+r = len |> :math.sqrt |> floor
+
+Wait, but in Elixir, the function is :math.sqrt, which returns a float. So, to get the floor, we can use the function floor/1.
+
+So, in code:
+
+r = len |> :math.sqrt |> floor
+
+But wait, in Elixir, the function is called as :math.sqrt(len), which returns a float.
+
+So, perhaps:
+
+r = floor(:math.sqrt(len))
+
+But in Elixir, the function is called as :math.sqrt(len), which returns a float.
+
+So, in code:
+
+r = len |> :math.sqrt |> floor
+
+But wait, in Elixir, the function is called as :math.sqrt(len), which returns a float. So, for len=54, :math.sqrt(54) is ~7.348, floor is 7.
+
+Yes.
+
+So, code:
+
+r = len |> :math.sqrt |> floor
+
+But wait, if len is 0, we have to handle that. But earlier, we have a check for len ==0, so r is not computed in that case.
+
+So, after computing r, we have to compute c.
+
+Compute c as the ceiling of len / r.
+
+But wait, len could be zero, but we have a check for that.
+
+So, in code:
+
+c = ceil(len / r)
+
+But wait, in Elixir, the function is :math.ceil, but it's for floats. So, len / r is an integer division?
+
+Wait, len and r are integers. So, len / r is integer division in Elixir.
+
+Wait, no. In Elixir, 5 / 2 is 2, but 5 / 2.0 is 2.5.
+
+So, in code, len is an integer, r is an integer.
+
+So, len / r is integer division, which truncates towards zero.
+
+So, to compute the ceiling of len / r, perhaps we can compute it as:
+
+c = (len + r - 1) / r
+
+Because (len + r -1) divided by r is the ceiling.
+
+For example:
+
+len=5, r=2 → (5+2-1)/2 =6/2=3.
+
+len=6, r=2 → (6+2-1)/2=7/2=3.5 → but in integer division, it's 3.
+
+Wait, no. Wait, in Elixir, 7/2 is 3, but 7/2.0 is 3.5.
+
+Wait, but in Elixir, when you do integer division, 7/2 is 3.
+
+So, (len + r -1) / r is the ceiling of len / r.
+
+Yes.
+
+So, in code:
+
+c = (len + r - 1) / r
+
+But wait, in Elixir, this is integer division.
+
+So, for len=54, r=7: (54 +7-1)/7 =60/7=8.571, but integer division is 8.
+
+Which is correct.
+
+For len=7, r=2: (7+2-1)/2=8/2=4. But in this case, c=4, which is larger than r=2 by 2, which is more than 1. So, we have to adjust.
+
+So, after computing c, we have to check if c - r >1.
+
+If so, set r = r +1, c = r.
+
+So, in code:
+
+if c - r > 1 do
+
+  r = r + 1
+
+  c = r
+
+end
+
+So, putting it all together:
+
+len = String.length(normalized)
+
+if len == 0 do
+
+  return ""
+
+end
+
+r = floor(:math.sqrt(len))
+
+if r == 0 do
+
+  r = 1
+
+end
+
+c = (len + r - 1) / r
+
+if c - r > 1 do
+
+  r = r + 1
+
+  c = r
+
+end
+
+Wait, but what if r is 0? For example, len=0, but we have a check for that.
+
+So, after computing r, if r is 0, set to 1.
+
+But len is at least 1 in this case.
+
+Wait, no. Because len is the length of the normalized string. So, if the input is empty, len is 0, and we return "".
+
+Else, len is >=1.
+
+So, for len=1, r=1, c=1.
+
+So, the code seems correct.
+
+Once r and c are determined, we need to pad the normalized string to r*c length with spaces.
+
+So, padded = normalized ++ String.duplicate(" ", r*c - len)
+
+Wait, but in Elixir, strings are handled as binaries, so perhaps it's better to compute the padding length.
+
+pad_length = r * c - len
+
+padded = normalized <> String.duplicate(" ", pad_length)
+
+Yes.
+
+Then, split the padded string into r rows, each of c characters.
+
+So, rows = Enum.chunk_every(padded, c)
+
+But wait, Enum.chunk_every takes a list, but padded is a string. So, perhaps we can convert it into a list of characters.
+
+Wait, in Elixir, a string is a list of characters. So, padded is a string, which is a list of bytes, but in Elixir, strings are handled as binaries, so perhaps it's better to convert it into a list of characters.
+
+Wait, perhaps it's easier to process the padded string as a list of characters.
+
+So, chars = String.to_charlist(padded)
+
+Then, rows = Enum.chunk_every(chars, c)
+
+But wait, Enum.chunk_every expects a list, and returns a list of lists.
+
+So, for example, if chars is [i, f, m, a, n, w, a, s, m, e, a, n, t, t, o, s, ...], then chunk_every with size c=8 would split into rows of 8 characters each.
+
+Yes.
+
+Once the rows are formed, each row is a list of c characters.
+
+Then, for each column index from 0 to c-1:
+
+   for each row in rows:
+
+      take the character at column index.
+
+   concatenate these to form the column string.
+
+So, the encoded message is the concatenation of all column strings.
+
+In Elixir, perhaps:
+
+columns = Enum.reduce(0..(c-1), [], fn col, acc ->
+
+  column = Enum.map(rows, fn row -> row[col] end)
+
+  [acc | column]
+
+end)
+
+Wait, no. Because Enum.reduce would accumulate the columns as a list of lists, but we need to collect each column's characters into a string.
+
+Alternatively, perhaps:
+
+encoded = Enum.reduce(0..(c-1), "", fn col, acc ->
+
+  column = Enum.map(rows, fn row -> row[col] end)
+
+  acc <> List.to_string(column)
+
+end)
+
+Yes.
+
+So, for each column index, collect the characters from each row at that index, convert to a string, and append to the encoded string.
+
+Once the encoded string is formed, it's of length r*c.
+
+Then, we need to split it into c chunks of r characters each.
+
+So, chunks = Enum.chunk_every(encoded, r)
+
+But wait, encoded is a string, which is a list of characters. So, perhaps:
+
+encoded_chars = String.to_charlist(encoded)
+
+chunks = Enum.chunk_every(encoded_chars, r)
+
+Then, each chunk is a list of r characters.
+
+Then, each chunk is converted back to a string, and joined with spaces.
+
+So, the final output is the chunks joined by spaces.
+
+Putting it all together:
+
+defmodule CryptoSquare do
+  @doc """
+  Encode string square methods
+  ## Examples
+
+    iex> CryptoSquare.encode("abcd")
+    "ac bd"
+  """
+  @spec encode(String.t()) :: String.t()
+  def encode(str) do
+    normalized = String.downcase(str) |> String.replace(~r/[^a-z]/, "")
+    len = String.length(normalized)
+    if len == 0 do
+      return ""
+    end
+
+    r = floor(:math.sqrt(len))
+    if r == 0 do
+      r = 1
+    end
+
+    c = (len + r - 1) / r
+    if c - r > 1 do
+      r = r + 1
+      c = r
+    end
+
+    pad_length = r * c - len
+    padded = normalized <> String.duplicate(" ", pad_length)
+
+    chars = String.to_charlist(padded)
+    rows = Enum.chunk_every(chars, c)
+
+    encoded = Enum.reduce(0..(c-1), "", fn col, acc ->
+      column = Enum.map(rows, fn row -> row[col] end)
+      acc <> List.to_string(column)
+    end)
+
+    encoded_chars = String.to_charlist(encoded)
+    chunks = Enum.chunk_every(encoded_chars, r)
+
+    Enum.map(chunks, &List.to_string/1) |> Enum.join(" ")
+  end
+end
+
+Wait, but let's test this code with the sample.
+
+Sample input: "If man was meant to stay on the ground, god would have given us roots."
+
+Normalized is "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots" → len=54.
+
+r = floor(sqrt(54))=7.
+
+c = (54 +7-1)/7=60/7=8.571 → integer division is 8.
+
+c - r =1, which is okay.
+
+pad_length=7*8 -54=56-54=2.
+
+padded is normalized ++ "  ".
+
+rows = Enum.chunk_every(padded.chars, 8) → 7 rows of 8.
+
+Then, for each column 0 to 7:
+
+column 0: i, m, t, g, d, v, s → "imtgdvs"
+
+column 1: f, e, a, r, w, e, r → "feaerwr"
+
+Wait, but the sample output's first chunk is "imtgdvs", second is "fearwer".
+
+Wait, perhaps I made a mistake in the code.
+
+Wait, in the sample, the encoded message is "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ".
+
+Looking at the first column, it's i, m, t, g, d, v, s → "imtgdvs".
+
+Second column: f, e, a, r, w, e, r → "feaerwr". But the sample's second chunk is "fearwer".
+
+Wait, perhaps I'm miscalculating.
+
+Wait, perhaps the rows are:
+
+Row 0: i f m a n w a s
+
+Row 1: m e a n t t o s
+
+Row 2: t a y o n t h e
+
+Row 3: g r o u n d g o
+
+Row 4: d w o u l d h a
+
+Row 5: v e g i v e n u
+
+Row 6: s r o o t s  (plus two spaces)
+
+So, row 6 is [s, r, o, o, t, s, ' ', ' '].
+
+So, column 1 is row0[1] = f, row1[1] = e, row2[1] = a, row3[1] = r, row4[1] = w, row5[1] = e, row6[1] = r.
+
+So, the column is f, e, a, r, w, e, r → "feaerwr".
+
+But the sample's second chunk is "fearwer".
+
+Hmm, that's different.
+
+Wait, perhaps I made a mistake in the code.
+
+Wait, perhaps the code is not correctly handling the rows.
+
+Wait, perhaps the rows are being split into c=8, but the code is using Enum.chunk_every(chars, c), which for a list of 56 characters (7 rows of 8) would split into 7 rows of 8.
+
+Yes.
+
+But when reading the columns, for each column index, it's taking row[col], which for row being a list of 8 elements, is correct.
+
+So, in the sample, column 1 is f, e, a, r, w, e, r → "feaerwr".
+
+But the sample's second chunk is "fearwer".
+
+Wait, perhaps the code is incorrect.
+
+Wait, perhaps the code is not correctly handling the rows.
+
+Wait, perhaps the code is using the rows as lists, but in the sample, the rows are:
+
+Row 0: i f m a n w a s
+
+Row 1: m e a n t t o s
+
+Row 2: t a y o n t h e
+
+Row 3: g r o u n d g o
+
+Row 4: d w o u l d h a
+
+Row 5: v e g i v e n u
+
+Row 6: s r o o t s  (plus two spaces)
+
+So, row 6 is [s, r, o, o, t, s, ' ', ' '].
+
+So, column 1 is row0[1] = f, row1[1] = e, row2[1] = a, row3[1] = r, row4[1] = w, row5[1] = e, row6[1] = r.
+
+So, the column is f, e, a, r, w, e, r → "feaerwr".
+
+But the sample's second chunk is "fearwer".
+
+Hmm, that's different.
+
+Wait, perhaps I made a mistake in the code.
+
+Wait, perhaps the code is not correctly handling the rows.
+
+Wait, perhaps the code is using the rows as lists, but in the sample, the rows are:
+
+Row 0: i f m a n w a s → [i, f, m, a, n, w, a, s]
+
+Row 1: m e a n t t o s → [m, e, a, n, t, t, o, s]
+
+Row 2: t a y o n t
+</think>

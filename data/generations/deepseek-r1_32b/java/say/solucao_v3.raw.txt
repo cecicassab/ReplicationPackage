@@ -1,0 +1,440 @@
+<think>
+Okay, I need to solve this problem where I have to convert a given number into its English word representation. The number can be as big as 999,999,999,999, which is up to the trillions. Hmm, let's think about how to approach this.
+
+First, I remember that numbers can be broken down into groups. Like, every three digits form a group, and each group has a specific scale word like thousand, million, billion, etc. So for example, 123,456,789 would be split into 123 (million), 456 (thousand), and 789 (hundred). So I need a way to handle each group and then append the appropriate scale word.
+
+Wait, but the maximum here is 999,999,999,999, which is 999 billion 999 million 999 thousand 999. So the scales go up to billion. So the scales array should include "billion", "million", "thousand", and then the rest is just hundreds.
+
+So the plan is: break the number into chunks of three digits, starting from the right. For each chunk, convert it into words and then add the corresponding scale word if it's not zero.
+
+But how do I handle each three-digit chunk? Each chunk can be from 0 to 999. So I need a helper function that converts a three-digit number into words.
+
+Let's think about that helper function. For a number like 123, it's one hundred twenty-three. For 45, it's forty-five. For 7, it's seven. For 100, it's one hundred. For 105, it's one hundred five. For 200, it's two hundred. For 210, it's two hundred ten. For 30, it's thirty.
+
+So the helper function needs to handle hundreds, tens, and ones. Let's outline the steps:
+
+1. If the number is zero, return an empty string (since in the context of a larger number, zero doesn't contribute anything).
+2. Extract the hundreds digit. If it's non-zero, add the corresponding word and "hundred".
+3. Then handle the last two digits. For numbers less than 20, we have unique words like one, two, ..., nineteen. For 20-99, we have tens like twenty, thirty, etc., and then the ones if needed.
+
+So the helper function can be something like:
+
+private String convertThreeDigits(int num) {
+    if (num == 0) return "";
+    StringBuilder sb = new StringBuilder();
+    int hundred = num / 100;
+    if (hundred > 0) {
+        sb.append(ones[hundred]).append(" hundred");
+    }
+    int remainder = num % 100;
+    if (remainder > 0) {
+        if (sb.length() > 0) {
+            sb.append(" ");
+        }
+        if (remainder < 20) {
+            sb.append(ones[remainder]);
+        } else {
+            int ten = remainder / 10;
+            int one = remainder % 10;
+            sb.append(tens[ten]);
+            if (one > 0) {
+                sb.append("-").append(ones[one]);
+            }
+        }
+    }
+    return sb.toString();
+}
+
+Wait, but I need arrays for ones, tens, etc. So I'll create arrays for ones (0-19), tens (20-90), and then use them accordingly.
+
+Wait, but the ones array should cover 0-19. So for 0, it's "zero", but in the helper function, if the entire three-digit number is zero, we return empty. But for numbers like 100, the remainder is 0, so we don't add anything after the hundred.
+
+Wait, but in the helper function, if the number is 0, we return empty. So for example, in the case of 1000, the first chunk is 1 (thousand), and the next chunk is 000, which returns empty. So the overall result is "one thousand".
+
+So I need to create the arrays:
+
+private static String[] ones = {
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+    "seventeen", "eighteen", "nineteen"
+};
+
+private static String[] tens = {
+    "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"
+};
+
+Wait, the tens array starts from index 2 because 20 is twenty. So for a remainder of 20, we take tens[2], which is "twenty".
+
+So the helper function should handle all cases for three digits.
+
+Now, the main function needs to split the number into chunks. Let's see:
+
+For example, 123456789:
+
+- 123 (million), 456 (thousand), 789 (hundred).
+
+Wait, no. Wait, 123456789 is 123,456,789. So the chunks are 123 (million), 456 (thousand), 789 (hundred). So the scales are ["", "thousand", "million", "billion"].
+
+Wait, no. Wait, the scales are in the order of the chunks. Let's think: the number is split into groups of three digits, starting from the right. So for 123456789, the groups are 123, 456, 789. But the scales are billion, million, thousand, and then the last group is just the hundreds.
+
+Wait, no. Wait, 123,456,789 is 123 million 456 thousand 789. So the scales are million, thousand, and then nothing for the last group.
+
+Wait, perhaps the scales array is ["", "thousand", "million", "billion"]. So each group is processed, and the scale is applied based on the position.
+
+So the main function can be structured as follows:
+
+- Split the number into groups of three digits, starting from the right.
+- For each group, convert it to words using the helper function.
+- If the converted string is not empty, append the corresponding scale word (like thousand, million, etc.).
+- Concatenate all these parts, separated by spaces.
+
+But how to split the number into groups? Let's see:
+
+We can loop, extracting the last three digits each time, then dividing the number by 1000.
+
+For example:
+
+long number = 123456789;
+List<String> parts = new ArrayList<>();
+int scaleIndex = 0;
+
+while (number > 0) {
+    int chunk = (int) (number % 1000);
+    number = number / 1000;
+    String chunkStr = convertThreeDigits(chunk);
+    if (!chunkStr.isEmpty()) {
+        if (scaleIndex > 0) {
+            chunkStr += " " + scales[scaleIndex];
+        }
+        parts.add(0, chunkStr); // add to the beginning
+    }
+    scaleIndex++;
+}
+
+Wait, but the scales array is ["", "thousand", "million", "billion"]. So for the first chunk (the last three digits), scaleIndex is 0, so no scale is added. The next chunk is thousand, then million, then billion.
+
+Wait, no. Let's see: the first chunk is the least significant three digits. So for 123456, the chunks are 456 (scaleIndex 0, no scale), 123 (scaleIndex 1, thousand). So the scales array should be in the order of thousand, million, billion.
+
+Wait, perhaps the scales array is ["", "thousand", "million", "billion"]. So for each chunk, the scale is scales[scaleIndex], starting from 0.
+
+So in the loop:
+
+chunk = number % 1000;
+number = number / 1000;
+scaleIndex starts at 0.
+
+So for the first chunk (456), scale is scales[0] which is empty. Then scaleIndex increments to 1 for the next chunk (123), which is thousand.
+
+Yes, that makes sense.
+
+So the main function would collect all the non-empty chunk strings, each with their scale, and then join them with spaces.
+
+But wait, what about when a chunk is zero? For example, 1000000 is 1,000,000. The chunks are 0 (scale 0, which is empty), 0 (scale 1, thousand), 1 (scale 2, million). So the helper function for 0 returns empty, so the parts would be "one million".
+
+So the code in the loop would be:
+
+for each chunk:
+    convert to string
+    if not empty, add scale word if scaleIndex > 0
+    add to parts (but in reverse order, since we're processing from least significant to most)
+
+Wait, no. Because in the loop, the chunks are processed from least significant to most. So for 123456, the first chunk is 456, then 123. So when adding to the parts list, we need to add them in reverse order. So perhaps we add each non-empty chunk string to the front of the list.
+
+Wait, in the loop:
+
+chunk = 456, scaleIndex 0: chunkStr is "four hundred fifty-six", scale is empty. So parts.add(0, "four hundred fifty-six").
+
+Then number becomes 123, chunk is 123, scaleIndex 1: chunkStr is "one hundred twenty-three", scale is "thousand". So parts.add(0, "one hundred twenty-three thousand").
+
+So the parts list would be ["one hundred twenty-three thousand", "four hundred fifty-six"], which when joined gives "one hundred twenty-three thousand four hundred fifty-six".
+
+Wait, but that's not correct. Because 123456 is one hundred twenty-three thousand four hundred fifty-six. So the order is correct.
+
+Wait, but in the loop, the first chunk is 456, which is added to the front as "four hundred fifty-six". Then the next chunk is 123, which is added to the front as "one hundred twenty-three thousand". So the parts list becomes ["one hundred twenty-three thousand", "four hundred fifty-six"], which when joined is correct.
+
+Yes, that makes sense.
+
+So the code would be:
+
+List<String> parts = new ArrayList<>();
+int scaleIndex = 0;
+
+while (number > 0) {
+    int chunk = (int) (number % 1000);
+    number = number / 1000;
+    String chunkStr = convertThreeDigits(chunk);
+    if (!chunkStr.isEmpty()) {
+        if (scaleIndex > 0) {
+            chunkStr += " " + scales[scaleIndex];
+        }
+        parts.add(0, chunkStr);
+    }
+    scaleIndex++;
+}
+
+Then, after processing all chunks, if the parts list is empty (which can only happen if the number is zero), return "zero". Otherwise, join the parts with spaces.
+
+Wait, but what about the case where the number is zero? The initial number is zero, so the loop doesn't run, parts is empty. So in the main function, after processing, if parts is empty, return "zero".
+
+So putting it all together:
+
+public class Say {
+
+    private static String[] ones = {
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+        "seventeen", "eighteen", "nineteen"
+    };
+
+    private static String[] tens = {
+        "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"
+    };
+
+    private static String[] scales = {"", "thousand", "million", "billion"};
+
+    public String say(long number) {
+        if (number == 0) {
+            return "zero";
+        }
+
+        List<String> parts = new ArrayList<>();
+        int scaleIndex = 0;
+
+        while (number > 0) {
+            int chunk = (int) (number % 1000);
+            number = number / 1000;
+            String chunkStr = convertThreeDigits(chunk);
+            if (!chunkStr.isEmpty()) {
+                if (scaleIndex > 0) {
+                    chunkStr += " " + scales[scaleIndex];
+                }
+                parts.add(0, chunkStr);
+            }
+            scaleIndex++;
+        }
+
+        return String.join(" ", parts);
+    }
+
+    private String convertThreeDigits(int num) {
+        if (num == 0) {
+            return "";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        int hundred = num / 100;
+        int remainder = num % 100;
+
+        if (hundred > 0) {
+            sb.append(ones[hundred]).append(" hundred");
+        }
+
+        if (remainder > 0) {
+            if (sb.length() > 0) {
+                sb.append(" ");
+            }
+            if (remainder < 20) {
+                sb.append(ones[remainder]);
+            } else {
+                int ten = remainder / 10;
+                int one = remainder % 10;
+                sb.append(tens[ten]);
+                if (one > 0) {
+                    sb.append("-").append(ones[one]);
+                }
+            }
+        }
+
+        return sb.toString();
+    }
+}
+
+Wait, but what about numbers like 1000? The first chunk is 0, which returns empty. The second chunk is 1, which is converted to "one thousand". So the parts list is ["one thousand"], which is correct.
+
+Another test case: 123456789 → 123,456,789 → 123 million, 456 thousand, 789. So the helper function for 123 is "one hundred twenty-three", scaleIndex is 2 (million). So the chunkStr is "one hundred twenty-three million". Then 456 is "four hundred fifty-six thousand", and 789 is "seven hundred eighty-nine". So the parts list is ["one hundred twenty-three million", "four hundred fifty-six thousand", "seven hundred eighty-nine"], which when joined is correct.
+
+Wait, but in the loop, the first chunk is 789, scaleIndex 0 → chunkStr is "seven hundred eighty-nine". Then number becomes 123456, chunk is 456, scaleIndex 1 → "four hundred fifty-six thousand". Then number becomes 123, chunk is 123, scaleIndex 2 → "one hundred twenty-three million". So the parts list is built as:
+
+- Add "seven hundred eighty-nine" to index 0 → ["seven hundred eighty-nine"]
+- Then add "four hundred fifty-six thousand" to index 0 → ["four hundred fifty-six thousand", "seven hundred eighty-nine"]
+- Then add "one hundred twenty-three million" to index 0 → ["one hundred twenty-three million", "four hundred fifty-six thousand", "seven hundred eighty-nine"]
+
+So the joined string is correct.
+
+Another test case: 1000000 → 1,000,000 → chunks are 0, 0, 1. The first two chunks are zero, so their chunkStr is empty. The third chunk is 1, scaleIndex 2 → "one million". So the parts list is ["one million"], which is correct.
+
+What about 100000 → 100,000 → chunks are 0 (scale 0, empty), 100 (scale 1, thousand). So the helper function for 100 is "one hundred", so chunkStr is "one hundred thousand". So the parts list is ["one hundred thousand"], which is correct.
+
+Wait, but 100000 is 100,000 → one hundred thousand. Yes.
+
+Another test case: 100 → "one hundred". Correct.
+
+What about 20 → "twenty". Correct.
+
+What about 21 → "twenty-one". Correct.
+
+What about 1000 → "one thousand". Correct.
+
+What about 0 → "zero". Correct.
+
+What about 1000000000 → 1,000,000,000 → one billion. Correct.
+
+What about 1234567890 → 1,234,567,890 → 1 billion, 234 million, 567 thousand, 890. So the helper function for 1 is "one", scaleIndex 3 (billion). Then 234 is "two hundred thirty-four", scaleIndex 2 (million). Then 567 is "five hundred sixty-seven", scaleIndex 1 (thousand). Then 890 is "eight hundred ninety". So the parts list is ["one billion", "two hundred thirty-four million", "five hundred sixty-seven thousand", "eight hundred ninety"], which when joined is correct.
+
+Wait, but in the code, the scales array is ["", "thousand", "million", "billion"]. So for scaleIndex 3, the scale is "billion".
+
+Yes.
+
+So the code should handle all these cases.
+
+Wait, but in the helper function, when the number is 100, it returns "one hundred". When the number is 105, it returns "one hundred five". When the number is 200, it returns "two hundred". When the number is 210, it returns "two hundred ten". When the number is 30, it returns "thirty". When the number is 35, it returns "thirty-five".
+
+Yes.
+
+Another edge case: 1000000000000 → 1,000,000,000,000 → one trillion? Wait, but according to the problem statement, the maximum is 999,999,999,999, which is 999 billion. So the scales array doesn't include trillion. So for 1,000,000,000,000, the code would process it as 1,000,000,000,000 → 1,000,000,000,000 is 1 trillion, but the code's scales array only goes up to billion. So the code would process it as 1,000,000,000,000 → 1000 billion? Wait, no.
+
+Wait, 1,000,000,000,000 is 1 trillion, which is beyond the given maximum. So the code doesn't need to handle that. So the scales array is correct.
+
+Wait, but the problem says the number can be up to 999,999,999,999, which is 999 billion 999 million 999 thousand 999. So the scales array includes "billion", which is correct.
+
+So the code should handle all numbers up to 999,999,999,999.
+
+Another test case: 12345 → 12,345 → twelve thousand three hundred forty-five. So the code should process 345 as "three hundred forty-five" (scaleIndex 1 → thousand), and 12 as "twelve" (scaleIndex 2 → million? Wait, no.
+
+Wait, 12345 is 12,345. So the chunks are 345 (scaleIndex 0 → no scale), 12 (scaleIndex 1 → thousand). So the parts list is ["twelve thousand", "three hundred forty-five"], which when joined is "twelve thousand three hundred forty-five". Correct.
+
+Wait, but in the code, the first chunk is 345, which is processed as "three hundred forty-five", added to parts as index 0. Then the number becomes 12, which is processed as "twelve", scaleIndex 1 → "twelve thousand", added to index 0. So parts becomes ["twelve thousand", "three hundred forty-five"], which is correct.
+
+Yes.
+
+Another test case: 1001 → 1,001 → one thousand one. So the code processes 1 as "one" (scaleIndex 0 → no scale), then 1 as "one" (scaleIndex 1 → thousand). So the parts list is ["one thousand", "one"], which when joined is "one thousand one". Correct.
+
+Wait, but in the code, the first chunk is 1, which is "one", added to parts as index 0. Then the number becomes 1, which is processed as "one", scaleIndex 1 → "one thousand", added to index 0. So parts is ["one thousand", "one"], which is correct.
+
+Yes.
+
+Another test case: 1000000 → 1,000,000 → one million. Correct.
+
+Another test case: 100000 → 100,000 → one hundred thousand. Correct.
+
+Another test case: 1000000000 → 1,000,000,000 → one billion. Correct.
+
+Another test case: 1000000001 → 1,000,000,001 → one billion one. Correct.
+
+Wait, but in the code, the first chunk is 1, then 0, then 0, then 1. So the parts would be "one" (scaleIndex 3 → billion), and "one" (scaleIndex 0 → no scale). So the parts list is ["one billion", "one"], which when joined is "one billion one". Correct.
+
+Yes.
+
+So the code seems to handle all these cases.
+
+Now, what about the case where a chunk is zero? For example, 1000000 → 1,000,000. The first chunk is 0, which returns empty. The second chunk is 0, which returns empty. The third chunk is 1, which is converted to "one" with scaleIndex 2 → "one million". So the parts list is ["one million"], which is correct.
+
+Another case: 100000 → 100,000 → 100 is the second chunk. So the helper function for 100 is "one hundred", scaleIndex 1 → "one hundred thousand". So the parts list is ["one hundred thousand"], which is correct.
+
+Another case: 100000000 → 100,000,000 → 100 is the third chunk. So helper function returns "one hundred", scaleIndex 2 → "one hundred million". Correct.
+
+What about 100000000000 → 100,000,000,000 → 100 is the third chunk (billion scale). So "one hundred billion". Correct.
+
+So the code should handle all these cases.
+
+Now, let's think about the helper function. What about when the number is 0? It returns empty string. So in the main function, if all chunks are zero, the parts list is empty, and the main function returns "zero".
+
+Yes.
+
+Another edge case: 1000000000000 is beyond the problem's maximum, but the code can handle it as it's within the long's range. But according to the problem statement, the input is up to 999,999,999,999, so we don't need to handle that.
+
+So I think the code is correct.
+
+</think>
+To solve this problem, we need to convert a given number into its English word representation. The number can range from 0 up to 999,999,999,999, which includes values up to the billions. The approach involves breaking down the number into manageable parts and converting each part into words, then combining these parts with appropriate scale words (like thousand, million, billion).
+
+### Approach
+1. **Break Down the Number**: Split the number into groups of three digits starting from the right. Each group is processed separately.
+2. **Convert Each Group**: Each group of three digits is converted into words using a helper function. This function handles hundreds, tens, and ones places.
+3. **Handle Scales**: Each group is associated with a scale word (thousand, million, billion) based on its position.
+4. **Combine Results**: The converted words for each group are combined with their respective scale words to form the final result.
+
+### Solution Code
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Say {
+
+    private static String[] ones = {
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+        "seventeen", "eighteen", "nineteen"
+    };
+
+    private static String[] tens = {
+        "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"
+    };
+
+    private static String[] scales = {"", "thousand", "million", "billion"};
+
+    public String say(long number) {
+        if (number == 0) {
+            return "zero";
+        }
+
+        List<String> parts = new ArrayList<>();
+        int scaleIndex = 0;
+
+        while (number > 0) {
+            int chunk = (int) (number % 1000);
+            number = number / 1000;
+            String chunkStr = convertThreeDigits(chunk);
+            if (!chunkStr.isEmpty()) {
+                if (scaleIndex > 0) {
+                    chunkStr += " " + scales[scaleIndex];
+                }
+                parts.add(0, chunkStr);
+            }
+            scaleIndex++;
+        }
+
+        return String.join(" ", parts);
+    }
+
+    private String convertThreeDigits(int num) {
+        if (num == 0) {
+            return "";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        int hundred = num / 100;
+        int remainder = num % 100;
+
+        if (hundred > 0) {
+            sb.append(ones[hundred]).append(" hundred");
+        }
+
+        if (remainder > 0) {
+            if (sb.length() > 0) {
+                sb.append(" ");
+            }
+            if (remainder < 20) {
+                sb.append(ones[remainder]);
+            } else {
+                int ten = remainder / 10;
+                int one = remainder % 10;
+                sb.append(tens[ten]);
+                if (one > 0) {
+                    sb.append("-").append(ones[one]);
+                }
+            }
+        }
+
+        return sb.toString();
+    }
+}
+```
+
+### Explanation
+1. **Arrays for Words**: The arrays `ones` and `tens` are used to map numbers to their corresponding words. The `scales` array helps in appending the correct scale word (thousand, million, billion) to each group of three digits.
+2. **Main Function (`say`)**: This function handles the overall conversion. It splits the number into chunks of three digits, processes each chunk, and combines the results with appropriate scale words.
+3. **Helper Function (`convertThreeDigits`)**: This function converts a three-digit number into words. It handles hundreds, tens, and ones places, including special cases for numbers less than 20 and composite numbers between 20 and 99.
+4. **Combining Results**: Each processed chunk is added to a list, which is then joined into a single string to form the final result.
+
+This approach ensures that each part of the number is processed correctly and efficiently, resulting in an accurate English word representation of the given number.

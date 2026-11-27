@@ -1,0 +1,820 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best hand(s) from a list of poker hands. The user mentioned that I should use F# and adopt a functional paradigm. Hmm, let's think about how to approach this.
+
+First, I should understand the problem thoroughly. The task is to determine which poker hands are the strongest. So, given a list of poker hands, I need to evaluate each one and find out which ones are the best. If there are multiple hands with the same highest rank, I should return all of them.
+
+I remember that in poker, hands are ranked from highest to lowest: Royal Flush, Straight Flush, Four of a Kind, Full House, Flush, Straight, Three of a Kind, Two Pair, One Pair, and High Card. So each hand has a rank, and within the same rank, there might be tiebreakers.
+
+So, the first thing I need is a way to represent a poker hand and determine its rank. Maybe I can create a type that represents a poker hand and another type that represents the rank of the hand.
+
+Let me think about the data structures. Each card has a suit and a value. So, perhaps I can define a Card type with Suit and Value. Then, a Hand is a list of five Cards.
+
+Wait, but for evaluating the hand, I might need to process the values and suits. So, perhaps I should have functions that take a Hand and return its rank and a list of tiebreakers.
+
+So, the plan is:
+
+1. Define the necessary types: Suit, Value, Card, Hand, and HandRank.
+2. Implement functions to evaluate a Hand and determine its HandRank.
+3. Once all hands are evaluated, find the maximum HandRank and collect all hands that have this rank.
+
+Let's break it down.
+
+First, the types. Suit can be an enum with values like Hearts, Diamonds, etc. Value can be a type that represents the numerical value of the card, from 2 to Ace. Maybe as an integer, but perhaps it's better to have a specific type to avoid confusion.
+
+Wait, in F#, I can define a Discriminated Union for Suit and Value. For Suit, it's straightforward: Hearts, Diamonds, Clubs, Spades. For Value, perhaps it's better to represent it as an integer, but maybe as a DU for clarity. Alternatively, just use integers, but then I have to ensure that they are treated correctly.
+
+Alternatively, I can represent Value as a DU with cases for each card value, like Two, Three, ..., Ten, Jack, Queen, King, Ace. That way, it's clear and type-safe.
+
+So, let's define:
+
+type Suit = 
+    | Hearts
+    | Diamonds
+    | Clubs
+    | Spades
+
+type Value = 
+    | Two
+    | Three
+    | Four
+    | Five
+    | Six
+    | Seven
+    | Eight
+    | Nine
+    | Ten
+    | Jack
+    | Queen
+    | King
+    | Ace
+
+type Card = { Suit: Suit; Value: Value }
+
+type Hand = Card list
+
+Then, the HandRank. Each HandRank should represent the strength of the hand. So, for example, a Royal Flush is the highest, then Straight Flush, etc. So, the HandRank can be a DU that orders the hands.
+
+But how to represent the tiebreakers? For example, two hands of the same rank might have different kickers. So, the HandRank should include not just the rank but also the necessary information to compare them.
+
+So, perhaps the HandRank can be a DU where each case includes the necessary tiebreaker information.
+
+For example:
+
+type HandRank = 
+    | HighCard of Value list
+    | OnePair of Value * Value list
+    | TwoPairs of Value * Value * Value
+    | ThreeOfAKind of Value * Value list
+    | Straight of Value
+    | Flush of Value list
+    | FullHouse of Value * Value
+    | FourOfAKind of Value * Value
+    | StraightFlush of Value
+    | RoyalFlush
+
+Wait, but Royal Flush is just a type of Straight Flush. So perhaps it's better to have a StraightFlush case that can represent both. Or maybe RoyalFlush is just the highest possible StraightFlush, so perhaps it's better to include it as a separate case.
+
+Alternatively, perhaps it's better to have a single case for StraightFlush, and then determine if it's Royal based on the highest card.
+
+Hmm, but for the purposes of ranking, Royal Flush is the highest possible Straight Flush, so it's just a specific case of StraightFlush. So perhaps the HandRank can have a StraightFlush case, and when evaluating, if it's a StraightFlush and the highest card is Ace, it's a Royal Flush.
+
+But for the HandRank, perhaps it's better to have a single case for StraightFlush, and then the value is the highest card. So, when comparing two StraightFlushes, the one with the higher highest card wins. So, Royal Flush would just be a StraightFlush with highest card Ace.
+
+So, perhaps the HandRank can be:
+
+type HandRank = 
+    | HighCard of Value list
+    | OnePair of Value * Value list
+    | TwoPairs of Value * Value * Value
+    | ThreeOfAKind of Value * Value list
+    | Straight of Value
+    | Flush of Value list
+    | FullHouse of Value * Value
+    | FourOfAKind of Value * Value
+    | StraightFlush of Value
+    | RoyalFlush
+
+Wait, but RoyalFlush is just a StraightFlush with the highest possible straight. So, perhaps it's better to have a single case for StraightFlush, and then the RoyalFlush is just a specific instance of it.
+
+Alternatively, perhaps it's better to represent RoyalFlush as a separate case, but that might complicate the ordering.
+
+Alternatively, perhaps the HandRank can be a DU where each case has a certain priority, and within each case, the tiebreakers are handled.
+
+So, perhaps the HandRank can be ordered as follows:
+
+RoyalFlush > StraightFlush > FourOfAKind > FullHouse > Flush > Straight > ThreeOfAKind > TwoPairs > OnePair > HighCard.
+
+Wait, no. Wait, according to standard poker rankings, the order is:
+
+1. Royal Flush (a type of Straight Flush)
+2. Straight Flush
+3. Four of a Kind
+4. Full House
+5. Flush
+6. Straight
+7. Three of a Kind
+8. Two Pair
+9. One Pair
+10. High Card
+
+Wait, no. Wait, the correct order is:
+
+- Royal Flush is the highest possible Straight Flush, but in terms of ranking, it's just a type of Straight Flush. So, in terms of HandRank, perhaps the RoyalFlush is not a separate case but just a StraightFlush with the highest possible value.
+
+Wait, perhaps the HandRank can be a DU that includes all the possible ranks, and the ordering is determined by the DU's case order. So, for example, RoyalFlush is a separate case, but that might complicate things because it's just a specific case of StraightFlush.
+
+Alternatively, perhaps it's better to have a single case for StraightFlush and then determine if it's Royal based on the highest card.
+
+Hmm, perhaps it's better to have a HandRank that includes all possible cases, including RoyalFlush as a separate case. But that might complicate the evaluation.
+
+Alternatively, perhaps the HandRank can be represented as a tuple where the first element is an integer representing the rank's priority, and the subsequent elements are the tiebreakers. For example, RoyalFlush would have a higher priority than StraightFlush, which is higher than Four of a Kind, etc.
+
+Wait, that's a good idea. Because then, when comparing two HandRanks, we can compare their priority first, and if they are the same, compare the tiebreakers.
+
+So, perhaps the HandRank can be a DU where each case includes the necessary tiebreakers, and each case has an implicit priority.
+
+But in F#, the order of DU cases doesn't affect their comparison. So, perhaps it's better to represent the HandRank as a struct or a record that includes a rank level and the tiebreakers.
+
+Alternatively, perhaps the HandRank can be a DU where each case has a certain order, and when comparing, we can determine which case is higher.
+
+But that might complicate the comparison logic.
+
+Alternatively, perhaps the HandRank can be a record with a Rank field (an integer representing the priority) and a list of tiebreakers.
+
+So, for example:
+
+type HandRank = {
+    Rank: int
+    Tiebreakers: Value list
+}
+
+Then, when comparing two HandRanks, we first compare their Rank. If they are equal, we compare the Tiebreakers in order.
+
+This approach might simplify the comparison logic.
+
+So, for each hand, we evaluate it to get a HandRank with the appropriate Rank and Tiebreakers.
+
+So, the plan is:
+
+1. For each hand, determine its HandRank.
+2. Compare the HandRanks to find the maximum.
+3. Collect all hands that have the maximum HandRank.
+
+Now, the challenge is to implement the evaluation of a hand into a HandRank.
+
+So, let's think about how to evaluate a hand.
+
+First, I need to process the hand's cards. Let's extract the values and suits.
+
+For example, for a hand, I can get a list of values and a list of suits.
+
+Then, I can check for each possible hand in order of rank.
+
+So, the steps for evaluating a hand:
+
+- Check if it's a Royal Flush: is it a Straight Flush with highest card Ace?
+- Else, check if it's a Straight Flush.
+- Else, check for Four of a Kind.
+- And so on, down to High Card.
+
+Wait, but perhaps it's better to check for the highest possible hand first.
+
+So, the evaluation function can proceed as follows:
+
+Function evaluateHand(hand: Hand): HandRank
+
+In this function, we'll check for each possible hand in descending order of rank.
+
+So, first, check if it's a Royal Flush. If yes, return the corresponding HandRank.
+
+Else, check for Straight Flush. If yes, return that.
+
+Else, check for Four of a Kind, etc.
+
+So, the first step is to write helper functions to check for each hand type.
+
+Let's think about the helper functions.
+
+First, to check for a flush: all cards have the same suit.
+
+Function isFlush(hand: Hand): bool
+
+Then, to check for a straight: five consecutive values.
+
+But note that Ace can be low, like A-2-3-4-5 is a straight (called a 'wheel').
+
+So, function isStraight(hand: Hand): bool * Value (indicating the highest card)
+
+Wait, but for a straight, the highest card determines the strength. So, for example, 10-J-Q-K-A is a straight with highest Ace, which is a Royal Flush if it's also a flush.
+
+Wait, but in the case of a straight, the highest card is important. So, perhaps the helper function returns the highest card if it's a straight.
+
+But also, for the wheel (A-2-3-4-5), the highest card is 5.
+
+So, the helper function isStraight could return (isStraight: bool, highest: Value option). If it's a straight, highest is Some value, else None.
+
+Wait, but in F#, perhaps it's better to return a tuple where the first element is a boolean indicating if it's a straight, and the second is the highest value if it is.
+
+Alternatively, perhaps the function returns the highest value if it's a straight, else None.
+
+So, let's think about the steps.
+
+First, extract the values from the hand, sorted in descending order.
+
+But wait, for the straight check, the order matters. So, perhaps we can sort the values in ascending order, then check for consecutive.
+
+Wait, perhaps it's better to sort the values and then check for a straight.
+
+So, for example, for the hand [2,3,4,5,6], sorted is [2,3,4,5,6], which is a straight.
+
+For [10, J, Q, K, A], sorted as [10, J, Q, K, A], which is a straight.
+
+For [A,2,3,4,5], sorted as [2,3,4,5,A], but in terms of numerical values, A is higher than K, but in this case, it's treated as a low card for the straight.
+
+Wait, perhaps I should represent the Value as an integer, where Two is 2, ..., Ten is 10, Jack 11, Queen 12, King 13, Ace 14. But for the straight A-2-3-4-5, Ace is treated as 1.
+
+So, perhaps the helper function for checking straight should handle this case.
+
+Hmm, this complicates things. So, perhaps the approach is:
+
+- Convert each Value to its numerical equivalent, where Ace can be 1 or 14, depending on the context.
+
+Wait, but that might complicate the evaluation. Alternatively, perhaps when checking for a straight, we can consider both possibilities for Ace.
+
+Alternatively, perhaps the helper function can return whether it's a straight, and the highest card, considering the Ace-low possibility.
+
+So, perhaps the steps are:
+
+1. Extract the values as integers, where Two is 2, ..., Ace is 14.
+
+2. Sort them in ascending order.
+
+3. Check if the sequence is consecutive.
+
+   a. If yes, then it's a straight, highest is the last element.
+
+   b. Else, check if it's a wheel (A-2-3-4-5): i.e., the sorted values are [2,3,4,5,14]. Then, it's a straight with highest 5.
+
+So, the helper function can return whether it's a straight, and the highest value.
+
+So, the function isStraight would return a tuple (isStraight, highestValue).
+
+Now, for the flush: all suits are the same.
+
+So, function isFlush(hand: Hand): bool.
+
+Once we have isStraight and isFlush, we can determine if it's a Straight Flush or Royal Flush.
+
+So, if isStraight and isFlush, then it's a Straight Flush. If the highest value is Ace, then it's a Royal Flush.
+
+Wait, but Royal Flush is just a type of Straight Flush. So, perhaps in the HandRank, it's represented as a StraightFlush with highest value Ace.
+
+But in terms of ranking, Royal Flush is the highest possible Straight Flush, so when comparing two Straight Flushes, the one with higher highest value wins. So, the Royal Flush would have the highest possible highest value (Ace), so it would naturally be the highest.
+
+So, perhaps the HandRank can have a case for StraightFlush, and the highest value is part of the tiebreaker.
+
+So, the HandRank can be a record with a Rank and a list of tiebreakers.
+
+Wait, perhaps it's better to represent HandRank as a DU where each case includes the necessary tiebreakers, and the order of the cases determines the rank.
+
+So, for example:
+
+type HandRank = 
+    | RoyalFlush
+    | StraightFlush of Value
+    | FourOfAKind of Value * Value
+    | FullHouse of Value * Value
+    | Flush of Value list
+    | Straight of Value
+    | ThreeOfAKind of Value * Value list
+    | TwoPairs of Value * Value * Value
+    | OnePair of Value * Value list
+    | HighCard of Value list
+
+Wait, but this might complicate the comparison because each case has a different structure. So, comparing two HandRanks would require pattern matching on each case.
+
+Alternatively, perhaps it's better to represent HandRank as a tuple where the first element is an integer representing the rank's priority, and the subsequent elements are the tiebreakers in order.
+
+For example:
+
+- RoyalFlush: (9, Ace)
+- StraightFlush: (8, highest)
+- FourOfAKind: (7, quadValue, kicker)
+- etc.
+
+Wait, but then each case would have a different number of tiebreakers, which could complicate the comparison.
+
+Alternatively, perhaps the HandRank can be a record with a Rank field (int) and a list of tiebreakers (Value list). Then, when comparing two HandRanks, first compare the Rank, and if equal, compare the tiebreakers in order.
+
+So, for example:
+
+RoyalFlush would have Rank 9, tiebreakers [Ace].
+
+StraightFlush would have Rank 8, tiebreakers [highest].
+
+FourOfAKind would have Rank 7, tiebreakers [quadValue, kicker].
+
+This way, the comparison is straightforward.
+
+So, the HandRank type can be:
+
+type HandRank = {
+    Rank: int
+    Tiebreakers: Value list
+}
+
+Now, the next step is to implement the evaluateHand function, which takes a Hand and returns a HandRank.
+
+So, let's outline the steps in evaluateHand:
+
+1. Extract the values and suits from the hand.
+
+2. Check for Royal Flush:
+   a. Is it a Straight Flush?
+   b. Is the highest card Ace?
+   If yes, return HandRank with Rank 9 and tiebreakers [Ace].
+
+3. Else, check for Straight Flush:
+   a. Is it a Straight and a Flush?
+   If yes, return HandRank with Rank 8 and tiebreakers [highest].
+
+4. Else, check for Four of a Kind:
+   a. Are four cards of the same value?
+   If yes, return HandRank with Rank 7, tiebreakers [quadValue, kicker].
+
+5. Else, check for Full House:
+   a. Do we have three of a kind and a pair?
+   If yes, return HandRank with Rank 6, tiebreakers [tripleValue, pairValue].
+
+6. Else, check for Flush:
+   a. All same suit.
+   If yes, return HandRank with Rank 5, tiebreakers [values sorted descending].
+
+7. Else, check for Straight:
+   a. Is it a straight?
+   If yes, return HandRank with Rank 4, tiebreakers [highest].
+
+8. Else, check for Three of a Kind:
+   a. Three cards of the same value.
+   If yes, return HandRank with Rank 3, tiebreakers [tripleValue, then the other two values sorted].
+
+9. Else, check for Two Pairs:
+   a. Two different pairs.
+   If yes, return HandRank with Rank 2, tiebreakers [higher pair, lower pair, kicker].
+
+10. Else, check for One Pair:
+    a. One pair.
+    If yes, return HandRank with Rank 1, tiebreakers [pairValue, then the other three values sorted].
+
+11. Else, it's a High Card:
+    Return HandRank with Rank 0, tiebreakers [all values sorted descending].
+
+So, the challenge is to implement each of these checks.
+
+Let's think about how to implement each check.
+
+First, extracting the values and suits:
+
+let values = hand |> List.map (fun c -> c.Value)
+let suits = hand |> List.map (fun c -> c.Suit)
+
+But wait, the values are of type Value, which is a DU. So, perhaps I need a way to convert them to integers for easier processing.
+
+So, perhaps I should create a function to map Value to its numerical equivalent.
+
+For example:
+
+let valueToInt = function
+    | Two -> 2
+    | Three -> 3
+    | Four ->4 
+    | Five ->5 
+    | Six ->6 
+    | Seven ->7 
+    | Eight ->8 
+    | Nine ->9 
+    | Ten ->10 
+    | Jack ->11 
+    | Queen ->12 
+    | King ->13 
+    | Ace ->14
+
+But wait, for the straight check, Ace can be low (as in A-2-3-4-5). So, perhaps when checking for a straight, we need to consider both possibilities.
+
+Hmm, this complicates things. So, perhaps when checking for a straight, we can generate two versions of the values: one with Ace as 14, and another with Ace as 1, and see if either forms a straight.
+
+Alternatively, perhaps the helper function can handle this.
+
+So, the helper function isStraight could take the list of values (as integers) and return whether it's a straight, along with the highest card.
+
+Wait, perhaps the helper function can be written as:
+
+let isStraight (values: int list) : bool * int option =
+    let sorted = List.sort values
+    let differences = List.map (fun i -> sorted[i+1] - sorted[i]) [0..3]
+    if List.forall (fun d -> d = 1) differences then
+        (true, Some sorted[4])
+    else
+        // Check for Ace-low straight (A-2-3-4-5)
+        if sorted = [2,3,4,5,14] then
+            (true, Some 5)
+        else
+            (false, None)
+
+Wait, but this is in F#, so the function would need to handle the list correctly.
+
+Wait, but in F#, the list is zero-based, so sorted[0] is the first element.
+
+So, for the list [2,3,4,5,14], the differences would be 1,1,1,9, which is not all 1. So, the first part would return false. Then, the function would check if the sorted list is [2,3,4,5,14], and if so, return true with highest 5.
+
+So, that should handle the Ace-low straight.
+
+Now, the isFlush function is straightforward: check if all suits are the same.
+
+let isFlush (suits: Suit list) : bool =
+    suits |> List.forall (fun s -> s = suits[0])
+
+Now, let's think about the evaluateHand function.
+
+First, extract the values and suits.
+
+let values = hand |> List.map (fun c -> c.Value)
+let suits = hand |> List.map (fun c -> c.Suit)
+
+Convert values to integers:
+
+let intValues = values |> List.map valueToInt
+
+Check for Royal Flush:
+
+let isStraightResult, highestStraight = isStraight intValues
+if isStraightResult && isFlush suits then
+    if highestStraight = 14 then
+        // Royal Flush
+        { Rank = 9; Tiebreakers = [Ace] }
+    else
+        // Straight Flush
+        { Rank = 8; Tiebreakers = [valueOf highestStraight] }
+
+Wait, but how to convert the integer back to Value? Because the tiebreakers are of type Value list.
+
+So, perhaps I need a function to convert integers back to Value.
+
+But wait, the values are 2-14, so perhaps a helper function:
+
+let intToValue (i: int) : Value =
+    match i with
+    | 2 -> Two
+    | 3 -> Three
+    | 4 -> Four
+    | 5 -> Five
+    | 6 -> Six
+    | 7 -> Seven
+    | 8 -> Eight
+    | 9 -> Nine
+    | 10 -> Ten
+    | 11 -> Jack
+    | 12 -> Queen
+    | 13 -> King
+    | 14 -> Ace
+    | _ -> failwith "Invalid value"
+
+So, in the case of a Straight Flush, the highestStraight is an integer, which we can convert to Value.
+
+So, in the code:
+
+if isStraightResult && isFlush suits then
+    if highestStraight = 14 then
+        { Rank = 9; Tiebreakers = [Ace] }
+    else
+        { Rank = 8; Tiebreakers = [intToValue highestStraight] }
+
+Wait, but Royal Flush is just a Straight Flush with highest card Ace. So, perhaps the RoyalFlush case can be handled by the StraightFlush case, but with a higher rank.
+
+Wait, no. Because in the HandRank, RoyalFlush would have a higher rank than StraightFlush. So, perhaps the HandRank should have RoyalFlush as a separate case with a higher rank.
+
+Alternatively, perhaps the HandRank can have a single case for StraightFlush, and RoyalFlush is just a StraightFlush with highest card Ace, which would naturally be higher than other StraightFlushes.
+
+So, perhaps the HandRank can have:
+
+type HandRank = {
+    Rank: int
+    Tiebreakers: Value list
+}
+
+Where the Rank is an integer that determines the priority. So, RoyalFlush would have a higher Rank than StraightFlush.
+
+Wait, but RoyalFlush is just a type of StraightFlush. So, perhaps it's better to have a single case for StraightFlush, and the RoyalFlush is just a StraightFlush with the highest possible tiebreaker.
+
+So, in the evaluateHand function, when it's a StraightFlush and the highest is Ace, it's a RoyalFlush, which would have a higher tiebreaker than other StraightFlushes.
+
+Wait, but in terms of HandRank, the Rank is the same for all StraightFlushes, but the tiebreakers determine which is higher.
+
+So, perhaps the HandRank for a RoyalFlush would have Rank 8 (same as StraightFlush) but with a higher tiebreaker (Ace) than other StraightFlushes.
+
+So, in the evaluateHand function, when it's a StraightFlush, the Rank is 8, and the tiebreaker is the highest card.
+
+So, the code would be:
+
+if isStraightResult && isFlush suits then
+    { Rank = 8; Tiebreakers = [intToValue highestStraight] }
+
+But then, RoyalFlush would have a tiebreaker of Ace, which is higher than other StraightFlushes.
+
+So, when comparing two HandRanks, the one with higher tiebreakers would be considered better.
+
+So, perhaps the HandRank structure is sufficient.
+
+Now, moving on.
+
+After checking for Royal and Straight Flushes, the next is Four of a Kind.
+
+To check for Four of a Kind, we need to see if four cards have the same value.
+
+So, perhaps we can count the occurrences of each value.
+
+For example, in F#, we can use a frequency map.
+
+let freq = values |> List.groupBy id |> List.map (fun (v, vs) -> (v, List.length vs))
+
+Then, check if any frequency is 4.
+
+If yes, then it's a Four of a Kind.
+
+So, in code:
+
+let freq = values |> List.groupBy id |> List.map (fun (v, vs) -> (v, List.length vs))
+let fourKind = freq |> List.tryFind (fun (_, count) -> count = 4)
+match fourKind with
+| Some (v, 4) ->
+    // Find the kicker (the remaining card)
+    let kicker = values |> List.except [v] |> List.head
+    { Rank = 7; Tiebreakers = [v, kicker] }
+| None -> ... continue checking
+
+Wait, but in F#, List.except returns a list, so we need to get the first element.
+
+But what if there are multiple kickers? No, in Four of a Kind, there are four cards of the same value and one kicker.
+
+So, the code should work.
+
+Next, check for Full House.
+
+A Full House is three of a kind plus a pair.
+
+So, the frequencies should be [3,2].
+
+So, in code:
+
+let threeAndPair = freq |> List.sortBy (fun (_, c) -> -c) // sort descending by count
+if threeAndPair.Length >= 2 && threeAndPair[0].Count = 3 && threeAndPair[1].Count = 2 then
+    { Rank = 6; Tiebreakers = [threeAndPair[0].Value, threeAndPair[1].Value] }
+
+Wait, but in F#, the freq is a list of tuples (Value, int). So, perhaps we can process it as:
+
+let freqCounts = freq |> List.map (fun (v, c) -> c)
+if freqCounts |> List.contains 3 && freqCounts |> List.contains 2 then
+    // It's a Full House
+    let tripleValue = freq |> List.find (fun (_, c) -> c = 3) |> fst
+    let pairValue = freq |> List.find (fun (_, c) -> c = 2) |> fst
+    { Rank = 6; Tiebreakers = [tripleValue, pairValue] }
+
+Wait, but what if there are multiple triples or pairs? No, in a Full House, there is exactly one triple and one pair.
+
+So, the code should work.
+
+Next, check for Flush.
+
+If all suits are the same, then it's a Flush.
+
+So, if isFlush suits then
+    // The tiebreakers are the values sorted descending
+    let sortedValues = values |> List.sortBy (fun v -> -valueToInt v)
+    { Rank = 5; Tiebreakers = sortedValues }
+
+Wait, but the tiebreakers for Flush are the individual card values, highest first.
+
+So, the code would collect all five values, sorted in descending order.
+
+Next, check for Straight.
+
+If isStraightResult then
+    { Rank = 4; Tiebreakers = [intToValue highestStraight] }
+
+Wait, but the isStraightResult is determined earlier. So, perhaps the code should recompute it if not already done.
+
+Wait, no. Because in the earlier steps, we already checked for Royal and Straight Flushes, which require isStraight and isFlush. So, if we're here, it's not a Straight Flush, but could be a Straight.
+
+So, the code would have:
+
+if isStraightResult then
+    { Rank = 4; Tiebreakers = [intToValue highestStraight] }
+
+But wait, the isStraightResult is from earlier, which may have been set when checking for Straight Flush. So, perhaps it's better to recompute it here.
+
+Alternatively, perhaps the code should recompute isStraight and highestStraight in this step.
+
+Hmm, perhaps it's better to recompute isStraight and highestStraight here, because earlier steps may have modified the variables.
+
+Alternatively, perhaps the code should recompute isStraight and highestStraight each time.
+
+But that could be inefficient, but for the problem's constraints, it's acceptable.
+
+So, perhaps in the evaluateHand function, after checking for Royal and Straight Flushes, we proceed to check for Four of a Kind, Full House, etc.
+
+Wait, but the code structure would be a series of if-else statements, each checking for a specific hand.
+
+So, perhaps the code would look like this:
+
+let isStraightResult, highestStraight = isStraight intValues
+let isFlushResult = isFlush suits
+
+if isStraightResult && isFlushResult then
+    if highestStraight = 14 then
+        { Rank = 9; Tiebreakers = [Ace] }
+    else
+        { Rank = 8; Tiebreakers = [intToValue highestStraight] }
+elif ... // check for Four of a Kind
+...
+
+Wait, but this approach may not work because the isStraightResult and isFlushResult are computed once, but in the case of Four of a Kind, the hand is not a Straight or Flush, so it's okay.
+
+So, perhaps the code can proceed as follows:
+
+Compute isStraightResult and highestStraight once at the beginning.
+
+Compute isFlushResult once.
+
+Then, check for Royal/Straight Flush.
+
+If not, proceed to check for Four of a Kind.
+
+If not, check for Full House.
+
+And so on.
+
+So, the code would be structured as:
+
+let isStraightResult, highestStraight = isStraight intValues
+let isFlushResult = isFlush suits
+
+if isStraightResult && isFlushResult then
+    if highestStraight = 14 then
+        { Rank = 9; Tiebreakers = [Ace] }
+    else
+        { Rank = 8; Tiebreakers = [intToValue highestStraight] }
+else if ... // Four of a Kind
+...
+
+Now, for Four of a Kind:
+
+Compute the frequency map.
+
+let freq = values |> List.groupBy id |> List.map (fun (v, vs) -> (v, List.length vs))
+let fourKind = freq |> List.tryFind (fun (_, c) -> c = 4)
+match fourKind with
+| Some (v, 4) ->
+    let kicker = values |> List.except [v] |> List.head
+    { Rank = 7; Tiebreakers = [v, kicker] }
+| None -> ... continue
+
+Wait, but in F#, List.except returns a list, so we need to get the first element.
+
+But what if the kicker is not found? Well, in Four of a Kind, there is exactly one kicker, so it should be safe.
+
+Next, check for Full House.
+
+Compute the frequency counts.
+
+let freqCounts = freq |> List.map (fun (_, c) -> c)
+if freqCounts |> List.contains 3 && freqCounts |> List.contains 2 then
+    let tripleValue = freq |> List.find (fun (_, c) -> c = 3) |> fst
+    let pairValue = freq |> List.find (fun (_, c) -> c = 2) |> fst
+    { Rank = 6; Tiebreakers = [tripleValue, pairValue] }
+else
+    ... continue
+
+Next, check for Flush.
+
+if isFlushResult then
+    let sortedValues = values |> List.sortBy (fun v -> -valueToInt v)
+    { Rank = 5; Tiebreakers = sortedValues }
+else
+    ... continue
+
+Next, check for Straight.
+
+if isStraightResult then
+    { Rank = 4; Tiebreakers = [intToValue highestStraight] }
+else
+    ... continue
+
+Next, check for Three of a Kind.
+
+Compute the frequency counts.
+
+let threeKind = freq |> List.tryFind (fun (_, c) -> c = 3)
+match threeKind with
+| Some (v, 3) ->
+    // Get the other two values, sorted descending
+    let others = values |> List.except [v] |> List.sortBy (fun v -> -valueToInt v)
+    { Rank = 3; Tiebreakers = [v] @ others }
+| None -> ... continue
+
+Wait, but in F#, List.except returns a list, so others would be a list of two elements.
+
+So, the tiebreakers would be [v, others[0], others[1]].
+
+Wait, but the code above appends the others to [v], which would give a list of three elements. But for Three of a Kind, the tiebreakers are the triple value, followed by the other two cards in descending order.
+
+So, the code should be:
+
+let others = values |> List.except [v] |> List.sortBy (fun v -> -valueToInt v)
+{ Rank = 3; Tiebreakers = [v] @ others }
+
+But wait, others is a list of two elements, so [v] @ others would be a list of three elements.
+
+Yes.
+
+Next, check for Two Pairs.
+
+Compute the frequency counts.
+
+let pairs = freq |> List.filter (fun (_, c) -> c = 2)
+if pairs.Length >= 2 then
+    // Get the two highest pairs
+    let pairValues = pairs |> List.map fst |> List.sortBy (fun v -> -valueToInt v)
+    let higherPair = pairValues[0]
+    let lowerPair = pairValues[1]
+    // Get the kicker
+    let kicker = values |> List.except [higherPair; lowerPair] |> List.head
+    { Rank = 2; Tiebreakers = [higherPair, lowerPair, kicker] }
+else
+    ... continue
+
+Wait, but what if there are more than two pairs? No, in a hand of five cards, you can't have more than two pairs (since 2+2+1=5).
+
+So, the code should work.
+
+Next, check for One Pair.
+
+let pair = freq |> List.tryFind (fun (_, c) -> c = 2)
+match pair with
+| Some (v, 2) ->
+    let others = values |> List.except [v] |> List.sortBy (fun v -> -valueToInt v)
+    { Rank = 1; Tiebreakers = [v] @ others }
+| None ->
+    // High Card
+    let sortedValues = values |> List.sortBy (fun v -> -valueToInt v)
+    { Rank = 0; Tiebreakers = sortedValues }
+
+So, putting it all together, the evaluateHand function would have a series of if-else statements checking for each hand in order of rank.
+
+Now, once all hands are evaluated into HandRanks, the next step is to find the maximum HandRank and collect all hands that have this rank.
+
+So, the function to find the best hands would be:
+
+function bestHands (hands: Hand list) : Hand list
+
+In this function, for each hand in hands, evaluate its HandRank. Then, find the maximum HandRank, and collect all hands that have this HandRank.
+
+So, the steps are:
+
+1. For each hand, compute its HandRank.
+
+2. Find the maximum HandRank among all.
+
+3. Collect all hands whose HandRank equals the maximum.
+
+But comparing HandRanks is not straightforward because they have a Rank and Tiebreakers. So, we need a way to compare two HandRanks to determine which is better.
+
+So, perhaps we can create a comparison function for HandRanks.
+
+The comparison would first compare the Rank. If the Ranks are different, the one with higher Rank is better.
+
+If the Ranks are the same, then compare the Tiebreakers lexicographically.
+
+So, for example, for two HandRanks a and b:
+
+if a.Rank > b.Rank -> a is better
+
+else if a.Rank < b.Rank -> b is better
+
+else:
+
+    compare the Tiebreakers one by one.
+
+    for each position i in Tiebreakers:
+
+        if a.Tiebreakers[i] > b.Tiebreakers[i] -> a is better
+
+        else if a.Tiebreakers[i] < b.Tiebreakers[i] -> b is better
+
+    if all Tiebreakers are equal, then the hands are equal.
+
+So, in F#, we can implement this as a custom comparison function.
+
+But since we're working with lists, perhaps we can use the built-in List.compareWith function, but we need to compare the Values.
+
+Wait, but Values are
+</think>

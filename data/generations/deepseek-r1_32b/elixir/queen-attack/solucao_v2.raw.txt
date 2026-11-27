@@ -1,0 +1,358 @@
+<think>
+Okay, I need to solve this problem where I have to determine if two queens on a chessboard can attack each other. The problem says that the queens can attack if they are on the same row, column, or diagonal. So, I need to write an Elixir module called Queens with some functions.
+
+First, looking at the starter code, there's a struct Queens with white and black queen positions. The functions I need to implement are new, to_string, and can_attack?.
+
+Let me think about each function.
+
+Starting with the new function. It takes an optional keyword list and returns a Queens struct. So, the new function needs to parse the options to get the positions of the white and black queens. The default positions, I guess, are not specified, so if the options don't provide them, maybe they default to some initial positions? Or perhaps the function expects the positions to be provided. Wait, the problem says that the function creates a new set of Queens, so perhaps the opts must include :white and :black keys. So in the new function, I should extract the white and black positions from the opts. If they are not provided, maybe the function should raise an error, but the problem doesn't specify that. So perhaps the function expects that the opts will have both :white and :black keys.
+
+So in the new function, I can do something like:
+
+white = Keyword.get(opts, :white)
+black = Keyword.get(opts, :black)
+Then create the struct with these values.
+
+Next, the to_string function. It needs to return a string representation of the board with the queens' positions. Hmm, the board is 8x8, so each row is a string of 8 characters. The white queen is represented by 'W', the black by 'B', and the rest are '.'.
+
+So, for each row (from 0 to 7), I need to create a string where each position is either 'W', 'B', or '.'. But wait, the positions are given as {column, row}, right? Or is it {row, column}? Wait, in the example, c5 is column 2, row 3. So the position is {column, row}.
+
+Wait, the problem says: the white queen is at c5 (zero-indexed at column 2, row 3). So the position is {column, row}.
+
+So, for each row index (0 to 7), I need to create a string of 8 characters. For each column index (0 to 7), check if that position is the white queen, black queen, or neither.
+
+So, for row in 0..7, create a string where each character is determined by whether the white or black queen is at (column, row).
+
+Wait, no. Because the position is {column, row}, so for each row in 0..7, we loop through each column in 0..7, and check if that (column, row) is the white or black queen's position.
+
+Wait, no. Wait, the position is {column, row}, so for a given row, we're looking for all columns where the queen is in that row.
+
+Wait, perhaps it's easier to loop through each row, then for each column in that row, check if it's the white or black queen's position.
+
+So, for each row in 0..7:
+
+- create a list of 8 elements, each initially '.'.
+- for each queen (white and black), check if their row is equal to the current row. If so, replace the corresponding column with 'W' or 'B'.
+- then, join the list into a string.
+
+Wait, but each queen's position is {column, row}, so for a given row, we can check if the white queen's row is equal to the current row. If yes, then in that row, the column is white's column, so we put 'W' there. Similarly for the black queen.
+
+So, for each row in 0..7:
+
+- create a list of 8 '.'s.
+- if white queen's row is equal to current row, then set the column to 'W'.
+- if black queen's row is equal to current row, then set the column to 'B'.
+- then, join the list into a string.
+
+Wait, but what if both queens are in the same row and same column? That's impossible because two queens can't be in the same position. So no problem.
+
+So, for each row, create a string where each position is checked for the queens.
+
+Once all rows are processed, join them with newlines to form the board.
+
+So, in the to_string function, I can do something like:
+
+queens = %Queens{white: white_pos, black: black_pos}
+rows = Enum.map(0..7, fn row ->
+  line = Enum.map(0..7, fn col ->
+    if {col, row} == white_pos do
+      'W'
+    else if {col, row} == black_pos do
+      'B'
+    else
+      '.'
+    end
+  end)
+  Enum.join(line)
+end)
+Enum.join(rows, "\n")
+
+Wait, but in the example given, the white queen is at c5 (column 2, row 3), and the black at f2 (column 5, row 6). So row 3 is the fourth row (since it's zero-indexed). So in row 3, column 2 is 'W'. In row 6, column 5 is 'B'.
+
+So the to_string function should generate a string where each line represents a row, with 'W' and 'B' in their respective positions.
+
+Now, the can_attack? function. This is the main part. We need to check if the two queens are in the same row, same column, or same diagonal.
+
+So, for two queens at (x1, y1) and (x2, y2), they attack each other if:
+
+- x1 == x2 (same column)
+- y1 == y2 (same row)
+- or the absolute difference between x1 and x2 is equal to the absolute difference between y1 and y2 (same diagonal)
+
+Wait, no. Wait, the same diagonal condition is when the absolute difference between x1 and x2 is equal to the absolute difference between y1 and y2.
+
+Yes.
+
+So, in the can_attack? function, I can extract the positions of white and black queens.
+
+white = queens.white
+black = queens.black
+
+x1 = elem(white, 0)
+y1 = elem(white, 1)
+x2 = elem(black, 0)
+y2 = elem(black, 1)
+
+Then, check if x1 == x2 or y1 == y2 or (abs(x1 - x2) == abs(y1 - y2)).
+
+If any of these is true, return true; else, false.
+
+So, putting it all together.
+
+Now, let's think about the functions.
+
+First, the new function. It takes a keyword list. So, for example, when creating a new Queens struct, it's called like Queens.new(white: {2,3}, black: {5,6}).
+
+In the new function, I can extract the white and black positions from the opts. So:
+
+def new(opts \\ []) do
+  white = Keyword.get(opts, :white)
+  black = Keyword.get(opts, :black)
+  %Queens{white: white, black: black}
+end
+
+Wait, but what if the opts don't have :white or :black? Then, the function will set them to nil, which would cause issues in other functions. But the problem says that the function creates a new set of Queens, so perhaps the opts must include both keys. So, perhaps we should raise an error if either is missing. But the problem doesn't specify that, so perhaps the function can proceed as is, but in practice, the to_string and can_attack? functions would crash if the positions are nil. So, perhaps the new function should validate that both are present.
+
+But the problem doesn't specify, so perhaps we can proceed without validation for now.
+
+Next, the to_string function.
+
+Implementing that as discussed.
+
+Now, the can_attack? function.
+
+So, in code:
+
+def can_attack?(queens) do
+  {x1, y1} = queens.white
+  {x2, y2} = queens.black
+
+  same_row = y1 == y2
+  same_col = x1 == x2
+  same_diagonal = abs(x1 - x2) == abs(y1 - y2)
+
+  same_row || same_col || same_diagonal
+end
+
+Wait, but what if the queens are on the same position? Like both at {2,3}. Then, same_row, same_col, same_diagonal are all true. But in chess, queens can't be on the same square, but the problem doesn't specify that. So, perhaps the function should return true in that case as well.
+
+So, the code seems correct.
+
+Now, putting it all together.
+
+Wait, but in the new function, what if the positions are not provided? For example, if someone calls Queens.new(), then white and black are nil. Then, in can_attack?, it would crash. So perhaps the new function should require that both :white and :black are present in the opts.
+
+But the problem's starter code doesn't specify that, so perhaps the function can proceed as is, but the user is expected to provide the correct options.
+
+So, the code for the module would be:
+
+Implementing all the functions as discussed.
+
+Testing the example given: white at {2,3}, black at {5,6}.
+
+Check if they are on the same diagonal: |2-5| = 3, |3-6|=3. So yes, same diagonal. So can_attack? should return true.
+
+Another test case: white at {0,0}, black at {0,7}. Same column, so can attack.
+
+Another test case: white at {0,0}, black at {7,7}. Same diagonal, so can attack.
+
+Another test case: white at {0,0}, black at {1,2}. |0-1|=1, |0-2|=2. Not same. So can't attack.
+
+So, the code should handle these cases.
+
+Now, writing the code.
+
+Wait, in the to_string function, the rows are 0 to 7, and for each row, we loop through columns 0 to 7. For each position, check if it's the white or black queen.
+
+So, in code:
+
+def to_string(queens) do
+  white = queens.white
+  black = queens.black
+
+  Enum.map(0..7, fn row ->
+    Enum.map(0..7, fn col ->
+      if {col, row} == white do
+        'W'
+      else if {col, row} == black do
+        'B'
+      else
+        '.'
+      end
+    end)
+    |> Enum.join()
+  end)
+  |> Enum.join("\n")
+end
+
+Wait, but in Elixir, the if-else structure is a bit different. So, perhaps it's better to write it as:
+
+Enum.map(0..7, fn row ->
+  line = Enum.map(0..7, fn col ->
+    cond do
+      {col, row} == white -> 'W'
+      {col, row} == black -> 'B'
+      true -> '.'
+    end
+  end)
+  Enum.join(line)
+end)
+
+Yes, that's more concise.
+
+So, the to_string function can be written using cond.
+
+Putting it all together.
+
+So, the complete code for the module is:
+
+defmodule Queens do
+  @type t :: %Queens{black: {integer, integer}, white: {integer, integer}}
+  defstruct [:white, :black]
+
+  @doc """
+  Creates a new set of Queens
+  """
+  @spec new(Keyword.t()) :: Queens.t()
+  def new(opts \\ []) do
+    white = Keyword.get(opts, :white)
+    black = Keyword.get(opts, :black)
+    %Queens{white: white, black: black}
+  end
+
+  @doc """
+  Gives a string representation of the board with
+  white and black queen locations shown
+  """
+  @spec to_string(Queens.t()) :: String.t()
+  def to_string(queens) do
+    white = queens.white
+    black = queens.black
+
+    Enum.map(0..7, fn row ->
+      Enum.map(0..7, fn col ->
+        cond do
+          {col, row} == white -> 'W'
+          {col, row} == black -> 'B'
+          true -> '.'
+        end
+      end)
+      |> Enum.join()
+    end)
+    |> Enum.join("\n")
+  end
+
+  @doc """
+  Checks if the queens can attack each other
+  """
+  @spec can_attack?(Queens.t()) :: boolean
+  def can_attack?(queens) do
+    {x1, y1} = queens.white
+    {x2, y2} = queens.black
+
+    same_row = y1 == y2
+    same_col = x1 == x2
+    same_diagonal = abs(x1 - x2) == abs(y1 - y2)
+
+    same_row || same_col || same_diagonal
+  end
+end
+
+Wait, but in the new function, if the opts don't have :white or :black, then white and black are nil. So, when can_attack? is called, it would crash when trying to get x1, y1, etc. So perhaps the new function should validate that both are present.
+
+But the problem doesn't specify that, so perhaps it's beyond the scope of this problem. So, the code as written should be correct.
+
+Testing the example given:
+
+queens = Queens.new(white: {2,3}, black: {5,6})
+Queens.can_attack?(queens) should return true.
+
+Yes, because |2-5| = 3, |3-6|=3, so same diagonal.
+
+Another test case: white at {0,0}, black at {0,7}.
+
+can_attack? returns true because same column.
+
+Another test case: white at {0,0}, black at {7,7}.
+
+can_attack? returns true because same diagonal.
+
+Another test case: white at {0,0}, black at {1,2}.
+
+can_attack? returns false.
+
+So, the code should handle these cases.
+
+I think this should solve the problem.
+
+</think>
+To solve this problem, we need to determine if two queens on a chessboard can attack each other. The queens can attack if they are positioned on the same row, column, or diagonal.
+
+### Approach
+1. **Problem Analysis**: The problem requires checking the positions of two queens on an 8x8 chessboard. The queens can attack each other if they share the same row, column, or diagonal.
+2. **Struct Definition**: We define a struct `Queens` with two fields, `white` and `black`, each representing the position of a queen on the board.
+3. **New Function**: The `new` function initializes the struct with the positions of the white and black queens provided in the keyword list.
+4. **String Representation**: The `to_string` function generates a string representation of the chessboard, showing the positions of both queens.
+5. **Attack Check**: The `can_attack?` function checks if the queens can attack each other by verifying if they share the same row, column, or diagonal.
+
+### Solution Code
+```elixir
+defmodule Queens do
+  @type t :: %Queens{black: {integer, integer}, white: {integer, integer}}
+  defstruct [:white, :black]
+
+  @doc """
+  Creates a new set of Queens
+  """
+  @spec new(Keyword.t()) :: Queens.t()
+  def new(opts \\ []) do
+    white = Keyword.get(opts, :white)
+    black = Keyword.get(opts, :black)
+    %Queens{white: white, black: black}
+  end
+
+  @doc """
+  Gives a string representation of the board with
+  white and black queen locations shown
+  """
+  @spec to_string(Queens.t()) :: String.t()
+  def to_string(queens) do
+    white = queens.white
+    black = queens.black
+
+    Enum.map(0..7, fn row ->
+      Enum.map(0..7, fn col ->
+        cond do
+          {col, row} == white -> 'W'
+          {col, row} == black -> 'B'
+          true -> '.'
+        end
+      end)
+      |> Enum.join()
+    end)
+    |> Enum.join("\n")
+  end
+
+  @doc """
+  Checks if the queens can attack each other
+  """
+  @spec can_attack?(Queens.t()) :: boolean
+  def can_attack?(queens) do
+    {x1, y1} = queens.white
+    {x2, y2} = queens.black
+
+    same_row = y1 == y2
+    same_col = x1 == x2
+    same_diagonal = abs(x1 - x2) == abs(y1 - y2)
+
+    same_row || same_col || same_diagonal
+  end
+end
+```
+
+### Explanation
+1. **Struct Initialization**: The `new` function initializes the `Queens` struct with the positions of the white and black queens from the provided keyword list.
+2. **Board Representation**: The `to_string` function constructs a string representation of the chessboard. Each row is generated by checking each column to see if it contains the white or black queen, and constructing the row as a string of 'W', 'B', or '.'.
+3. **Attack Check**: The `can_attack?` function checks if the queens are on the same row, column, or diagonal. This is done by comparing their row and column indices and checking if the absolute differences of their column and row indices are equal (indicating a diagonal).
+
+This approach efficiently determines if the queens can attack each other by leveraging simple mathematical checks and string manipulation to represent the board.

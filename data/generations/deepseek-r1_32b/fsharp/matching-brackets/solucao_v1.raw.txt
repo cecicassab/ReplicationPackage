@@ -1,0 +1,368 @@
+<think>
+Okay, I need to solve this problem where I have to check if the brackets in a given string are properly matched and nested. The brackets can be [], {}, or (). Any other characters should be ignored. So, the function isPaired should return true if all the brackets are correctly paired and nested, and false otherwise.
+
+Hmm, how do I approach this? Well, I remember that stack data structures are useful for such problems. The idea is to iterate through each character in the string, and whenever I encounter an opening bracket, I push it onto the stack. When I find a closing bracket, I check if it matches the top of the stack. If it does, I pop the stack; otherwise, it's unbalanced.
+
+But wait, I need to ignore any other characters. So, I should first filter out all characters that are not brackets. That makes sense. So, for each character in the input string, I'll check if it's one of '(', ')', '[', ']', '{', or '}'. If it is, I process it; otherwise, I skip it.
+
+Let me outline the steps:
+
+1. Initialize an empty stack.
+2. Iterate over each character in the input string.
+3. For each character:
+   a. If it's an opening bracket (i.e., '(', '{', '['), push it onto the stack.
+   b. If it's a closing bracket (i.e., ')', '}', ']'), check if the stack is empty. If it is, return false because there's nothing to match with.
+   c. If the stack isn't empty, pop the top element and check if it's the corresponding opening bracket. If not, return false.
+4. After processing all characters, check if the stack is empty. If it's not, some opening brackets didn't get closed, so return false. Otherwise, return true.
+
+Wait, but how do I map the closing brackets to their corresponding opening ones? Maybe I can create a dictionary that maps each closing bracket to its opening counterpart. Like, ')' maps to '(', '}' to '{', and ']' to '['. That way, when I encounter a closing bracket, I can look up what the expected opening bracket should be.
+
+Let me think about the data structures. In F#, I can use a list to simulate a stack, but using a List might be inefficient for popping elements. Alternatively, I can use a more efficient structure, but for the problem's constraints, a list should suffice.
+
+Wait, in F#, the List module has functions like push and pop, but actually, the List is immutable. So, perhaps using a mutable structure like a Stack from the System.Collections.Generic namespace would be better. Oh right, but in F#, I can use the built-in stack operations.
+
+Wait, no, in F#, the standard library doesn't have a Stack type, but I can use a list and manage it as a stack by adding to the front and removing from the front. Alternatively, I can use the System.Collections.Generic.Stack<'T> type, which is mutable. But since F# is a functional language, perhaps using a list and treating it as a stack with cons and head operations is better, but it's more efficient to use the built-in Stack.
+
+Wait, but in F#, using the System.Collections.Generic.Stack is possible. So, I can create a Stack<char> and use Push and Pop methods.
+
+So, the steps in code:
+
+- Create a stack.
+- Iterate through each character in the input string.
+- For each char:
+   - If it's an opening bracket, push to stack.
+   - Else if it's a closing bracket:
+      - If stack is empty, return false.
+      - Pop the top element and check if it matches the expected opening bracket.
+      - If not, return false.
+- After all chars, check if stack is empty.
+
+But wait, what about the order of processing? For example, in the string "{what is (42)}?", the brackets are correctly nested. So, the stack would process '{' then '(', then when it sees '}', it pops '(' which doesn't match, so that's a problem. Wait, no, wait: the string is "{what is (42)}?" So the brackets are { and }, with ( and ) inside. So the stack would have '{' pushed, then '(', then when it sees '}', it pops '(' which is wrong. Wait, that's a problem. So my approach would fail here. Wait, no, wait: no, because the string is "{... (42) ... }", so the order is '{', then '(', then when the closing '}' comes, the top of the stack is '(', which doesn't match. So according to my logic, it would return false, but the correct answer is true. So that's a problem.
+
+Wait, wait, no. Wait, the string is "{what is (42)}?". So the brackets are { and }, and inside is ( and ). So the stack should process '{' first, then '(', then when it sees '}', it should check against the top of the stack, which is '('. That's a mismatch, so according to my logic, it would return false. But the correct answer is that the string is balanced. So my approach is wrong.
+
+Wait, that can't be right. So what's wrong with my logic?
+
+Ah, I see. Because the closing bracket comes after the inner opening bracket. So in the example, the stack would have '{' pushed, then '('. Then when the closing '}' is encountered, the top is '(', which doesn't match. So according to my logic, it's unbalanced, but in reality, it's balanced because the inner () is properly closed before the outer {}.
+
+Wait, no. Wait, in the string "{what is (42)}?", the order is {, then (, then ), then }. So the stack would process '{', then '(', then when it sees ')', it pops '(' and matches, then when it sees '}', it pops '{' and matches. So in this case, the stack is correctly handled.
+
+Wait, but in the example I thought of earlier, the string is "{what is (42)}?" which is balanced. So in that case, the stack would be:
+
+- Read '{' → stack is ['{']
+- Read 'w' → ignored
+- ... other characters ignored
+- Read '(' → stack becomes ['{', '(']
+- Read ')' → pop '(' → matches, stack is ['{']
+- Read '}' → pop '{' → matches, stack is empty.
+
+So that's correct.
+
+Wait, but in my earlier example, when I thought of the string "{... (42) ... }", I thought that the stack would have '{' and '(', and then when '}' is encountered, the top is '(', which is a mismatch. But that's incorrect because the ')' comes before the '}'. So in reality, the stack is correctly handled.
+
+So perhaps my initial approach is correct.
+
+Wait, perhaps I made a mistake in thinking about the order. So, the algorithm should correctly handle nested brackets as long as each closing bracket matches the most recent opening bracket.
+
+So, the algorithm is correct.
+
+Now, let's think about the code.
+
+In F#, the function isPaired takes a string input and returns a bool.
+
+So, first, I'll process each character in the input string.
+
+I can loop through each character, and for each, decide whether to process it.
+
+So, for each c in input:
+
+if c is one of '(', '{', '[' → push to stack.
+
+else if c is one of ')', '}', ']' → check stack.
+
+Else → ignore.
+
+So, in code:
+
+let isPaired input =
+    let stack = new System.Collections.Generic.Stack<char>()
+    let bracketMap = Map.ofList [ (')', '('); ('}', '{'); (']', '[') ]
+    for c in input do
+        match c with
+        | '(' | '{' | '[' -> stack.Push(c)
+        | ')' | '}' | ']' ->
+            if stack.Count = 0 then
+                return false
+            let top = stack.Pop()
+            if not (bracketMap.ContainsKey c) then
+                return false
+            if top <> bracketMap.[c] then
+                return false
+        | _ -> ()
+    stack.Count = 0
+
+Wait, but in F#, the function can't return inside a loop like that. So, perhaps I should use a loop with a mutable variable indicating whether it's balanced.
+
+Alternatively, perhaps I can use a function that iterates through each character and returns early if any condition is violated.
+
+Wait, but in F#, functions can return early. So, perhaps I can structure it as:
+
+let isPaired input =
+    let stack = new Stack<char>()
+    let bracketMap = Map.ofList [ (')', '('); ('}', '{'); (']', '[') ]
+    for c in input do
+        match c with
+        | '(' | '{' | '[' -> stack.Push(c)
+        | ')' | '}' | ']' ->
+            if stack.Count = 0 then
+                return false
+            let top = stack.Pop()
+            if top <> bracketMap.[c] then
+                return false
+        | _ -> ()
+    stack.Count = 0
+
+Wait, but in F#, the function can't have a return statement inside a loop like that. Because in F#, functions are expressions, and you can't have a return statement in the middle of a for loop. So, perhaps I need to use a different approach.
+
+Wait, no, in F#, you can use the 'return' keyword in a function, but it's not the same as in C#. Wait, no, in F#, the 'return' keyword is used in computation expressions, like async or workflow. So, perhaps I should not use 'return' in this way.
+
+Hmm, that's a problem. So, perhaps I should structure the code differently. Maybe using a helper function that returns a boolean, and if any condition is not met, it returns false, else continues.
+
+Alternatively, perhaps I can use a mutable variable to track whether the brackets are balanced.
+
+Let me think: I can have a variable 'balanced' set to true. Then, during the loop, if any condition is violated, set 'balanced' to false and break out of the loop.
+
+So, the code would look something like:
+
+let isPaired input =
+    let stack = new Stack<char>()
+    let bracketMap = Map.ofList [ (')', '('); ('}', '{'); (']', '[') ]
+    let mutable balanced = true
+    for c in input do
+        if not balanced then
+            continue
+        match c with
+        | '(' | '{' | '[' -> stack.Push(c)
+        | ')' | '}' | ']' ->
+            if stack.Count = 0 then
+                balanced <- false
+            else
+                let top = stack.Pop()
+                if top <> bracketMap.[c] then
+                    balanced <- false
+        | _ -> ()
+    if stack.Count > 0 then
+        balanced <- false
+    balanced
+
+Wait, but in this code, after processing each character, if any step sets balanced to false, the loop continues but does nothing. At the end, we also check if the stack is empty.
+
+Wait, but in the case where the stack is not empty, we set balanced to false.
+
+But wait, what about the case where the stack is empty but some closing bracket was processed? For example, the string "}" would cause the stack to be empty, and the code would set balanced to false.
+
+Yes, that's correct.
+
+But wait, in the code above, when a closing bracket is processed and the stack is empty, balanced is set to false. Then, the loop continues. But in the next iteration, since balanced is false, it skips processing.
+
+But after the loop, we also check if the stack is empty. So, for example, if the input is "(", the stack will have one element, so after the loop, balanced is true, but then we set balanced to false because stack.Count > 0.
+
+So, the code should correctly handle all cases.
+
+Wait, but in the code above, the 'bracketMap' is a Map<char, char>, but when c is a closing bracket, we look it up in the map. So, for example, when c is ')', bracketMap.[c] is '('. So, when we pop the top of the stack, it should equal '('. If not, balanced is set to false.
+
+Yes.
+
+But wait, what if the character is a closing bracket that's not in the map? Like, suppose someone passes a ']' but the map doesn't have it. But in the code, the match statement only processes ')', '}', ']' as closing brackets. So, the code is safe.
+
+Wait, no, in the code, the match statement for c is:
+
+| ')' | '}' | ']' -> process as closing bracket.
+
+So, any other character is ignored.
+
+So, the code should be correct.
+
+Wait, but in the code, the 'bracketMap' is built with the three closing brackets as keys. So, when c is one of them, bracketMap.[c] will return the corresponding opening bracket.
+
+Yes.
+
+So, the code should work.
+
+Testing some examples:
+
+Test case 1: "{what is (42)}?" → should return true.
+
+Processing:
+
+- '{' → pushed.
+- 'w' ignored.
+- ... other characters ignored.
+- '(' → pushed.
+- ')' → pop '(', which matches.
+- '}' → pop '{', which matches.
+- stack is empty.
+- After loop, stack is empty, so balanced remains true.
+
+Test case 2: "[text}" → should return false.
+
+Processing:
+
+- '[' → pushed.
+- 't' ignored.
+- 'e' ignored.
+- 'x' ignored.
+- 't' ignored.
+- '}' → stack is not empty. Pop '['. Check if '[' equals bracketMap.'}' which is '{'. So, '[' != '{' → balanced set to false.
+
+So, function returns false.
+
+Another test case: "()" → returns true.
+
+Another test case: ")(" → returns false.
+
+Another test case: "(()" → returns false.
+
+Another test case: "([)]" → returns false.
+
+Wait, let's see:
+
+"([)]" → processing:
+
+- '(' → pushed.
+- '[' → pushed.
+- ')' → pop '[' → which is not equal to bracketMap.')' which is '('. So, balanced set to false.
+
+So, function returns false.
+
+Yes.
+
+Another test case: "(([]))" → returns true.
+
+Processing:
+
+- '(' → pushed.
+- '(' → pushed.
+- '[' → pushed.
+- ']' → pop '[' → matches.
+- ')' → pop '(' → matches.
+- ')' → pop '(' → matches.
+- stack is empty.
+
+So, returns true.
+
+So, the code seems to handle these cases correctly.
+
+Now, let's think about the code structure.
+
+In F#, the function isPaired is defined as a let function. The code uses a Stack<char> from System.Collections.Generic. So, I need to make sure to include the necessary namespace.
+
+But in the starter code, the module is MatchingBrackets, and the function isPaired is in that module. So, the code should be written accordingly.
+
+Wait, but in F#, when using types from other namespaces, I need to either open the namespace or use the fully qualified name.
+
+In the code above, I have 'new Stack<char>()', which refers to System.Collections.Generic.Stack<char>. So, the code should include an open statement for System.Collections.Generic.
+
+But in the starter code, the module is defined as MatchingBrackets, and the function is inside it. So, perhaps I should include the open statement inside the module.
+
+So, the code would be:
+
+module MatchingBrackets
+
+open System.Collections.Generic
+
+let isPaired input =
+    let stack = new Stack<char>()
+    let bracketMap = Map.ofList [ (')', '('); ('}', '{'); (']', '[') ]
+    let mutable balanced = true
+    for c in input do
+        if not balanced then
+            continue
+        match c with
+        | '(' | '{' | '[' -> stack.Push(c)
+        | ')' | '}' | ']' ->
+            if stack.Count = 0 then
+                balanced <- false
+            else
+                let top = stack.Pop()
+                if top <> bracketMap.[c] then
+                    balanced <- false
+        | _ -> ()
+    if stack.Count > 0 then
+        balanced <- false
+    balanced
+
+Wait, but in F#, the 'let' bindings are immutable by default. So, 'balanced' is declared as mutable. That's correct.
+
+But wait, in F#, the 'let mutable' is allowed, but perhaps it's better to use a ref cell or another approach. But for the sake of this problem, using a mutable variable is acceptable.
+
+Alternatively, perhaps a more functional approach would be better, but for the sake of time, perhaps this approach is acceptable.
+
+Wait, but in F#, the 'for' loop is for enumerables, which is fine.
+
+So, the code should work.
+
+But wait, what about the case where the input is empty? It should return true, as there are no brackets to unbalance.
+
+Yes, because the stack is empty, and balanced is true.
+
+Another test case: "a" → returns true, as there are no brackets.
+
+Another test case: "a(b)c" → the brackets are '(', which is pushed but not closed. So, stack has one element, so after loop, stack.Count > 0 → balanced is set to false. So function returns false.
+
+Yes.
+
+So, the code should handle all these cases.
+
+Now, let me write the code accordingly.
+
+</think>
+To solve this problem, we need to determine if all brackets in a given string are correctly matched and nested. The brackets can be of three types: `[]`, `{}`, and `()`. Any other characters in the string should be ignored.
+
+### Approach
+The approach to solve this problem involves using a stack data structure to keep track of the opening brackets as we iterate through the string. Here's a step-by-step breakdown of the approach:
+
+1. **Initialize a Stack**: We use a stack to keep track of the opening brackets. Each time we encounter an opening bracket (`(`, `{`, `[`), we push it onto the stack.
+
+2. **Iterate Through Each Character**: For each character in the input string:
+   - If the character is an opening bracket, push it onto the stack.
+   - If the character is a closing bracket (`)`, `}`, `]`), check if the stack is empty. If it is, the string is unbalanced because there's no corresponding opening bracket.
+   - If the stack is not empty, pop the top element and check if it matches the expected opening bracket for the current closing bracket. If it doesn't match, the string is unbalanced.
+
+3. **Check Stack at End**: After processing all characters, if the stack is not empty, it means there are unmatched opening brackets, so the string is unbalanced.
+
+### Solution Code
+```fsharp
+module MatchingBrackets
+
+open System.Collections.Generic
+
+let isPaired input =
+    let stack = new Stack<char>()
+    let bracketMap = Map.ofList [ (')', '('); ('}', '{'); (']', '[') ]
+    let mutable balanced = true
+    for c in input do
+        if not balanced then
+            continue
+        match c with
+        | '(' | '{' | '[' -> stack.Push(c)
+        | ')' | '}' | ']' ->
+            if stack.Count = 0 then
+                balanced <- false
+            else
+                let top = stack.Pop()
+                if top <> bracketMap.[c] then
+                    balanced <- false
+        | _ -> ()
+    if stack.Count > 0 then
+        balanced <- false
+    balanced
+```
+
+### Explanation
+- **Stack Initialization**: We use a stack to keep track of opening brackets. This helps us efficiently check the most recent opening bracket when encountering a closing bracket.
+- **Bracket Mapping**: A dictionary (`bracketMap`) is used to map each closing bracket to its corresponding opening bracket. This allows us to quickly look up the expected opening bracket for any given closing bracket.
+- **Character Processing**: As we iterate through each character in the string, we either push opening brackets onto the stack or check closing brackets against the stack's top element. If any mismatch is found, we immediately mark the string as unbalanced.
+- **Final Check**: After processing all characters, if the stack is empty, all brackets were correctly matched and nested. If the stack is not empty, there are unmatched opening brackets, indicating an imbalance.
+
+This approach ensures that we efficiently check for balanced brackets using a stack, which provides the necessary operations in constant time, leading to an overall linear time complexity relative to the length of the input string.

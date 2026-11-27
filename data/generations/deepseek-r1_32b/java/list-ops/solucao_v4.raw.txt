@@ -1,0 +1,255 @@
+<think>
+Okay, I need to implement these list operations in Java. Let's see each method one by one.
+
+Starting with append. The method takes two lists and returns a new list that's the combination of both. So I can create a new list, add all elements from list1, then add all from list2. But wait, what if the lists are null? Oh, the starter code uses generics, so I assume the lists are not null, but maybe I should handle empty lists gracefully. So, create a new ArrayList, addAll from list1, then addAll from list2. Return this new list.
+
+Next is concatenate. It takes a list of lists and flattens them into one list. So I need to loop through each list in listOfLists and add all their elements to a new list. Again, create a new ArrayList, then for each sublist in listOfLists, addAll. But what if listOfLists is empty or contains empty lists? The code should handle that without issues.
+
+Filter method: takes a list and a predicate. It returns a new list containing only elements that satisfy the predicate. So create a new ArrayList, loop through each element in the list, apply the predicate, if true, add to the new list. Return it.
+
+Size method: returns the number of elements in the list. That's straightforward, just return list.size(). But wait, what if the list is null? Probably, the method expects that the list is not null, as per the starter code's parameters.
+
+Map method: applies a function to each element and returns a new list of transformed elements. Create a new ArrayList, loop through each element in the list, apply the function, add the result to the new list. Return it.
+
+Reverse method: returns a list with elements in reverse order. One approach is to create a new ArrayList, then loop from the end of the original list to the beginning, adding each element. Alternatively, use a list iterator and add elements in reverse order. Let me think about the most efficient way. For a simple implementation, create a new list, loop from the end index down to 0, adding each element.
+
+Now, foldLeft and foldRight. FoldLeft is like a reduce from the left. The initial value is the accumulator, and for each element, apply the function to the accumulator and the element, updating the accumulator each time. So for example, for a list [a, b, c], it's f(f(f(initial, a), b), c). So in code, initialize accumulator as initial, then loop through each element in the list, apply the function, and update accumulator.
+
+FoldRight is similar but processes elements from the right. So for [a, b, c], it's f(a, f(b, f(c, initial))). So the order is important. How to implement this? One approach is to reverse the list, then apply foldLeft. Or, loop from the end to the beginning, applying the function each time. Let's think: for each element from the end to the start, apply f(element, accumulator). So initial is the starting point, then for each element in reverse order, accumulator = f(element, accumulator). So for example, initial is the starting value, then process c, then b, then a.
+
+Wait, no. Because in foldRight, the function is applied as f(element, accumulator). So for the list [a, b, c], the order is f(a, f(b, f(c, initial))). So the processing is from left to right, but each step uses the accumulator as the right argument. So perhaps the way to do it is to loop through the list in order, but for each element, apply the function with the element and the accumulator, then set the accumulator to the result. Wait, no, that's what foldLeft does. So for foldRight, perhaps the order is reversed. So maybe we can reverse the list, then apply foldLeft with the same function but in reverse order.
+
+Alternatively, for each element in the original list, starting from the first, we can apply the function in a way that builds up the accumulator from the right. Hmm, perhaps the easiest way is to loop through the list in reverse order and apply the function each time.
+
+Wait, let's think about the function signature. For foldRight, the function is BiFunction<T, U, U>. So for each element, it's f.apply(element, accumulator). So for the list [a, b, c], the steps are:
+
+- initial accumulator is initial.
+- process c: accumulator = f(c, initial)
+- process b: accumulator = f(b, accumulator)
+- process a: accumulator = f(a, accumulator)
+- return accumulator.
+
+So the order of processing is from the end of the list to the beginning. So in code, for foldRight, we can loop from the end index down to 0, and for each element, apply the function with the element and the current accumulator, then update the accumulator.
+
+So for the list, we can get the size, then loop from size-1 down to 0, get each element, apply the function, and update the accumulator.
+
+Now, let's think about the code for each method.
+
+Append:
+
+Create a new ArrayList, add all elements from list1, then add all from list2.
+
+List<T> result = new ArrayList<>(list1);
+result.addAll(list2);
+return result;
+
+Wait, but what if list1 is null? Probably, the method expects that the lists are not null. So the code can proceed as such.
+
+Concatenate:
+
+List<T> result = new ArrayList<>();
+for (List<T> sublist : listOfLists) {
+    result.addAll(sublist);
+}
+return result;
+
+Filter:
+
+List<T> result = new ArrayList<>();
+for (T element : list) {
+    if (predicate.test(element)) {
+        result.add(element);
+    }
+}
+return result;
+
+Size:
+
+return list.size();
+
+Map:
+
+List<U> result = new ArrayList<>();
+for (T element : list) {
+    result.add(transform.apply(element));
+}
+return result;
+
+Reverse:
+
+List<T> reversed = new ArrayList<>();
+for (int i = list.size() - 1; i >= 0; i--) {
+    reversed.add(list.get(i));
+}
+return reversed;
+
+FoldLeft:
+
+U accumulator = initial;
+for (T element : list) {
+    accumulator = f.apply(accumulator, element);
+}
+return accumulator;
+
+FoldRight:
+
+U accumulator = initial;
+for (int i = list.size() - 1; i >= 0; i--) {
+    T element = list.get(i);
+    accumulator = f.apply(element, accumulator);
+}
+return accumulator;
+
+Wait, but in the function for foldRight, the order is important. Let me test with a small example.
+
+Suppose list is [a, b, c], initial is 0, and function is (x, y) -> x + y.
+
+FoldLeft would compute (((0 + a) + b) + c) = 0 + a + b + c.
+
+FoldRight would compute (a + (b + (c + 0))) = a + b + c + 0.
+
+So for the same function, the results are the same, but the order of processing is different.
+
+So the code for foldRight is correct as above.
+
+Now, let's implement each method.
+
+Wait, but for the reverse method, what if the list is empty or null? Probably, the starter code expects that the list is not null, but in practice, the code should handle empty lists.
+
+Testing each method:
+
+Append: if list1 is empty, returns list2. If list2 is empty, returns list1.
+
+Concatenate: if listOfLists is empty, returns empty list. If any sublist is empty, it's skipped.
+
+Filter: returns empty list if no elements satisfy the predicate.
+
+Map: returns a list of the same size as the input, each element transformed.
+
+Reverse: returns a list with elements in reverse order.
+
+Now, let's code each method.
+
+Wait, for the reverse method, another approach is to create a new list, add elements in reverse order. So for each element from the end to the start, add to the new list.
+
+Yes, that's what I have.
+
+Now, let's think about possible exceptions. For example, if the list is null, but according to the starter code, the parameters are List<T>, so perhaps the methods assume that the lists are not null. So no need to handle null cases.
+
+So, putting it all together.
+
+Now, writing the code.
+
+For append:
+
+public static <T> List<T> append(List<T> list1, List<T> list2) {
+    List<T> result = new ArrayList<>(list1);
+    result.addAll(list2);
+    return result;
+}
+
+Wait, but what if list1 is null? Probably, the method expects that list1 and list2 are not null. So the code is fine.
+
+Similarly for the other methods.
+
+So, the code for each method is as follows.
+
+</think>
+To solve this problem, we need to implement a series of basic list operations in Java using a utility class. These operations include appending lists, concatenating multiple lists, filtering elements, determining the size of a list, mapping elements, reversing a list, and folding elements from both left and right directions.
+
+### Approach
+1. **Append**: Combine two lists into a single list by adding all elements of the second list to the end of the first list.
+2. **Concatenate**: Flatten a list of lists into a single list by adding all elements from each sublist.
+3. **Filter**: Create a new list containing only the elements that satisfy a given predicate.
+4. **Size**: Return the number of elements in the list.
+5. **Map**: Transform each element of the list using a given function and return the new list of transformed elements.
+6. **Reverse**: Return a new list with elements in reverse order.
+7. **Fold Left**: Apply a function cumulatively from the left, starting with an initial accumulator value.
+8. **Fold Right**: Apply a function cumulatively from the right, starting with an initial accumulator value.
+
+### Solution Code
+```java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+class ListOps {
+
+    static <T> List<T> append(List<T> list1, List<T> list2) {
+        List<T> result = new ArrayList<>(list1);
+        result.addAll(list2);
+        return result;
+    }
+
+    static <T> List<T> concat(List<List<T>> listOfLists) {
+        List<T> result = new ArrayList<>();
+        for (List<T> sublist : listOfLists) {
+            result.addAll(sublist);
+        }
+        return result;
+    }
+
+    static <T> List<T> filter(List<T> list, Predicate<T> predicate) {
+        List<T> result = new ArrayList<>();
+        for (T element : list) {
+            if (predicate.test(element)) {
+                result.add(element);
+            }
+        }
+        return result;
+    }
+
+    static <T> int size(List<T> list) {
+        return list.size();
+    }
+
+    static <T, U> List<U> map(List<T> list, Function<T, U> transform) {
+        List<U> result = new ArrayList<>();
+        for (T element : list) {
+            result.add(transform.apply(element));
+        }
+        return result;
+    }
+
+    static <T> List<T> reverse(List<T> list) {
+        List<T> reversed = new ArrayList<>();
+        for (int i = list.size() - 1; i >= 0; i--) {
+            reversed.add(list.get(i));
+        }
+        return reversed;
+    }
+
+    static <T, U> U foldLeft(List<T> list, U initial, BiFunction<U, T, U> f) {
+        U accumulator = initial;
+        for (T element : list) {
+            accumulator = f.apply(accumulator, element);
+        }
+        return accumulator;
+    }
+
+    static <T, U> U foldRight(List<T> list, U initial, BiFunction<T, U, U> f) {
+        U accumulator = initial;
+        for (int i = list.size() - 1; i >= 0; i--) {
+            T element = list.get(i);
+            accumulator = f.apply(element, accumulator);
+        }
+        return accumulator;
+    }
+
+    private ListOps() {
+        // No instances.
+    }
+}
+```
+
+### Explanation
+- **Append**: This method creates a new list by combining elements from two input lists.
+- **Concatenate**: This method iterates through each sublist and adds all its elements to a new list, effectively flattening the structure.
+- **Filter**: This method checks each element against a predicate and includes only those elements that satisfy the condition.
+- **Size**: This method simply returns the size of the list using the built-in `size()` method.
+- **Map**: This method applies a transformation function to each element of the list and returns a new list with the transformed elements.
+- **Reverse**: This method constructs a new list by iterating from the end of the input list to the beginning, thus reversing the order of elements.
+- **Fold Left**: This method processes each element from left to right, applying a function to accumulate a result starting from an initial value.
+- **Fold Right**: This method processes each element from right to left, applying a function to accumulate a result starting from an initial value.

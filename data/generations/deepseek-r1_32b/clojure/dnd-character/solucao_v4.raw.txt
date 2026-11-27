@@ -1,0 +1,316 @@
+<think>
+Okay, I need to solve this D&D character generator problem in Clojure. Let's see the requirements.
+
+First, the problem says that each ability is determined by rolling four 6-sided dice, then taking the sum of the largest three. So for each ability, I need to generate four random numbers between 1 and 6, sort them, drop the smallest, and sum the remaining three.
+
+Then, there are six abilities: strength, dexterity, constitution, intelligence, wisdom, and charisma. So I need to generate six such scores.
+
+Next, the constitution modifier is calculated by subtracting 10 from the constitution score, dividing by 2, and rounding down. So the modifier is (const - 10) / 2, using integer division.
+
+The hitpoints are 10 plus this modifier. So if the modifier is negative, hitpoints could be lower than 10.
+
+Now, looking at the starter code, I have to implement three functions: score-modifier, rand-ability, and rand-character.
+
+Let's break it down.
+
+Starting with score-modifier. The function takes a score and returns the modifier. So the formula is (score - 10) / 2, rounded down. In Clojure, integer division can be done with 'quot' or using '//' but wait, in Clojure, the division operator is /, but for integers, it returns a float. So to get the floor division, perhaps I should subtract 10, then divide by 2, using integer division.
+
+Wait, for example, if the score is 3, then (3-10) is -7, divided by 2 is -3.5, which when floored is -4. So the modifier is -4.
+
+So in Clojure, I can compute it as (quot (- score 10) 2). Because quot does integer division, truncating towards zero. Wait, but for negative numbers, does it work correctly?
+
+Wait, let's test with score 3: (3-10) is -7. Divided by 2 is -3.5. Using quot, which truncates towards zero, would give -3. But according to the example, the modifier is -4. So that's a problem.
+
+Wait, no. Wait, the example says constitution is 3, so (3-10) is -7, divided by 2 is -3.5, rounded down is -4. So the correct modifier is -4.
+
+But using quot in Clojure, (-7) / 2 is -3.5, but quot returns -3 because it truncates towards zero. So that's not correct.
+
+Hmm, so I need to find a way to compute the floor of (score -10)/2.
+
+Wait, perhaps using Math/floor. But that would return a double. Alternatively, maybe we can compute it as (score - 10) divided by 2, but using integer division that rounds down.
+
+Wait, another approach: (score - 10) is the numerator. If it's even, then it's straightforward. If it's odd, then we subtract 1 before dividing by 2.
+
+Wait, perhaps the formula is (score - 10) // 2, using floor division.
+
+In Clojure, how can I perform floor division? Because the default / operator returns a float when the division isn't exact.
+
+So for example, (-7) / 2 is -3.5. To get -4, I need to floor it.
+
+So perhaps I can compute it as (Math/floor (/ (score - 10) 2)).
+
+But that returns a double, like -4.0. So I need to convert it to an integer.
+
+Alternatively, perhaps I can compute it as (quot (score - 10) 2) but adjust for negative numbers.
+
+Wait, let's think about it. For positive numbers, quot works as expected. For example, 14-10=4, 4/2=2, correct. For 11-10=1, 1/2 is 0.5, but using quot gives 0, which is correct because 1//2 is 0.
+
+Wait, but for negative numbers: 3-10 is -7. -7 / 2 is -3.5. So the floor is -4. But quot(-7, 2) is -3, because it truncates towards zero.
+
+So that's not correct. So I need a way to compute the floor of (score-10)/2.
+
+So perhaps the correct approach is to compute (score - 10) divided by 2, using integer division that rounds down.
+
+In Clojure, I can use (quot (score - 10) 2) but that doesn't work for negative numbers as shown.
+
+Wait, maybe I can use (Math/floor (/ (score - 10) 2)) and then cast it to an integer.
+
+So in code, something like (int (Math/floor (/ (score - 10) 2))).
+
+Let me test this:
+
+For score 3: (3-10) is -7. / 2 is -3.5. Math/floor is -4.0. Casting to int gives -4. Correct.
+
+For score 14: 14-10=4. 4/2=2.0. Correct.
+
+For score 11: 11-10=1. 1/2=0.5. Math/floor is 0.0. Correct.
+
+For score 12: 2/2=1. Correct.
+
+For score 8: 8-10=-2. -2/2=-1. Correct.
+
+So that seems to work.
+
+So the score-modifier function can be implemented as:
+
+(defn score-modifier [score]
+  (int (Math/floor (/ (score - 10) 2))))
+
+Wait, but what about when (score -10) is even? Like 14: 14-10=4, 4/2=2.0. So Math/floor is 2.0, which is correct.
+
+So that should handle all cases.
+
+Next, the rand-ability function. It needs to generate four dice rolls, sum the top three.
+
+So for each ability, I need to generate four numbers between 1 and 6, inclusive.
+
+In Clojure, I can use (rand-int 6) to get a number between 0 and 5, then add 1 to get 1-6.
+
+So for four dice, I can generate four such numbers.
+
+Then, I need to sort them, drop the smallest, and sum the remaining three.
+
+So steps:
+
+1. Generate four dice rolls: (map #(+ 1 (rand-int 6)) (range 4)).
+
+Wait, but in Clojure, (range 4) gives 0,1,2,3. So for each, add 1 and rand-int 6. So each is 1-6.
+
+Alternatively, I can use (repeatedly 4 (fn [] (inc (rand-int 6)))).
+
+Yes, that's better.
+
+So (take 4 (repeatedly (fn [] (inc (rand-int 6))))).
+
+Wait, but repeatedly returns an infinite sequence, so taking 4 is fine.
+
+So for four rolls, I can do:
+
+(defn rand-ability []
+  (let [rolls (take 4 (repeatedly (fn [] (inc (rand-int 6))))]
+    (sum (drop 1 (sort rolls)))))
+
+Wait, no. Because when you sort the rolls, the smallest is first. So to drop the smallest, you drop the first element.
+
+Wait, for example, rolls are [1,3,5,6]. Sorted is [1,3,5,6]. Drop the first, then sum 3+5+6=14.
+
+Yes.
+
+So in code:
+
+(sum (drop 1 (sort rolls)))
+
+But wait, in Clojure, sum is not a built-in function. Oh right, I need to use (apply + ...).
+
+So the code would be:
+
+(apply + (drop 1 (sort rolls)))
+
+So putting it together:
+
+(defn rand-ability []
+  (let [rolls (take 4 (repeatedly (fn [] (inc (rand-int 6))))]
+    (apply + (drop 1 (sort rolls)))))
+
+Wait, but let me test this.
+
+For example, rolls could be [5,3,1,6]. Sorted is [1,3,5,6]. Drop 1, sum 3+5+6=14. Correct.
+
+Another example: [3,2,5,3]. Sorted is [2,3,3,5]. Drop 2, sum 3+3+5=11. Correct.
+
+Another example: [1,1,1,1]. Sorted is [1,1,1,1]. Drop 1, sum 1+1+1=3. Correct.
+
+So that should work.
+
+Now, the rand-character function. It needs to generate six abilities, each generated by rand-ability, and then compute the hitpoints based on the constitution modifier.
+
+So the steps are:
+
+1. Generate six abilities: strength, dexterity, constitution, intelligence, wisdom, charisma.
+
+Each is a call to rand-ability.
+
+So I can create a map with these keys and their respective values.
+
+Then, compute the constitution modifier, and then hitpoints as 10 + modifier.
+
+So in code:
+
+(defn rand-character []
+  (let [abilities {:strength (rand-ability)
+                   :dexterity (rand-ability)
+                   :constitution (rand-ability)
+                   :intelligence (rand-ability)
+                   :wisdom (rand-ability)
+                   :charisma (rand-ability)}
+        const-mod (score-modifier (:constitution abilities))]
+    (merge abilities {:hitpoints (+ 10 const-mod)})))
+
+Wait, but in Clojure, when you merge two maps, the latter will overwrite the former if there are duplicate keys. But in this case, the second map is just adding hitpoints, which is a new key, so it's fine.
+
+Alternatively, I can create a new map that includes all the abilities and hitpoints.
+
+So the function returns a map with all six abilities and the hitpoints.
+
+Wait, but in the example given, the hitpoints are 6 because the constitution is 3, which gives a modifier of -4. So 10 + (-4) is 6.
+
+So the function should return a map that includes all the abilities and the hitpoints.
+
+So the code for rand-character is as above.
+
+Wait, but in the starter code, the function is supposed to return a map with the abilities and hitpoints.
+
+So putting it all together.
+
+Wait, but in Clojure, the 'merge' function can be used to combine two maps. So the first map is the abilities, the second is the hitpoints.
+
+Alternatively, I can create a new map that includes all the keys.
+
+So the code for rand-character is:
+
+(defn rand-character []
+  (let [strength (rand-ability)
+        dexterity (rand-ability)
+        constitution (rand-ability)
+        intelligence (rand-ability)
+        wisdom (rand-ability)
+        charisma (rand-ability)
+        const-mod (score-modifier constitution)]
+    {:strength strength
+     :dexterity dexterity
+     :constitution constitution
+     :intelligence intelligence
+     :wisdom wisdom
+     :charisma charisma
+     :hitpoints (+ 10 const-mod)}))
+
+This way, each ability is generated once, and the hitpoints are calculated based on the constitution.
+
+Wait, but in the previous approach, each ability is generated by calling rand-ability six times, which is correct.
+
+Yes, because each ability is generated independently.
+
+So that should work.
+
+Now, putting it all together.
+
+Wait, but in the starter code, the functions are defined as:
+
+(defn score-modifier [score] ...)
+
+(defn rand-ability [] ...)
+
+(defn rand-character [] ...)
+
+So the code should be written accordingly.
+
+So, in code:
+
+(ns dnd-character)
+
+(defn score-modifier
+  "Calculates the modifier of the given score."
+  [score]
+  (int (Math/floor (/ (score - 10) 2))))
+
+(defn rand-ability
+  "Generates a random ability."
+  []
+  (let [rolls (take 4 (repeatedly (fn [] (inc (rand-int 6))))]
+    (apply + (drop 1 (sort rolls)))))
+
+(defn rand-character
+  "Generates a random character."
+  []
+  (let [strength (rand-ability)
+        dexterity (rand-ability)
+        constitution (rand-ability)
+        intelligence (rand-ability)
+        wisdom (rand-ability)
+        charisma (rand-ability)
+        const-mod (score-modifier constitution)]
+    {:strength strength
+     :dexterity dexterity
+     :constitution constitution
+     :intelligence intelligence
+     :wisdom wisdom
+     :charisma charisma
+     :hitpoints (+ 10 const-mod)}))
+
+Wait, but in the example, the hitpoints are 6 because the constitution is 3, which gives a modifier of -4. So 10 + (-4) is 6.
+
+Testing this code, when constitution is 3, score-modifier returns -4, so hitpoints are 6. Correct.
+
+Another test: if constitution is 14, modifier is (14-10)/2=2, so hitpoints are 12.
+
+Another test: constitution is 12: (12-10)/2=1, hitpoints 11.
+
+Constitution 8: (8-10) is -2, divided by 2 is -1. So hitpoints 9.
+
+Yes.
+
+So this should handle all cases.
+
+Potential issues:
+
+- The rand-ability function uses 'repeatedly' which is a function that returns an infinite sequence. But taking 4 elements is fine.
+
+- The use of 'apply + ...' on the sorted rolls after dropping the first element.
+
+Yes.
+
+So the code should be correct.
+
+</think>
+```clojure
+(ns dnd-character)
+
+(defn score-modifier
+  "Calculates the modifier of the given score."
+  [score]
+  (int (Math/floor (/ (score - 10) 2))))
+
+(defn rand-ability
+  "Generates a random ability."
+  []
+  (let [rolls (take 4 (repeatedly (fn [] (inc (rand-int 6))))]
+    (apply + (drop 1 (sort rolls)))))
+
+(defn rand-character
+  "Generates a random character."
+  []
+  (let [strength (rand-ability)
+        dexterity (rand-ability)
+        constitution (rand-ability)
+        intelligence (rand-ability)
+        wisdom (rand-ability)
+        charisma (rand-ability)
+        const-mod (score-modifier constitution)]
+    {:strength strength
+     :dexterity dexterity
+     :constitution constitution
+     :intelligence intelligence
+     :wisdom wisdom
+     :charisma charisma
+     :hitpoints (+ 10 const-mod)}))
+```

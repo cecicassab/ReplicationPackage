@@ -1,0 +1,1077 @@
+<think>
+Okay, I need to solve this problem where I have to implement the square code cipher in C#. Let's see what the problem says.
+
+So, the task is to take a plaintext string, normalize it, then arrange it into a rectangle, and then read the columns to form the ciphertext. Also, the output needs to be in specific chunks with padding if necessary.
+
+First, let's break down the steps.
+
+Step 1: Normalize the input. That means removing all spaces and punctuation, and converting to lowercase. So, I need to process the input string, filter out any non-alphanumeric characters except letters, and make everything lowercase.
+
+Wait, wait. Wait, the problem says to remove spaces and punctuation. So, I think that any character that's not a letter should be removed. So, for example, in the example, the sentence is normalized to "ifmanwasmeanttostayonthegroundgodwouldhavegivenusroots". So, all the punctuation and spaces are gone.
+
+So, in C#, I can process each character in the plaintext, check if it's a letter, and if so, add it to a new string, then convert to lowercase.
+
+So, for normalization, I can do something like:
+
+var normalized = new StringBuilder();
+foreach (char c in plaintext)
+{
+    if (char.IsLetter(c))
+    {
+        normalized.Append(char.ToLower(c));
+    }
+}
+
+That should give me the normalized string.
+
+Step 2: Determine the rectangle dimensions. The rectangle needs to be as square as possible. The rules are:
+
+- r * c >= length of message
+- c >= r
+- c - r <= 1
+
+So, I need to find the smallest possible c such that these conditions are met.
+
+Hmm, how to calculate r and c.
+
+Let me think. The length of the normalized string is len.
+
+We need to find r and c where r <= c, c - r <=1, and r*c >= len.
+
+The approach is to find the square root of len, then find the smallest r and c that satisfy the conditions.
+
+Wait, let's think of len as 54 as in the example. The square root is about 7.35. So, r is 7, c is 8 because 7*8=56 >=54, and 8-7=1 which is <=1.
+
+Another example: if len is 10. The square root is ~3.16. So, possible r is 3, c is 4 (3*4=12 >=10). Or maybe r=3, c=3 (9 <10, so no). So, yes, 3 and 4.
+
+Wait, but what if len is 12? Then 3*4=12, which is equal. So, that's acceptable.
+
+So, the steps are:
+
+Compute the square root of len. Let's call it s.
+
+r is the floor of s, and c is the ceiling of s. But we need to make sure that r*c >= len, and c - r <=1.
+
+Wait, perhaps a better approach is to find the smallest possible r where r is the floor of the square root, and then find c such that c is the smallest integer >= r, and c >= r, and c - r <=1, and r*c >= len.
+
+Wait, perhaps the correct way is to compute r as the integer part of the square root, and then find c as the smallest integer >= r such that r*c >= len and c - r <=1.
+
+Alternatively, perhaps the correct way is to compute r as the floor of the square root, and then compute c as the ceiling of len / r. But that might not always satisfy c - r <=1.
+
+Wait, perhaps the correct approach is:
+
+Compute r as the largest integer such that r <= sqrt(len), and c is the smallest integer >= r such that r*c >= len and c - r <=1.
+
+Wait, maybe I should compute r as the floor of the square root of len, and then c as the ceiling of len / r. But if that doesn't satisfy c - r <=1, then perhaps adjust r and c.
+
+Alternatively, perhaps the correct way is to compute r as the floor of the square root, and c as the ceiling of the square root. But if r*c is less than len, then perhaps increase c.
+
+Wait, let's think of len=54. sqrt(54)=~7.35. So r=7, c=8. 7*8=56 >=54.
+
+Another example: len=10. sqrt(10)=3.16. r=3, c=4. 3*4=12 >=10.
+
+Another example: len=12. r=3, c=4. 3*4=12 >=12.
+
+Another example: len=15. sqrt(15)=3.87. r=3, c=5. 3*5=15 >=15. But c - r is 2, which is more than 1. So that's a problem.
+
+Wait, that's a problem. Because according to the problem statement, c - r must be <=1.
+
+So, in that case, len=15. Let's see:
+
+We need r and c such that r <=c, c - r <=1, and r*c >=15.
+
+Possible options:
+
+r=3, c=5: 3*5=15, but c - r=2>1. So not acceptable.
+
+So, perhaps r=4, c=4: 4*4=16 >=15. c - r=0 <=1. So that's acceptable.
+
+So, in this case, r=4, c=4.
+
+So, the approach is to find the smallest possible c such that c >= r, c - r <=1, and r*c >= len.
+
+Wait, but how to compute r and c.
+
+Another approach: The rectangle should be as square as possible, so r is the floor of the square root, but if r * (r+1) is less than len, then we have to increase r.
+
+Wait, perhaps the correct way is to compute r as the floor of the square root, and then compute c as the ceiling of len / r. But if c - r >1, then we have to adjust.
+
+Alternatively, perhaps the correct way is to compute r as the floor of the square root, and then compute c as the ceiling of the square root. If r*c is less than len, then increase c.
+
+Wait, perhaps the correct approach is:
+
+Compute r as the integer part of the square root of len.
+
+Compute c as r.
+
+If r*c < len, then c = r +1.
+
+But then, check if c - r <=1. Since c is r+1, it is.
+
+But wait, what if len is 15. sqrt(15)=3.87, so r=3. c=3. 3*3=9 <15. So c becomes 4. 3*4=12 <15. So that's still not enough. So then, perhaps we need to increase r.
+
+Wait, perhaps the correct way is:
+
+r is the largest integer such that r <= sqrt(len), and c is the smallest integer >= r such that c >= r, c - r <=1, and r*c >= len.
+
+So, for len=15:
+
+sqrt(15)=3.87. So r can be 3 or 4.
+
+If r=3, then c must be at least 5 (since 3*5=15). But 5-3=2>1. So that's not allowed.
+
+So, r must be 4. c=4. 4*4=16 >=15. So that's acceptable.
+
+So, the algorithm is:
+
+Compute r as the floor of the square root of len.
+
+If r*r >= len, then c = r.
+
+Else, check if r*(r+1) >= len. If yes, then c = r+1.
+
+Else, r must be increased to r+1, and c = r.
+
+Wait, perhaps that's a way.
+
+Wait, let's see:
+
+For len=54:
+
+r = 7 (floor of 7.35). 7*7=49 <54. So check 7*8=56 >=54. So c=8.
+
+For len=15:
+
+r=3. 3*3=9 <15. 3*4=12 <15. So need to increase r to 4. 4*4=16 >=15. So c=4.
+
+Another example: len=10.
+
+r=3. 3*3=9 <10. 3*4=12 >=10. So c=4.
+
+Another example: len=12.
+
+r=3. 3*3=9 <12. 3*4=12 >=12. So c=4.
+
+Another example: len=16.
+
+r=4. 4*4=16 >=16. So c=4.
+
+Another example: len=17.
+
+r=4. 4*4=16 <17. So c=5. 4*5=20 >=17. c - r=1, which is acceptable.
+
+So, the algorithm is:
+
+Compute r as the floor of the square root of len.
+
+If r*r >= len, then c = r.
+
+Else, check if r*(r+1) >= len. If yes, then c = r+1.
+
+Else, set r = r+1, c = r.
+
+Wait, but how to compute this in code.
+
+Alternatively, perhaps the correct way is:
+
+Compute r as the floor of the square root of len.
+
+Compute c as the ceiling of len / r.
+
+But then, if c - r >1, then set r = c -1, and c = r +1.
+
+Wait, perhaps not. Maybe I should think of it as:
+
+We need to find the smallest possible c such that c >= r, c - r <=1, and r*c >= len.
+
+So, perhaps the steps are:
+
+1. Compute r as the floor of the square root of len.
+
+2. If r * r >= len, then c = r.
+
+3. Else, if r*(r+1) >= len, then c = r+1.
+
+4. Else, set r = r+1, and c = r.
+
+Wait, let's test this.
+
+Case 1: len=54.
+
+r=7. 7*7=49 <54. So step 3: 7*8=56 >=54. So c=8.
+
+Case 2: len=15.
+
+r=3. 3*3=9 <15. 3*4=12 <15. So step 4: r=4, c=4.
+
+Case 3: len=10.
+
+r=3. 3*3=9 <10. 3*4=12 >=10. So c=4.
+
+Case 4: len=12.
+
+r=3. 3*3=9 <12. 3*4=12 >=12. So c=4.
+
+Case 5: len=17.
+
+r=4. 4*4=16 <17. 4*5=20 >=17. So c=5.
+
+Case 6: len=16.
+
+r=4. 4*4=16 >=16. So c=4.
+
+Case 7: len=20.
+
+r=4. 4*4=16 <20. 4*5=20 >=20. So c=5.
+
+Yes, this seems to work.
+
+So, in code, I can compute r as (int)Math.Sqrt(len). Then:
+
+if (r * r >= len)
+{
+    c = r;
+}
+else if (r * (r + 1) >= len)
+{
+    c = r + 1;
+}
+else
+{
+    r++;
+    c = r;
+}
+
+Wait, but wait. Let's see for len=15:
+
+r=3. 3*3=9 <15. 3*4=12 <15. So the else condition is triggered, r becomes 4, c=4.
+
+Yes.
+
+Another test case: len=25.
+
+r=5. 5*5=25 >=25. So c=5.
+
+Another test case: len=26.
+
+r=5. 5*5=25 <26. 5*6=30 >=26. So c=6.
+
+Yes.
+
+So, the code for r and c is:
+
+int len = normalized.Length;
+
+if (len == 0)
+{
+    // handle empty string
+}
+
+int r = (int)Math.Sqrt(len);
+int c;
+
+if (r * r >= len)
+{
+    c = r;
+}
+else if (r * (r + 1) >= len)
+{
+    c = r + 1;
+}
+else
+{
+    r++;
+    c = r;
+}
+
+Wait, but what if len is 0? Then, the function should return an empty string.
+
+So, in code, first check if len is 0, return empty.
+
+Now, step 3: arrange the normalized string into a rectangle of r rows and c columns.
+
+Wait, but wait: in the example, the normalized string is 54 characters. r=7, c=8. 7*8=56. So, the string is 54, so we need to pad it with two spaces to make it 56.
+
+Wait, no. Wait, the problem says that the rectangle is r x c, and the message is broken into rows. So, the total number of characters is r*c. If the message is shorter than that, it's padded with spaces to make up the total.
+
+Wait, no. Wait, looking back at the example:
+
+The normalized text is 54 characters. The rectangle is 7x8=56. So, the message is filled into the rectangle, and the last two positions are filled with spaces.
+
+Wait, but in the example, the last row is "sroots  " which is 8 characters. So, the normalized string is 54, so 56-54=2 spaces are added.
+
+So, the process is:
+
+- Fill the normalized string into the rectangle row-wise, left to right, top to bottom.
+
+- If the total characters (r*c) is larger than the normalized string length, pad with spaces at the end.
+
+So, in code, after computing r and c, the total length is r*c. So, the normalized string is extended to this length by adding spaces.
+
+So, for example, in the sample, the normalized string is 54, so 56-54=2 spaces are added.
+
+So, in code:
+
+int total = r * c;
+
+string padded = normalized.ToString().PadRight(total, ' ');
+
+Now, arrange this into rows.
+
+Each row is a substring of length c.
+
+So, for i from 0 to r-1:
+
+row i is padded.Substring(i * c, c).
+
+Wait, no. Because each row is c characters. So, for i in 0 to r-1:
+
+start index is i * c.
+
+Wait, no, wait: the first row is 0 to c-1, second is c to 2c-1, etc.
+
+Yes.
+
+So, for each row, it's padded.Substring(i * c, c).
+
+Once the rows are formed, the ciphertext is formed by reading down the columns, left to right.
+
+So, for each column index j from 0 to c-1:
+
+for each row i from 0 to r-1:
+
+take the j-th character of row i.
+
+Concatenate all these to form the ciphertext.
+
+So, in the example, the ciphertext is formed by taking the first column of each row, then the second, etc.
+
+So, in code:
+
+StringBuilder ciphertext = new StringBuilder();
+
+for (int j = 0; j < c; j++)
+{
+    for (int i = 0; i < r; i++)
+    {
+        int index = i * c + j;
+        ciphertext.Append(padded[index]);
+    }
+}
+
+Wait, but wait: in the example, the rows are:
+
+"ifmanwas" (0-7)
+"meanttos" (8-15)
+"tayonthe" (16-23)
+"groundgo" (24-31)
+"dwouldha" (32-39)
+"vegivenu" (40-47)
+"sroots  " (48-55)
+
+So, for column 0, it's 'i', 'm', 't', 'g', 'd', 'v', 's' → "imtgdvs".
+
+So, in code, for j=0:
+
+i=0: index=0*8 +0=0 → 'i'
+
+i=1: 8+0=8 → 'm'
+
+i=2: 16+0=16 → 't'
+
+i=3: 24+0=24 → 'g'
+
+i=4: 32+0=32 → 'd'
+
+i=5:40+0=40 → 'v'
+
+i=6:48+0=48 → 's'
+
+So, the code correctly appends these.
+
+Yes.
+
+So, the code for building the ciphertext is as above.
+
+Once the ciphertext is built, the next step is to output it in chunks that form perfect rectangles. Wait, the output is the ciphertext in chunks of r length, with c chunks. So, the ciphertext is of length r*c, which is the same as the padded string. So, the ciphertext is of length r*c.
+
+But the output needs to be split into c chunks, each of r characters. So, for example, in the sample, the ciphertext is 56 characters, split into 8 chunks of 7 each.
+
+Wait, no. Wait, the sample output is:
+
+"imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau "
+
+Which is 8 chunks, each 7 characters. So, 8 *7=56.
+
+So, the ciphertext is 56 characters, split into 8 chunks of 7.
+
+So, the process is:
+
+Take the ciphertext string, split it into c chunks, each of length r.
+
+If the ciphertext is exactly r*c, then each chunk is exactly r characters.
+
+But wait, in the sample, the ciphertext is 56, which is 7*8. So, each of the 8 chunks is 7 characters.
+
+But what if the ciphertext is longer than r*c? No, because the ciphertext is built by reading all the characters in the rectangle, which is r*c.
+
+Wait, no, because the rectangle is r rows and c columns, so the ciphertext is r*c characters.
+
+So, the ciphertext is exactly r*c in length.
+
+So, when splitting into c chunks, each of r characters, it's straightforward.
+
+So, in code:
+
+List<string> chunks = new List<string>();
+
+for (int i = 0; i < ciphertext.Length; i += r)
+{
+    string chunk = ciphertext.ToString().Substring(i, r);
+    chunks.Add(chunk);
+}
+
+Wait, but wait: the ciphertext is r*c in length. So, when i is 0, 7, 14, etc., each chunk is 7 characters.
+
+So, for the sample, it's 56 characters, 8 chunks of 7.
+
+So, the code is correct.
+
+But wait, in the sample, the last chunk is "sseoau " which is 7 characters. So, the code correctly captures that.
+
+Now, the output is the chunks joined by spaces.
+
+So, the final step is to join the chunks with spaces between them.
+
+So, in code:
+
+return string.Join(" ", chunks);
+
+But wait, in the sample, the output is:
+
+"imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau "
+
+Wait, the last two chunks have trailing spaces. So, when the chunks are formed, the trailing spaces are included.
+
+So, the code correctly includes them.
+
+So, putting it all together.
+
+Now, let's think about the code.
+
+First, the function is public static string Ciphertext(string plaintext).
+
+So, the steps are:
+
+1. Normalize the plaintext.
+
+2. Compute len.
+
+3. Handle len=0: return empty string.
+
+4. Compute r and c as per the rules.
+
+5. Pad the normalized string to r*c length with spaces.
+
+6. Build the ciphertext by reading columns.
+
+7. Split the ciphertext into c chunks of r characters each.
+
+8. Join the chunks with spaces.
+
+Now, let's code this.
+
+But wait, what about when len is zero? For example, plaintext is empty or contains only non-letters.
+
+In that case, the normalized string is empty. So, len is zero. So, r and c would be zero, but that's a problem.
+
+So, in code:
+
+if (len == 0)
+{
+    return "";
+}
+
+So, that's handled.
+
+Now, let's code step by step.
+
+First, normalization:
+
+var normalized = new StringBuilder();
+
+foreach (char c in plaintext)
+{
+    if (char.IsLetter(c))
+    {
+        normalized.Append(char.ToLower(c));
+    }
+}
+
+string normalizedStr = normalized.ToString();
+
+int len = normalizedStr.Length;
+
+if (len == 0)
+{
+    return "";
+}
+
+Compute r and c.
+
+int r = (int)Math.Sqrt(len);
+
+int c;
+
+if (r * r >= len)
+{
+    c = r;
+}
+else if (r * (r + 1) >= len)
+{
+    c = r + 1;
+}
+else
+{
+    r++;
+    c = r;
+}
+
+Wait, but what if r is zero? Because len is zero is already handled.
+
+So, len is at least 1.
+
+Now, compute the total length.
+
+int total = r * c;
+
+string padded = normalizedStr.PadRight(total, ' ');
+
+Now, build the ciphertext.
+
+StringBuilder ciphertext = new StringBuilder();
+
+for (int j = 0; j < c; j++)
+{
+    for (int i = 0; i < r; i++)
+    {
+        int index = i * c + j;
+        ciphertext.Append(padded[index]);
+    }
+}
+
+Now, split into chunks.
+
+List<string> chunks = new List<string>();
+
+for (int i = 0; i < ciphertext.Length; i += r)
+{
+    string chunk = ciphertext.ToString().Substring(i, r);
+    chunks.Add(chunk);
+}
+
+Wait, but wait: the ciphertext is of length r*c, which is the same as the padded string. So, the loop will run exactly c times, each time taking r characters.
+
+So, the code is correct.
+
+Now, join the chunks with spaces.
+
+return string.Join(" ", chunks);
+
+Wait, but in the sample, the output is:
+
+"imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau "
+
+Which is 8 chunks, each 7 characters, joined by spaces.
+
+Yes.
+
+But wait, in the sample, the last chunk is "sseoau " (with a space at the end). So, the code correctly includes the trailing space.
+
+So, the code should handle all cases.
+
+Now, let's test for len=0.
+
+If plaintext is empty, normalizedStr is empty. So, len=0, return empty.
+
+Another test case: plaintext is "a".
+
+len=1.
+
+r=1, c=1.
+
+padded is "a".
+
+ciphertext is "a".
+
+chunks is ["a"], joined as "a".
+
+Another test case: plaintext is "abcd".
+
+len=4.
+
+r=2, c=2.
+
+padded is "abcd".
+
+ciphertext is built as:
+
+j=0: a, c → "ac"
+
+j=1: b, d → "bd"
+
+so ciphertext is "acbd".
+
+Wait, no. Wait, the code for j=0:
+
+i=0: index 0 → 'a'
+
+i=1: index 2 → 'c'
+
+so, j=0 appends 'a' and 'c' → "ac".
+
+j=1: i=0: index 1 → 'b'; i=1: index 3 → 'd' → "bd".
+
+So, ciphertext is "acbd".
+
+Then, split into c=2 chunks of r=2:
+
+chunk 0: "ac"
+
+chunk 1: "bd"
+
+so, output is "ac bd".
+
+Wait, but according to the square code method, the ciphertext should be "acbd".
+
+Wait, but in the code, the ciphertext is built as "acbd", which is correct.
+
+Wait, no, in the code, the ciphertext is built as:
+
+for j=0, i=0: a, i=1: c → "ac"
+
+for j=1, i=0: b, i=1: d → "bd"
+
+so, ciphertext is "acbd".
+
+Then, split into 2 chunks of 2: "ac" and "bd".
+
+So, output is "ac bd".
+
+Which is correct.
+
+Another test case: plaintext is "abcd".
+
+So, the code returns "ac bd".
+
+Yes.
+
+Another test case: plaintext is "abc".
+
+len=3.
+
+r=1 (sqrt(3)=1.732, floor is 1).
+
+Check 1*1=1 <3.
+
+Check 1*2=2 <3.
+
+So, else clause: r=2, c=2.
+
+padded is "abc " (length 4).
+
+ciphertext is built as:
+
+j=0: a, c → "ac"
+
+j=1: b, ' ' → "b "
+
+so, ciphertext is "acb ".
+
+Wait, no:
+
+Wait, the padded string is "abc ".
+
+So, for j=0:
+
+i=0: index 0 → 'a'
+
+i=1: index 2 → 'c'
+
+so, j=0 appends 'a' and 'c' → "ac".
+
+j=1:
+
+i=0: index 1 → 'b'
+
+i=1: index 3 → ' '
+
+so, j=1 appends 'b' and ' ' → "b ".
+
+So, ciphertext is "acb ".
+
+Wait, no, because j runs from 0 to c-1 (1 in this case).
+
+So, j=0: 'a' and 'c' → "ac".
+
+j=1: 'b' and ' ' → "b ".
+
+So, ciphertext is "acb ".
+
+Wait, no, because for j=0, the code appends 'a' and 'c' → "ac".
+
+Then, j=1, appends 'b' and ' ' → "b ".
+
+So, the ciphertext is "acb ".
+
+Wait, but that's 4 characters.
+
+Then, split into c=2 chunks of r=2:
+
+chunk 0: "ac"
+
+chunk 1: "b "
+
+so, output is "ac b ".
+
+Yes.
+
+So, the code seems to handle that.
+
+Now, let's think about the code.
+
+Wait, in the code, when building the ciphertext, the index is i*c + j.
+
+Wait, for each column j, for each row i, the index is i*c + j.
+
+Yes.
+
+Because in the padded string, each row is c characters. So, row 0 is 0 to c-1, row 1 is c to 2c-1, etc.
+
+So, for row i, the starting index is i*c.
+
+So, the j-th character in row i is at i*c + j.
+
+Yes.
+
+So, the code is correct.
+
+Now, let's think about the code.
+
+Wait, in the code, the ciphertext is built as:
+
+for (int j = 0; j < c; j++)
+{
+    for (int i = 0; i < r; i++)
+    {
+        int index = i * c + j;
+        ciphertext.Append(padded[index]);
+    }
+}
+
+Yes.
+
+So, the code is correct.
+
+Now, let's implement this in C#.
+
+But wait, in C#, the Math.Sqrt returns a double. So, for len=54, (int)Math.Sqrt(54) is 7.
+
+Yes.
+
+Now, code:
+
+public static class CryptoSquare
+{
+    public static string Ciphertext(string plaintext)
+    {
+        // Normalize the input
+        var normalized = new System.Text.StringBuilder();
+        foreach (char c in plaintext)
+        {
+            if (char.IsLetter(c))
+            {
+                normalized.Append(char.ToLower(c));
+            }
+        }
+        string normalizedStr = normalized.ToString();
+        int len = normalizedStr.Length;
+
+        if (len == 0)
+        {
+            return "";
+        }
+
+        // Determine r and c
+        int r = (int)Math.Sqrt(len);
+        int c;
+
+        if (r * r >= len)
+        {
+            c = r;
+        }
+        else if (r * (r + 1) >= len)
+        {
+            c = r + 1;
+        }
+        else
+        {
+            r++;
+            c = r;
+        }
+
+        // Pad the normalized string to r*c length
+        int total = r * c;
+        string padded = normalizedStr.PadRight(total, ' ');
+
+        // Build the ciphertext
+        System.Text.StringBuilder ciphertext = new System.Text.StringBuilder();
+        for (int j = 0; j < c; j++)
+        {
+            for (int i = 0; i < r; i++)
+            {
+                int index = i * c + j;
+                ciphertext.Append(padded[index]);
+            }
+        }
+
+        // Split into chunks
+        List<string> chunks = new List<string>();
+        for (int i = 0; i < ciphertext.Length; i += r)
+        {
+            string chunk = ciphertext.ToString().Substring(i, r);
+            chunks.Add(chunk);
+        }
+
+        // Join with spaces
+        return string.Join(" ", chunks);
+    }
+}
+
+Wait, but in the sample, the output is:
+
+"imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau "
+
+Which is 8 chunks, each 7 characters.
+
+In the code, the ciphertext is built correctly, and the chunks are formed correctly.
+
+But wait, in the sample, the ciphertext is 56 characters, so 8 chunks of 7.
+
+Yes.
+
+Another test case: plaintext is "abcd".
+
+As discussed earlier, the code returns "ac bd".
+
+Yes.
+
+Another test case: plaintext is "a".
+
+The code returns "a".
+
+Yes.
+
+Another test case: plaintext is "abc".
+
+The code returns "ac b ".
+
+Yes.
+
+Another test case: plaintext is "abcd".
+
+The code returns "ac bd".
+
+Yes.
+
+Another test case: plaintext is "abcde".
+
+len=5.
+
+r=2 (sqrt(5)=2.236, floor is 2).
+
+Check 2*2=4 <5.
+
+Check 2*3=6 >=5. So c=3.
+
+padded is "abcde " (length 6).
+
+ciphertext is built as:
+
+j=0: a, d → "ad"
+
+j=1: b, e → "be"
+
+j=2: c, ' ' → "c "
+
+so, ciphertext is "adbec ".
+
+Wait, no.
+
+Wait, padded is "abcde ".
+
+So, for j=0:
+
+i=0: index 0 → 'a'
+
+i=1: index 3 → 'd'
+
+so, j=0 appends 'a' and 'd' → "ad".
+
+j=1:
+
+i=0: index 1 → 'b'
+
+i=1: index 4 → 'e'
+
+so, j=1 appends 'b' and 'e' → "be".
+
+j=2:
+
+i=0: index 2 → 'c'
+
+i=1: index 5 → ' '
+
+so, j=2 appends 'c' and ' ' → "c ".
+
+So, ciphertext is "adbec ".
+
+Wait, no, because j runs from 0 to 2.
+
+So, j=0: "ad"
+
+j=1: "be"
+
+j=2: "c "
+
+So, the ciphertext is "adbec ".
+
+Wait, no, because for j=0, the code appends 'a' and 'd' → "ad".
+
+j=1: 'b' and 'e' → "be".
+
+j=2: 'c' and ' ' → "c ".
+
+So, the ciphertext is "adbec ".
+
+Wait, no, because the code appends all j's in order. So, the ciphertext is "adbec ".
+
+Wait, no, the code appends j=0, then j=1, then j=2.
+
+So, the ciphertext is "ad" + "be" + "c " → "adbec ".
+
+Wait, but that's 6 characters.
+
+Then, split into c=3 chunks of r=2.
+
+So, chunk 0: 0-1 → "ad"
+
+chunk 1: 2-3 → "be"
+
+chunk 2: 4-5 → "c "
+
+So, the output is "ad be c ".
+
+Which is correct.
+
+Yes.
+
+So, the code seems to handle all cases correctly.
+
+I think this should solve the problem.
+
+</think>
+To solve this problem, we need to implement the classic square code cipher method to encode a given plaintext message. The process involves normalizing the input, arranging it into a rectangle, and then reading the message column-wise to form the ciphertext.
+
+### Approach
+1. **Normalization**: Remove all spaces and punctuation from the input text and convert it to lowercase.
+2. **Determine Rectangle Dimensions**: Calculate the dimensions of the rectangle (rows `r` and columns `c`) such that the rectangle is as square as possible. The conditions are:
+   - `r * c >= length of the normalized message`
+   - `c >= r`
+   - `c - r <= 1`
+3. **Padding**: If the length of the normalized message is less than `r * c`, pad the message with spaces to make it exactly `r * c` characters long.
+4. **Construct Ciphertext**: Read the characters column-wise from the padded message to form the ciphertext.
+5. **Chunking**: Split the ciphertext into chunks of `r` characters each and join them with spaces to form the final encoded message.
+
+### Solution Code
+```csharp
+using System;
+using System.Text;
+using System.Collections.Generic;
+
+public static class CryptoSquare
+{
+    public static string Ciphertext(string plaintext)
+    {
+        // Normalize the input: remove non-letters and convert to lowercase
+        var normalized = new StringBuilder();
+        foreach (char c in plaintext)
+        {
+            if (char.IsLetter(c))
+            {
+                normalized.Append(char.ToLower(c));
+            }
+        }
+        string normalizedStr = normalized.ToString();
+        int len = normalizedStr.Length;
+
+        if (len == 0)
+        {
+            return "";
+        }
+
+        // Determine the number of rows (r) and columns (c)
+        int r = (int)Math.Sqrt(len);
+        int c;
+
+        if (r * r >= len)
+        {
+            c = r;
+        }
+        else if (r * (r + 1) >= len)
+        {
+            c = r + 1;
+        }
+        else
+        {
+            r++;
+            c = r;
+        }
+
+        // Pad the normalized string to make its length equal to r * c
+        int total = r * c;
+        string padded = normalizedStr.PadRight(total, ' ');
+
+        // Build the ciphertext by reading columns
+        StringBuilder ciphertext = new StringBuilder();
+        for (int j = 0; j < c; j++)
+        {
+            for (int i = 0; i < r; i++)
+            {
+                int index = i * c + j;
+                ciphertext.Append(padded[index]);
+            }
+        }
+
+        // Split the ciphertext into chunks of r characters each
+        List<string> chunks = new List<string>();
+        for (int i = 0; i < ciphertext.Length; i += r)
+        {
+            string chunk = ciphertext.ToString().Substring(i, r);
+            chunks.Add(chunk);
+        }
+
+        // Join the chunks with spaces
+        return string.Join(" ", chunks);
+    }
+}
+```
+
+### Explanation
+1. **Normalization**: The input text is processed to remove any non-letter characters and convert the remaining characters to lowercase.
+2. **Rectangle Dimensions**: The dimensions of the rectangle are determined to ensure the message fits into a grid that is as close to a square as possible. This helps in maintaining the structure required for the square code cipher.
+3. **Padding**: The normalized message is padded with spaces to ensure it fits perfectly into the calculated grid dimensions.
+4. **Ciphertext Construction**: The message is read column-wise from the grid to form the ciphertext, which ensures the message is encoded correctly.
+5. **Chunking**: The ciphertext is split into equal parts (chunks) and joined with spaces to produce the final encoded message, ensuring readability and adherence to the required format.
+
+This approach efficiently encodes the message using the square code cipher method, ensuring the message is both correctly transformed and formatted.

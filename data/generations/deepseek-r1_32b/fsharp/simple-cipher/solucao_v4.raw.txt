@@ -1,0 +1,604 @@
+<think>
+Okay, I need to implement the Vigenère cipher in F#. Let's see. The starter code has a module called SimpleCipher with a type SimpleCipher that takes a key as a string. There are methods to get the key, encode, decode, and a constructor. Oh, and there's also a new() constructor which I think is the default one when no key is provided.
+
+First, I need to understand how the Vigenère cipher works. From the instructions, each letter in the plaintext is shifted by a corresponding letter in the key. The key repeats if it's shorter than the plaintext. So for example, if the key is "abcd" and the plaintext is "hello", the shifts are 0,1,2,3,0, which gives "hfnoo".
+
+So the steps for encoding are:
+1. For each character in the plaintext, determine the corresponding shift from the key.
+2. The shift is determined by the key's letters: 'a' is 0, 'b' is 1, etc.
+3. Apply the shift to the plaintext character. If it's a lowercase letter, shift it, else maybe leave it as is? Wait, the problem says the key is a series of lowercase letters, but what about the plaintext? The examples use lowercase, but the problem doesn't specify handling uppercase. So perhaps the plaintext is all lowercase letters, or maybe we should handle uppercase as well. Hmm, the problem says the key is lowercase, but the plaintext could be any case? Or perhaps the cipher only works with lowercase letters. The examples given are all lowercase, so maybe the plaintext is assumed to be lowercase. Or perhaps the cipher should preserve the case. The problem statement isn't clear. Wait, the problem says "the unencrypted string is called the plaintext" and the examples use lowercase. So perhaps the plaintext is treated as lowercase, or perhaps the cipher only works with lowercase letters. I think for this problem, we can assume that the plaintext is all lowercase letters, and the ciphertext will be lowercase as well. Or maybe the cipher should handle uppercase letters by converting them to lowercase first? Or perhaps the cipher only operates on lowercase letters, and other characters are left as is.
+
+Wait, the problem says that the key is a series of lowercase letters. So the key is always lowercase. But the plaintext could have any characters. Hmm, but the examples show that the plaintext is lowercase. So perhaps in this problem, the plaintext is considered to be lowercase, and the cipher operates on each character, shifting it as per the key. So I think the code should process each character in the plaintext, shifting it by the corresponding key's shift, but only if it's a lowercase letter. Or perhaps the problem expects that the plaintext is all lowercase letters, and the code can assume that.
+
+Wait, the problem says that the key is a series of lowercase letters, but the plaintext could be any string. So perhaps the code should handle any characters, but only shift the lowercase letters, leaving others as is. Or perhaps the problem expects that the plaintext is all lowercase letters. The examples given are all lowercase, so perhaps the code can assume that the plaintext is lowercase. So I'll proceed under that assumption.
+
+So, for each character in the plaintext, I'll get the corresponding shift from the key. The key is repeated as needed. So for the i-th character in the plaintext, the shift is the (i mod keyLength)-th character of the key.
+
+Wait, but the key could be empty? No, because in the constructor, if no key is provided, it generates a random key of at least 100 letters. So the key is never empty.
+
+So for the Encode method:
+
+- For each character in plaintext:
+   - Get the corresponding key character. The key is repeated cyclically.
+   - Compute the shift: keyChar - 'a' gives 0 for 'a', 1 for 'b', etc.
+   - Shift the plaintext character by the shift. But since it's a substitution cipher, each letter is shifted. So for example, 'a' shifted by 0 remains 'a', 'b' shifted by 1 becomes 'c', etc. But wait, the Vigenère cipher is a polyalphabetic substitution cipher. So each letter is shifted by the key's corresponding letter's value.
+
+Wait, but in the Vigenère cipher, the shift is done modulo 26. So for example, if the plaintext is 'z' and the shift is 1, it becomes 'a'. So the code needs to handle wrapping around.
+
+So for a character c in the plaintext, the encoded character is (c - 'a' + shift) mod 26 + 'a'.
+
+Similarly, for decoding, it's (c - 'a' - shift) mod 26 + 'a'. But wait, mod can give negative numbers, so perhaps adding 26 before taking mod 26 to ensure it's positive.
+
+So for the Encode method:
+
+Loop through each character in plaintext. For each index i, get the key character at position i mod keyLength. Compute shift as (keyChar - 'a'). Then, for the plaintext character, compute newChar = (plaintextChar - 'a' + shift) % 26 + 'a'.
+
+But wait, what about non-alphabet characters? The problem says the key is a series of lowercase letters, but the plaintext could have any characters. So perhaps the code should only process lowercase letters, and leave other characters as is. Or perhaps the problem expects that the plaintext is all lowercase letters. The examples given are all lowercase, so perhaps the code can assume that the plaintext is lowercase.
+
+So, in the code, for each character in plaintext, if it's a lowercase letter, shift it. Else, leave it as is.
+
+Wait, but the problem statement says that the key is a series of lowercase letters, but the plaintext is just a string. So perhaps the code should handle any characters, but only shift the lowercase letters. So in the code, for each character in plaintext, if it's between 'a' and 'z', then shift it. Else, leave it as is.
+
+So, in F#, for each character in the plaintext string:
+
+if Char.IsLower(c) then shift it, else leave it.
+
+So, in the Encode method:
+
+plaintext is a string. For each i in 0 to len(plaintext)-1:
+
+c = plaintext[i]
+
+if c is lowercase:
+
+   keyIndex = i % keyLength
+
+   shift = keyChars[keyIndex] - 'a'
+
+   shifted = (c - 'a' + shift) % 26
+
+   newC = (shifted % 26) + 'a'
+
+else:
+
+   newC = c
+
+So, that's the plan for Encode.
+
+Similarly, for Decode:
+
+for each c in ciphertext:
+
+if c is lowercase:
+
+   keyIndex = i % keyLength
+
+   shift = keyChars[keyIndex] - 'a'
+
+   shifted = (c - 'a' - shift) % 26
+
+   if shifted is negative, add 26 to make it positive.
+
+   newC = (shifted % 26) + 'a'
+
+else:
+
+   newC = c
+
+Wait, but in F#, the modulo operator can return negative numbers if the dividend is negative. So for example, (-1) % 26 is 25 in some languages, but in F#, I think it's -1. So to handle negative shifts correctly, perhaps compute (c - 'a' - shift + 26) % 26.
+
+Wait, let's see: (c - 'a') is 0-25. shift is 0-25.
+
+So (c - 'a' - shift) can be as low as -25.
+
+So adding 26 before mod 26 ensures it's positive.
+
+So for decoding:
+
+shifted = (c - 'a' - shift + 26) % 26
+
+then newC = shifted + 'a'
+
+Yes.
+
+Now, the key is stored as a string. So in the SimpleCipher type, the key is a string. The Key property returns this string.
+
+The constructor can take a key, or if no key is provided, generate a random key of at least 100 letters.
+
+So, the new() constructor needs to generate a random key of at least 100 letters.
+
+How to generate a random key in F#? We can use System.Random to generate random lowercase letters.
+
+So, in the new() constructor, create a new instance with a key generated as a string of 100 random lowercase letters.
+
+Wait, the problem says "at least 100", so perhaps 100 is sufficient.
+
+So, in the constructor:
+
+if the key is provided, use it. Else, generate a random key of 100 letters.
+
+Wait, the starter code has:
+
+new() = failwith "You need to implement this function."
+
+So, the constructor without parameters needs to generate a random key.
+
+So, in F#, the code would be:
+
+new() = SimpleCipher(generateRandomKey())
+
+where generateRandomKey() is a function that returns a string of 100 random lowercase letters.
+
+So, how to implement generateRandomKey().
+
+In F#, we can create a new Random instance, then for each of the 100 characters, generate a random number between 0 and 25, then add to 'a' to get the character.
+
+So, code for generateRandomKey:
+
+let generateRandomKey() =
+    let random = System.Random()
+    let keyLength = 100
+    let key = 
+        [0..keyLength-1]
+        |> List.map (fun _ -> 
+            let r = random.Next(0, 26)
+            char (int 'a' + r))
+        |> string
+    key
+
+Wait, but in F#, the Random instance is created each time, which is fine.
+
+So, the constructor without parameters would create a new SimpleCipher with this generated key.
+
+Now, the Key property is a getter that returns the key.
+
+So, the SimpleCipher type has a private field for the key, and the Key property returns it.
+
+Wait, but in F#, the type is defined with a constructor that takes the key. So the type would have a private field, say, key, and the Key property returns it.
+
+So, in the starter code, the type is defined as:
+
+type SimpleCipher(key: string) = ...
+
+So, the key is passed in the constructor and stored as a field.
+
+So, the Key property is a getter that returns this field.
+
+So, the code would have:
+
+member __.Key with get() = key
+
+So, that's straightforward.
+
+Now, putting it all together.
+
+Implement the Encode and Decode methods.
+
+So, for Encode:
+
+plaintext is a string. For each character in plaintext, at position i, get the corresponding key character at position i mod keyLength.
+
+Compute the shift, then shift the character.
+
+So, in F#, the code would be:
+
+member __.Encode(plaintext) = 
+    let keyChars = key.ToCharArray()
+    let keyLength = keyChars.Length
+    plaintext
+    |> Seq.mapi (fun i c ->
+        if Char.IsLower(c) then
+            let shift = keyChars[i % keyLength] - 'a'
+            let shifted = (int c - int 'a' + shift) % 26
+            char (shifted + int 'a')
+        else
+            c)
+    |> string
+
+Wait, but in F#, the modulo operator can return negative numbers if the first operand is negative. So, for example, (int c - 'a' + shift) could be 26, which mod 26 is 0, which is correct. But if it's 27, mod 26 is 1, which is correct. So no problem there.
+
+Wait, but what if the sum is 26? 26 mod 26 is 0, which is correct.
+
+So, that's correct.
+
+Similarly, for Decode:
+
+member __.Decode(ciphertext) = 
+    let keyChars = key.ToCharArray()
+    let keyLength = keyChars.Length
+    ciphertext
+    |> Seq.mapi (fun i c ->
+        if Char.IsLower(c) then
+            let shift = keyChars[i % keyLength] - 'a'
+            let shifted = (int c - int 'a' - shift + 26) % 26
+            char (shifted + int 'a')
+        else
+            c)
+    |> string
+
+Wait, adding 26 before mod 26 ensures that the result is positive. So for example, if (int c - 'a' - shift) is -1, adding 26 gives 25, mod 26 is 25, which is correct.
+
+Yes.
+
+Now, what about the case where the key is longer than the plaintext? No problem, because the key is accessed via i mod keyLength, which cycles through the key.
+
+Now, testing the examples.
+
+Example 1:
+
+Key is "abcd", plaintext is "hello".
+
+The shifts are 0,1,2,3,0.
+
+h (7) +0 = h (7)
+e (4) +1 = f (5)
+l (11) +2 = n (13)
+l (11) +3 = o (14)
+o (14) +0 = o (14)
+So ciphertext is "hfnoo".
+
+Which matches the example.
+
+Another example: key is "a", plaintext is "iamapandabear".
+
+Shift is 0 for all, so ciphertext is same as plaintext.
+
+Another example: key is "dddddd", which is shift 3 for each character.
+
+So, "iamapandabear" becomes "ldpdsdqgdehdu".
+
+Yes.
+
+So, the code should handle these cases.
+
+Now, what about non-lowercase letters? For example, if the plaintext has uppercase letters or symbols, they are left as is.
+
+So, for example, plaintext is "Hello, World!", the code would process 'h' as lowercase, but 'H' is uppercase, so it's left as is.
+
+Wait, but in the code, the condition is Char.IsLower(c). So, for 'H', which is uppercase, it's not processed, and left as is.
+
+So, the ciphertext would have the same uppercase letters as the plaintext.
+
+Is that correct? The problem statement doesn't specify, but the examples are all lowercase. So perhaps the code is correct as is.
+
+Now, the constructor.
+
+The new() constructor needs to generate a key of at least 100 letters. So, in the code, the new() constructor is:
+
+new() = SimpleCipher(generateRandomKey())
+
+where generateRandomKey() is a helper function that creates a string of 100 random lowercase letters.
+
+So, in F#, the code would be:
+
+let generateRandomKey() =
+    let random = System.Random()
+    let keyLength = 100
+    let key = 
+        [0..keyLength-1]
+        |> List.map (fun _ -> 
+            let r = random.Next(0, 26)
+            char (int 'a' + r))
+        |> string
+    key
+
+But in F#, functions are defined inside the module, so perhaps the helper function is inside the module.
+
+Wait, the starter code is a module called SimpleCipher, which contains the type SimpleCipher.
+
+So, the helper function can be inside the module.
+
+So, in the module, define generateRandomKey as a private function.
+
+So, in the module:
+
+module SimpleCipher =
+
+    let private generateRandomKey() =
+        let random = System.Random()
+        let keyLength = 100
+        let key = 
+            [0..keyLength-1]
+            |> List.map (fun _ -> 
+                let r = random.Next(0, 26)
+                char (int 'a' + r))
+            |> string
+        key
+
+    type SimpleCipher(key: string) =
+        // ... 
+
+So, the new() constructor can call this function.
+
+Wait, but in F#, the new() constructor is part of the type, so perhaps the helper function needs to be accessible.
+
+Alternatively, the helper function can be inside the type.
+
+But in F#, functions inside a type are methods, not static functions. So perhaps it's better to have the helper function inside the module.
+
+So, the new() constructor would be:
+
+new() = SimpleCipher(generateRandomKey())
+
+So, putting it all together.
+
+Now, putting all the code together.
+
+The module SimpleCipher contains the type SimpleCipher, which has the Key property, Encode, Decode, and constructors.
+
+So, the code would look like this:
+
+module SimpleCipher
+
+type SimpleCipher(key: string) =
+    let key = key
+
+    member __.Key with get() = key
+
+    member __.Encode(plaintext: string) =
+        let keyChars = key.ToCharArray()
+        let keyLength = keyChars.Length
+        plaintext
+        |> Seq.mapi (fun i c ->
+            if Char.IsLower(c) then
+                let shift = keyChars[i % keyLength] - 'a'
+                let shifted = (int c - int 'a' + shift) % 26
+                char (shifted + int 'a')
+            else
+                c)
+        |> string
+
+    member __.Decode(ciphertext: string) =
+        let keyChars = key.ToCharArray()
+        let keyLength = keyChars.Length
+        ciphertext
+        |> Seq.mapi (fun i c ->
+            if Char.IsLower(c) then
+                let shift = keyChars[i % keyLength] - 'a'
+                let shifted = (int c - int 'a' - shift + 26) % 26
+                char (shifted + int 'a')
+            else
+                c)
+        |> string
+
+    new() = 
+        let generateRandomKey() =
+            let random = System.Random()
+            let keyLength = 100
+            let key = 
+                [0..keyLength-1]
+                |> List.map (fun _ -> 
+                    let r = random.Next(0, 26)
+                    char (int 'a' + r))
+                |> string
+            key
+        SimpleCipher(generateRandomKey())
+
+Wait, but in F#, the new() constructor can't have a function inside it. So perhaps the helper function should be defined outside.
+
+Alternatively, the helper function can be inside the module.
+
+So, perhaps the helper function is defined in the module, not inside the type.
+
+So, the code would be:
+
+module SimpleCipher
+
+let private generateRandomKey() =
+    let random = System.Random()
+    let keyLength = 100
+    let key = 
+        [0..keyLength-1]
+        |> List.map (fun _ -> 
+            let r = random.Next(0, 26)
+            char (int 'a' + r))
+        |> string
+    key
+
+type SimpleCipher(key: string) =
+    let key = key
+
+    member __.Key with get() = key
+
+    member __.Encode(plaintext: string) =
+        let keyChars = key.ToCharArray()
+        let keyLength = keyChars.Length
+        plaintext
+        |> Seq.mapi (fun i c ->
+            if Char.IsLower(c) then
+                let shift = keyChars[i % keyLength] - 'a'
+                let shifted = (int c - int 'a' + shift) % 26
+                char (shifted + int 'a')
+            else
+                c)
+        |> string
+
+    member __.Decode(ciphertext: string) =
+        let keyChars = key.ToCharArray()
+        let keyLength = keyChars.Length
+        ciphertext
+        |> Seq.mapi (fun i c ->
+            if Char.IsLower(c) then
+                let shift = keyChars[i % keyLength] - 'a'
+                let shifted = (int c - int 'a' - shift + 26) % 26
+                char (shifted + int 'a')
+            else
+                c)
+        |> string
+
+    new() = SimpleCipher(generateRandomKey())
+
+Yes, that should work.
+
+Wait, but in F#, the new() constructor is part of the type, so it can call the generateRandomKey function which is in the same module.
+
+Yes.
+
+So, this should cover all the cases.
+
+Testing:
+
+Test case 1: key is "abcd", plaintext is "hello".
+
+Encode should return "hfnoo".
+
+Let's see:
+
+h (7) +0 =7 → h
+
+e (4) +1=5 → f
+
+l (11)+2=13 →n
+
+l (11)+3=14 →o
+
+o (14)+0=14 →o
+
+So, "hfnoo".
+
+Yes.
+
+Test case 2: key is "a", plaintext is "hello".
+
+Each shift is 0. So ciphertext is "hello".
+
+Yes.
+
+Test case 3: key is "dddddd", plaintext is "iamapandabear".
+
+Each shift is 3.
+
+i → l
+
+a → d
+
+m → p
+
+a → d
+
+p → s
+
+a → d
+
+n → q
+
+d → g
+
+a → d
+
+b → e
+
+a → d
+
+r → u
+
+So, "ldpdsdqgdehdu".
+
+Yes.
+
+Another test case: key is "abcd", plaintext is "xyz".
+
+Shifts are 0,1,2.
+
+x (23) +0=23 →x
+
+y (24)+1=25 →z
+
+z (25)+2=27 mod26=1 →b.
+
+So ciphertext is "xzb".
+
+Yes.
+
+Now, what about a plaintext with uppercase letters?
+
+For example, plaintext is "Hello".
+
+H is uppercase, so left as is.
+
+e is lowercase, shifted by 0 (if key is "a").
+
+So, ciphertext is "Hfllp" if key is "a".
+
+Wait, no. Wait, the key is "a", so shift is 0. So e remains e.
+
+Wait, no: in the code, only lowercase letters are shifted. So in the plaintext "Hello", 'H' is uppercase, so it's left as is. 'e' is lowercase, shifted by 0 → remains 'e'. 'l' is lowercase, shifted by 0 → 'l'. 'l' → 'l'. 'o' → 'o'. So ciphertext is "Hello".
+
+Yes.
+
+So, the code handles uppercase letters correctly.
+
+Another test case: plaintext is "Hello, World!", key is "a".
+
+Ciphertext is "Hello, World!".
+
+Yes.
+
+So, the code seems correct.
+
+</think>
+To solve this problem, we need to implement the Vigenère cipher, which is a method of encrypting alphabetic text by using a simple form of polyalphabetic substitution. The cipher uses a keyword to determine the shift for each letter in the plaintext. If no keyword is provided, a random keyword of at least 100 lowercase letters is generated.
+
+### Approach
+1. **Understanding the Vigenère Cipher**: Each letter in the plaintext is shifted by a number of positions determined by the corresponding letter in the keyword. The keyword is repeated cyclically to match the length of the plaintext.
+2. **Encoding**: For each character in the plaintext, determine the shift using the corresponding character in the keyword. Convert the character to its corresponding position in the alphabet, apply the shift, and convert it back to a character.
+3. **Decoding**: Reverse the encoding process by shifting each character in the ciphertext back by the shift determined by the keyword.
+4. **Handling Non-Lowercase Characters**: Only lowercase letters are shifted; other characters (such as uppercase letters, numbers, and symbols) are left unchanged.
+5. **Random Key Generation**: If no key is provided, generate a random key of 100 lowercase letters using a random number generator.
+
+### Solution Code
+```fsharp
+module SimpleCipher
+
+let private generateRandomKey() =
+    let random = System.Random()
+    let keyLength = 100
+    let key = 
+        [0..keyLength-1]
+        |> List.map (fun _ -> 
+            let r = random.Next(0, 26)
+            char (int 'a' + r))
+        |> string
+    key
+
+type SimpleCipher(key: string) =
+    let key = key
+
+    member __.Key with get() = key
+
+    member __.Encode(plaintext: string) =
+        let keyChars = key.ToCharArray()
+        let keyLength = keyChars.Length
+        plaintext
+        |> Seq.mapi (fun i c ->
+            if Char.IsLower(c) then
+                let shift = keyChars[i % keyLength] - 'a'
+                let shifted = (int c - int 'a' + shift) % 26
+                char (shifted + int 'a')
+            else
+                c)
+        |> string
+
+    member __.Decode(ciphertext: string) =
+        let keyChars = key.ToCharArray()
+        let keyLength = keyChars.Length
+        ciphertext
+        |> Seq.mapi (fun i c ->
+            if Char.IsLower(c) then
+                let shift = keyChars[i % keyLength] - 'a'
+                let shifted = (int c - int 'a' - shift + 26) % 26
+                char (shifted + int 'a')
+            else
+                c)
+        |> string
+
+    new() = SimpleCipher(generateRandomKey())
+```
+
+### Explanation
+- **Key Generation**: The `generateRandomKey` function creates a string of 100 random lowercase letters using `System.Random`.
+- **Encoding**: The `Encode` method processes each character in the plaintext. If the character is a lowercase letter, it shifts it according to the corresponding character in the keyword. Non-lowercase characters are left unchanged.
+- **Decoding**: The `Decode` method reverses the encoding process by shifting each character back by the corresponding shift value from the keyword.
+- **Cyclic Key Usage**: The keyword is used cyclically, meaning it repeats as necessary to match the length of the plaintext or ciphertext.
+
+This implementation ensures that the Vigenère cipher is correctly applied, handling both encoding and decoding efficiently while preserving non-lowercase characters.

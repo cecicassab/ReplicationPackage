@@ -1,0 +1,475 @@
+<think>
+Okay, I need to solve this knapsack problem using Clojure. Let's think about how to approach this.
+
+The problem is the classic 0/1 knapsack problem. Each item can be either taken or left, and the goal is to maximize the total value without exceeding the maximum weight.
+
+Hmm, the starter code is a function called maximum-value that takes maximum-weight and items. So I need to implement this function.
+
+First, I should consider the structure of the items. Each item is a map with :weight and :value. So I'll probably need to extract these for each item.
+
+The standard approach for the 0/1 knapsack is dynamic programming. The idea is to build a table where each entry dp[i][w] represents the maximum value achievable with the first i items and a weight limit of w.
+
+Wait, but in Clojure, dealing with 2D arrays might be a bit tricky. Alternatively, I can use a one-dimensional array and update it in reverse order to save space.
+
+Let me outline the steps:
+
+1. Initialize a DP array where dp[w] represents the maximum value achievable with weight w.
+2. For each item, iterate through the weights from maximum down to the item's weight.
+3. For each weight w, update dp[w] as the maximum of its current value or the value of taking the item plus dp[w - item's weight].
+
+Yes, that makes sense. So the steps are:
+
+- Initialize dp as a vector of size (max-weight + 1), filled with 0s.
+- For each item in items:
+   - For w from max-weight down to item's weight:
+      - dp[w] = max(dp[w], dp[w - item.weight] + item.value)
+- The result is dp[max-weight]
+
+But wait, what if the maximum weight is zero? Or if items are empty? Well, according to the problem statement, all values are strictly positive, but the maximum weight could be zero, which would return zero.
+
+So let's think about the code structure.
+
+First, extract the weights and values from the items. For each item, I can get its weight and value.
+
+Then, for each item, loop from the maximum weight down to the item's weight, updating the dp array.
+
+In Clojure, I can create a vector for dp, initialized to zeros. The size is (max-weight + 1).
+
+Wait, but what if the maximum weight is zero? Then the vector is size 1, and dp[0] is 0.
+
+So, let's proceed.
+
+Let me write some pseudocode:
+
+Initialize dp as a vector of (max-weight + 1) zeros.
+
+For each item in items:
+   weight = item's weight
+   value = item's value
+   for w from max-weight down to weight:
+       if dp[w - weight] + value > dp[w]:
+           dp[w] = dp[w - weight] + value
+
+Finally, return dp[max-weight]
+
+Yes, that's the plan.
+
+Now, in Clojure, I can represent dp as a vector. Since vectors are mutable in Clojure, but in a functional way, perhaps I should create a new vector each time, but that's not efficient. Alternatively, since we're updating in place, perhaps using a mutable structure like an array would be better. But in Clojure, using a vector and modifying it in place is possible with the help of functions like assoc.
+
+Wait, but for each item, I'm modifying the dp array. So for each item, I can create a new array based on the previous state.
+
+Wait, no. Because for each item, the updates are done in reverse order, so each step depends on the previous state of dp. So, perhaps it's better to use a mutable structure, like an array, and update it in place.
+
+But in Clojure, the idiomatic way is to use immutable data structures. So perhaps I can manage with a vector and for each item, create a new version of the dp vector.
+
+Wait, but that might be inefficient for large max-weight. But given that the problem is a programming challenge, perhaps the constraints are manageable.
+
+Alternatively, perhaps using a transient vector would be more efficient, but I'm not sure.
+
+Let me think about how to implement this.
+
+First, I'll get the maximum weight and the items.
+
+Then, I'll create a vector dp of size (max-weight + 1), initialized to 0.
+
+Then, for each item in items:
+
+   weight = (get item :weight)
+   value = (get item :value)
+
+   if weight > max-weight, skip this item because it can't be taken.
+
+   Then, for w from max-weight down to weight:
+
+       current = (get dp w)
+       candidate = (get dp (- w weight)) + value
+       if candidate > current:
+           set dp[w] to candidate
+
+But in Clojure, since vectors are immutable, I can't just set dp[w]. So I need to create a new vector each time.
+
+Wait, but that's not efficient. So perhaps I should use a different approach.
+
+Wait, perhaps I can represent dp as a hash map, where the keys are the weights, and the values are the maximum values. But that might complicate things.
+
+Alternatively, perhaps using a mutable array is better. So I can use a Java array, which is mutable.
+
+In Clojure, I can create an array using (make-array). So let's try that.
+
+So, the steps in code:
+
+(defn maximum-value [max-weight items]
+  (let [dp (make-array Long/TYPE (inc max-weight))]
+    (dotimes [w (inc max-weight)]
+      (aset dp w 0))
+    (doseq [item items]
+      (let [weight (:weight item)
+            value (:value item)]
+        (when (<= weight max-weight)
+          (loop [w max-weight]
+            (when (>= w weight)
+              (let [current (aget dp w)
+                    candidate (+ (aget dp (- w weight)) value)]
+                (when (> candidate current)
+                  (aset dp w candidate)))
+              (recur (dec w)))))))
+    (aget dp max-weight)))
+
+Wait, but in the loop, for each item, we loop from max-weight down to weight. So for each w in that range, we check if taking the item gives a better value.
+
+But wait, in the code above, the loop is written as a recursive function. But for each item, the loop is from max-weight down to weight.
+
+Wait, but in the code, the loop is written as a recursive function. So for each item, we start at max-weight, and for each w >= weight, we check if the current value is less than the candidate.
+
+But in the code, the loop is written as:
+
+(loop [w max-weight]
+  (when (>= w weight)
+    ... 
+    (recur (dec w))))
+
+Wait, but that would process w from max-weight down to weight, inclusive.
+
+Yes, that's correct.
+
+Wait, but in the code, the loop is inside the doseq for each item. So for each item, we process all possible weights in reverse order.
+
+But wait, in the code, the aset is done in the loop. So for each w, if the candidate is better, we update dp[w].
+
+Yes.
+
+But wait, in the code, the loop is written as:
+
+(when (>= w weight)
+  (let [current (aget dp w)
+        candidate (+ (aget dp (- w weight)) value)]
+  (when (> candidate current)
+    (aset dp w candidate)))
+(recur (dec w)))
+
+So for each w, starting from max-weight down to weight, we check if taking the item gives a better value.
+
+Yes, that's correct.
+
+But wait, in the code, the loop is written as a recursive function. So for each item, we start at max-weight, and for each w >= weight, we process it.
+
+But in the code, the loop is inside the doseq, which iterates over each item.
+
+Yes.
+
+So, the code initializes the dp array to all zeros. Then, for each item, it processes each weight from max down to the item's weight, updating the dp array.
+
+At the end, the maximum value is dp[max-weight].
+
+Testing this code with the example:
+
+Items: [
+  { "weight": 5, "value": 10 },
+  { "weight": 4, "value": 40 },
+  { "weight": 6, "value": 30 },
+  { "weight": 4, "value": 50 }
+]
+
+Max weight: 10.
+
+Let's see:
+
+Initialize dp[0..10] to 0.
+
+Process first item: weight 5, value 10.
+
+Loop w from 10 down to 5.
+
+For each w, check if dp[w -5] +10 > dp[w].
+
+Initially, all dp are 0.
+
+So for w=5: dp[0] +10 =10>0 → set dp[5]=10.
+
+w=6: dp[1] is 0 → 0+10=10>0 → set dp[6]=10.
+
+Similarly, w=7: dp[2] is 0 → 10>0 → set to 10.
+
+Same for w=8,9,10: dp[w] becomes 10.
+
+So after first item, dp[5..10] are 10.
+
+Next item: weight 4, value 40.
+
+Loop from 10 down to 4.
+
+For w=10:
+
+Check dp[10-4=6] which is 10 → 10+40=50> current dp[10] (10) → set to 50.
+
+w=9: dp[5] is 10 → 10+40=50> current dp[9] (10) → set to 50.
+
+w=8: dp[4] is 0 → 0+40=40> current dp[8] (10) → set to 40.
+
+w=7: dp[3] is 0 → 40>10 → set to 40.
+
+w=6: dp[2] is 0 → 40>10 → set to 40.
+
+w=5: dp[1] is 0 → 40>10 → set to 40.
+
+w=4: dp[0] is 0 → 40>0 → set to 40.
+
+So after this item, dp[4] is 40, dp[5] is 40, dp[6] is 40, etc.
+
+Wait, but for w=4, it's 40.
+
+Next item: weight 6, value 30.
+
+Loop from 10 down to 6.
+
+For w=10:
+
+dp[10-6=4] is 40 → 40+30=70> current dp[10] (50) → set to 70.
+
+w=9: dp[3] is 0 → 30> current dp[9] (50?) Wait, no. Wait, after the second item, dp[9] was 50.
+
+Wait, let's retrace:
+
+After second item, for w=9, dp[9] was set to 50.
+
+Now, for the third item (weight 6, value 30):
+
+w=10: dp[4] is 40 → 40+30=70>50 → set to 70.
+
+w=9: 9-6=3 → dp[3] is 0 → 30>50? No. So no change.
+
+w=8: 8-6=2 → dp[2] is 0 → 30>40? No.
+
+w=7: 7-6=1 → dp[1] is 0 → 30>40? No.
+
+w=6: 6-6=0 → dp[0] is 0 → 30>40? No.
+
+So after this item, dp[10] is 70, others remain as before.
+
+Next item: weight 4, value 50.
+
+Loop from 10 down to 4.
+
+w=10:
+
+dp[10-4=6] is 40 → 40+50=90>70 → set to 90.
+
+w=9:
+
+dp[5] is 40 → 40+50=90>50 → set to 90.
+
+w=8:
+
+dp[4] is 40 → 40+50=90>40 → set to 90.
+
+w=7:
+
+dp[3] is 0 → 50>40? Yes. So set to 50.
+
+w=6:
+
+dp[2] is 0 → 50>40 → set to 50.
+
+w=5:
+
+dp[1] is 0 → 50>40 → set to 50.
+
+w=4:
+
+dp[0] is 0 → 50>40 → set to 50.
+
+So after this item, dp[4] is 50, dp[5] is 50, dp[6] is 50, dp[7] is 50, dp[8] is 90, dp[9] is 90, dp[10] is 90.
+
+So the maximum value is 90, which is correct.
+
+So the code seems to handle this correctly.
+
+But wait, in the code, the loop is written as a recursive function. So for each item, it's processing each w from max-weight down to the item's weight.
+
+But in Clojure, recursion can be a problem for large max-weight, but for the problem's constraints, perhaps it's acceptable.
+
+Alternatively, perhaps using a loop with a for loop would be more efficient, but in Clojure, for loops are not as straightforward as in other languages.
+
+Wait, but in the code above, for each item, the loop is implemented recursively. So for each item, it's a loop from max-weight down to the item's weight.
+
+But in the code, the loop is written as:
+
+(loop [w max-weight]
+  (when (>= w weight)
+    (let [current (aget dp w)
+          candidate (+ (aget dp (- w weight)) value)]
+      (when (> candidate current)
+        (aset dp w candidate)))
+    (recur (dec w))))
+
+So for each w starting from max-weight down to weight, inclusive.
+
+Yes, that's correct.
+
+But wait, in the code, the loop is inside the doseq, which iterates over each item.
+
+So for each item, the loop runs from max-weight down to the item's weight.
+
+Yes.
+
+So the code should work.
+
+But wait, in the code, the initial dp is a Long array. So when we do (aget dp w), it's getting the value as a long.
+
+Yes.
+
+Testing this code with the sample input should give 90.
+
+Another test case: if max-weight is 0, returns 0.
+
+If items are empty, returns 0.
+
+If an item's weight is larger than max-weight, it's skipped.
+
+Yes.
+
+So the code should handle all these cases.
+
+But wait, in the code, the loop is written as:
+
+(when (<= weight max-weight)
+  (loop ... ))
+
+So if the item's weight is larger than max-weight, it's skipped.
+
+Yes.
+
+So the code should be correct.
+
+Now, let's write the code.
+
+Wait, but in the code, the loop is written as a recursive function. So for each item, it's a loop from max-weight down to weight.
+
+But in Clojure, recursion can hit stack limits for large max-weight. So perhaps using a loop with a for loop would be better.
+
+Alternatively, perhaps using a while loop.
+
+Wait, but in Clojure, the loop macro can be used with a step.
+
+Wait, perhaps a better approach is to use a for loop with a step of -1.
+
+But in Clojure, the for loop is more for generating sequences, not for iterating with a step.
+
+Alternatively, perhaps using a while loop.
+
+So, perhaps the code can be rewritten as:
+
+(doseq [item items]
+  (let [weight (:weight item)
+        value (:value item)]
+    (when (<= weight max-weight)
+      (let [w (atom max-weight)]
+        (while (>= @w weight)
+          (let [current (aget dp @w)
+                candidate (+ (aget dp (- @w weight)) value)]
+            (when (> candidate current)
+              (aset dp @w candidate)))
+          (swap! w dec))))))
+
+But using atoms for w might be a bit messy.
+
+Alternatively, perhaps using a for loop with a step.
+
+Wait, perhaps using a for loop with a range from max-weight down to weight, stepping by -1.
+
+So:
+
+(doseq [item items]
+  (let [weight (:weight item)
+        value (:value item)]
+    (when (<= weight max-weight)
+      (doseq [w (range max-weight (dec weight) -1)]
+        (let [current (aget dp w)
+              candidate (+ (aget dp (- w weight)) value)]
+          (when (> candidate current)
+            (aset dp w candidate)))))))
+
+Yes, that's better. So for each item, for w in (range max-weight (dec weight) -1), which is from max-weight down to weight, inclusive.
+
+So the code can be rewritten to use a doseq with a range.
+
+This would avoid the recursive loop and potential stack issues.
+
+So the code becomes:
+
+(defn maximum-value [max-weight items]
+  (let [dp (make-array Long/TYPE (inc max-weight))]
+    (dotimes [w (inc max-weight)]
+      (aset dp w 0))
+    (doseq [item items]
+      (let [weight (:weight item)
+            value (:value item)]
+        (when (<= weight max-weight)
+          (doseq [w (range max-weight (dec weight) -1)]
+            (let [current (aget dp w)
+                  candidate (+ (aget dp (- w weight)) value)]
+              (when (> candidate current)
+                (aset dp w candidate)))))))
+    (aget dp max-weight)))
+
+Yes, this should work.
+
+Testing this code with the sample input:
+
+After processing each item, the dp array should be updated correctly.
+
+So the code should return 90 for the sample.
+
+Another test case: if max-weight is 4, and items are the same.
+
+Then, the maximum value is 50 (item 4).
+
+Yes.
+
+So the code should handle that.
+
+I think this should solve the problem.
+
+</think>
+To solve this problem, we need to determine the maximum value Lhakpa can carry in her knapsack without exceeding its weight limit. This is a classic 0/1 knapsack problem where each item can either be taken or left behind.
+
+### Approach
+The approach to solve this problem involves using dynamic programming (DP) to efficiently compute the maximum value that can be carried. The key idea is to build a DP array where each entry `dp[w]` represents the maximum value achievable with a weight limit `w`.
+
+1. **Initialization**: Create a DP array of size `max-weight + 1` initialized to zeros. This array will store the maximum value for each possible weight from 0 to `max-weight`.
+
+2. **Iterate Over Items**: For each item, update the DP array from the maximum weight down to the item's weight. This ensures that each item is only considered once per weight limit.
+
+3. **Update DP Array**: For each weight `w` from `max-weight` down to the item's weight, check if taking the item would result in a higher value than the current value stored in `dp[w]`. If so, update `dp[w]` to this new value.
+
+4. **Result Extraction**: The value at `dp[max-weight]` after processing all items will be the maximum value achievable without exceeding the weight limit.
+
+### Solution Code
+```clojure
+(ns knapsack)
+
+(defn maximum-value
+  "Calculates the maximum value that can be packed."
+  [maximum-weight items]
+  (let [dp (make-array Long/TYPE (inc maximum-weight))]
+    (dotimes [w (inc maximum-weight)]
+      (aset dp w 0))
+    (doseq [item items]
+      (let [weight (:weight item)
+            value (:value item)]
+        (when (<= weight maximum-weight)
+          (doseq [w (range maximum-weight (dec weight) -1)]
+            (let [current (aget dp w)
+                  candidate (+ (aget dp (- w weight)) value)]
+              (when (> candidate current)
+                (aset dp w candidate)))))))
+    (aget dp maximum-weight)))
+```
+
+### Explanation
+- **Initialization**: The DP array is initialized to zeros, representing that with zero weight, the value is zero.
+- **Item Processing**: For each item, we check all possible weights from the maximum weight down to the item's weight. This ensures that each item is only considered once per weight limit, preventing multiple inclusions of the same item.
+- **DP Array Update**: For each weight `w`, we check if including the current item would yield a higher value than excluding it. If it does, we update the DP array to reflect this higher value.
+- **Result**: The final value at `dp[maximum-weight]` gives the maximum value achievable without exceeding the knapsack's weight limit.
+
+This approach efficiently computes the solution using dynamic programming, ensuring optimal performance and correctness.

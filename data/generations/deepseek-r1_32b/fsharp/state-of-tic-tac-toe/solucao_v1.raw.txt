@@ -1,0 +1,922 @@
+<think>
+Okay, I need to solve this problem where I have to determine the state of a tic-tac-toe game based on a given board. The function is called gameState and it takes a board as input. The possible states are ongoing, draw, or win. Also, I have to check if the board is invalid and throw an error in that case.
+
+First, I should think about the structure of the board. The board is a 3x3 grid, so I can represent it as a list of lists in F#. Each cell can be 'X', 'O', or empty (maybe represented as a space or something else).
+
+Wait, looking at the starter code, the function is called with 'board' as a parameter. So I need to figure out how the board is structured. Maybe it's a list of three rows, each row being a list of three characters.
+
+Next, I need to determine the current state of the game. The steps I need to take are:
+
+1. Check if the board is valid.
+2. If it's valid, determine if the game is ongoing, a draw, or a win.
+
+Let's break down each part.
+
+First, checking the validity of the board.
+
+The board is invalid if:
+- The number of X's and O's is incorrect. Since X starts first, the counts must be equal or X has one more than O. So, countX must be equal to countO or countX = countO + 1. Otherwise, it's invalid.
+- Also, if the game has already been won by someone, but then more moves were made, that's invalid. For example, if X has three in a row, but then O made a move, that's invalid.
+
+So, to check validity:
+- Count the X's and O's. If countX is not equal to countO and countX is not countO + 1, it's invalid.
+- Check if both players have winning conditions. That's impossible because once someone wins, the game ends. So if both X and O have a winning line, it's invalid.
+- Also, if a player has a winning line but the counts are such that it's impossible. For example, if X has a winning line but countX is not one more than O, that's invalid.
+
+Wait, let's think about that. If X has a winning line, then the game must have ended when X made that move. So, the counts must be such that X has one more than O. Because X starts first. So, if X has a winning line, then countX must be countO + 1.
+
+Similarly, if O has a winning line, then countX must be equal to countO. Because O can only win on their turn, which comes after X's turn.
+
+So, in the validity check, if X has a win, then countX must be countO + 1. If O has a win, countX must equal countO.
+
+So, the steps for validity:
+
+1. Count X and O.
+   - If countX not in [countO, countO + 1], invalid.
+2. Check if X has a winning line.
+   - If yes, then countX must be countO + 1. Else, invalid.
+3. Check if O has a winning line.
+   - If yes, then countX must equal countO. Else, invalid.
+4. Also, if both X and O have winning lines, that's impossible, so invalid.
+
+So, I need functions to count X and O, and to check if a player has a winning line.
+
+Next, determining the game state.
+
+If the board is valid, then:
+
+- Check if X has a winning line. If yes, then the game is a win.
+- Else, check if O has a winning line. If yes, then the game is a win.
+- Else, check if the board is full. If yes, it's a draw.
+- Else, the game is ongoing.
+
+Wait, but the order matters. Because if X has a winning line, the game ends immediately. So, in the state determination, we first check for X's win, then O's, then draw, else ongoing.
+
+So, the plan is:
+
+After ensuring the board is valid:
+
+1. Check if X has a winning line. If yes, return Win.
+2. Else, check if O has a winning line. If yes, return Win.
+3. Else, check if the board is full. If yes, return Draw.
+4. Else, return Ongoing.
+
+But wait, in the case where the game has already been won, but the board is still being played, that's invalid. So, the validity check should have already handled that.
+
+So, the function steps are:
+
+- Validate the board. If invalid, throw an error.
+- Determine the game state based on the above steps.
+
+Now, let's think about how to implement each part.
+
+First, the count of X and O.
+
+In F#, I can write a function to count the number of X's and O's on the board.
+
+For example:
+
+let countX = board |> List.concat |> List.filter (fun c -> c = 'X') |> List.length
+let countO = board |> List.concat |> List.filter (fun c -> c = 'O') |> List.length
+
+Wait, but the board is a list of three rows, each row being a list of three characters. So, List.concat will flatten it into a single list of 9 elements.
+
+Then, countX is the number of 'X's, countO the number of 'O's.
+
+Then, check if countX is equal to countO or countO + 1. If not, invalid.
+
+Next, check for winning lines.
+
+A winning line is any row, column, or diagonal where all three are the same and not empty.
+
+So, I need a function that checks if a given player ('X' or 'O') has a winning line.
+
+How to implement that:
+
+Check all possible lines.
+
+The lines are:
+
+Rows: each row is a line.
+
+Columns: each column is a line.
+
+Diagonals: two diagonals.
+
+So, for each possible line, check if all three cells are the same and equal to the player.
+
+So, for a given player, check each row, each column, and the two diagonals.
+
+So, for example, for rows:
+
+for each row in board:
+   if all elements are player, then it's a win.
+
+For columns:
+
+for each column index (0,1,2):
+   check if board[0][col] == player and board[1][col] == player and board[2][col] == player.
+
+For diagonals:
+
+check if board[0][0] == player, board[1][1] == player, board[2][2] == player.
+
+Or, board[0][2] == player, board[1][1] == player, board[2][0] == player.
+
+So, I can write a helper function that takes the board and a player, and returns true if the player has a winning line.
+
+So, let's write that function.
+
+Now, in the validity check:
+
+After counting X and O, we check:
+
+if xWin and oWin: invalid.
+
+if xWin:
+
+   if countX != countO + 1: invalid.
+
+if oWin:
+
+   if countX != countO: invalid.
+
+Also, if neither has a win, but the counts are such that, for example, countX is countO + 2: invalid.
+
+Wait, no, because the initial count check already ensures that countX is either equal to countO or countO +1.
+
+So, the count check is first.
+
+So, the steps for validity:
+
+1. countX and countO.
+
+   if countX not in [countO, countO + 1], invalid.
+
+2. Check if X has a win.
+
+   xWin = hasWinningLine board 'X'
+
+3. Check if O has a win.
+
+   oWin = hasWinningLine board 'O'
+
+4. if xWin and oWin: invalid.
+
+5. if xWin:
+
+   if countX != countO + 1: invalid.
+
+6. if oWin:
+
+   if countX != countO: invalid.
+
+So, all these conditions must be met for the board to be valid.
+
+If any of these conditions fail, the board is invalid, and we throw an error.
+
+Now, after the board is valid, determine the game state.
+
+Check for X's win: if xWin, then the game is a win.
+
+Else, check for O's win: if oWin, then win.
+
+Else, check if the board is full: if yes, draw.
+
+Else, ongoing.
+
+So, how to check if the board is full: all cells are filled, no empty spaces.
+
+So, in code:
+
+let isFull = board |> List.concat |> List.forall (fun c -> c <> ' ')
+
+If isFull is true, then it's a draw.
+
+Else, ongoing.
+
+Now, putting it all together.
+
+So, the function will:
+
+- Compute countX and countO.
+
+- Check if countX is not countO and not countO +1: throw error.
+
+- Check xWin and oWin.
+
+- If both xWin and oWin: error.
+
+- If xWin and countX != countO +1: error.
+
+- If oWin and countX != countO: error.
+
+Else, the board is valid.
+
+Then, determine the state:
+
+if xWin: Win.
+
+else if oWin: Win.
+
+else if isFull: Draw.
+
+else: Ongoing.
+
+Now, let's think about the error handling.
+
+The function should throw an appropriate error when the board is invalid.
+
+So, in F#, I can define a custom exception type, GameError, which can have different cases.
+
+Wait, the starter code says to define the 'GameError' type.
+
+So, perhaps the GameError is a union type that can have different cases, like InvalidTurnOrder, ContinuedAfterWin, etc.
+
+But perhaps for simplicity, the function can throw a generic error with a message.
+
+But according to the starter code, I have to define the GameError type.
+
+So, perhaps:
+
+type GameError =
+    | InvalidTurnOrder
+    | ContinuedAfterWin
+    | BothWinners
+    | InvalidCount
+
+But perhaps it's better to have a single error type that can capture all possible invalid conditions.
+
+Alternatively, perhaps the function can throw a string error message, but the starter code expects a GameError type.
+
+Wait, the starter code says:
+
+// TODO: define the 'EndGameState' type
+// TODO: define the 'GameError' type
+
+So, I need to define these types.
+
+So, EndGameState can be:
+
+type EndGameState =
+    | Ongoing
+    | Draw
+    | Win
+
+And GameError can be:
+
+type GameError =
+    | InvalidBoard of string
+
+But perhaps it's better to have specific cases.
+
+Alternatively, perhaps the GameError can be a single case, but with a message.
+
+But for now, perhaps it's easier to have a single error type that can be thrown when any invalid condition is met.
+
+So, in code:
+
+type GameError = InvalidBoard of string
+
+Then, when any of the invalid conditions are met, we throw InvalidBoard with an appropriate message.
+
+But perhaps the problem expects us to throw a specific error when the board is invalid, regardless of the reason.
+
+So, perhaps in the function, when any of the invalid conditions are met, we throw a GameError.
+
+So, in code, after checking all the validity conditions, if any fail, we throw the error.
+
+Now, let's think about the helper functions.
+
+First, the hasWinningLine function.
+
+Implementing that:
+
+let hasWinningLine (board: char list list) (player: char) : bool =
+    // Check rows
+    board |> List.exists (fun row -> row.[0] = player && row.[1] = player && row.[2] = player) ||
+    // Check columns
+    [0,1,2] |> List.exists (fun col -> board.[0].[col] = player && board.[1].[col] = player && board.[2].[col] = player) ||
+    // Check diagonals
+    (board.[0].[0] = player && board.[1].[1] = player && board.[2].[2] = player) ||
+    (board.[0].[2] = player && board.[1].[1] = player && board.[2].[0] = player)
+
+Wait, but in F#, the syntax for accessing elements is with .[index], but the board is a list of lists. So, board is a list of three rows, each row is a list of three chars.
+
+So, board.[0] is the first row, which is a list of three chars.
+
+So, board.[0].[0] is the first cell of the first row.
+
+Yes.
+
+So, the function should correctly check all possible lines.
+
+Now, let's think about the countX and countO.
+
+In F#, the board is a list of lists, so to flatten it, we can use List.concat.
+
+So:
+
+let cells = board |> List.concat
+
+countX = cells |> List.filter (fun c -> c = 'X') |> List.length
+
+countO = cells |> List.filter (fun c -> c = 'O') |> List.length
+
+Now, the validity checks.
+
+So, in code:
+
+let countX = ... 
+let countO = ...
+
+if not (countX = countO || countX = countO + 1) then
+    raise (GameError.InvalidBoard "Invalid count of X and O")
+
+let xWin = hasWinningLine board 'X'
+let oWin = hasWinningLine board 'O'
+
+if xWin && oWin then
+    raise (GameError.InvalidBoard "Both players have winning lines")
+
+if xWin then
+    if countX != countO + 1 then
+        raise (GameError.InvalidBoard "X has a win but counts are invalid")
+
+if oWin then
+    if countX != countO then
+        raise (GameError.InvalidBoard "O has a win but counts are invalid")
+
+Wait, but what about the case where the game was continued after a win?
+
+Like, if X has a winning line, but then O made another move, which is invalid.
+
+So, the countX would be countO + 1, but if X has a win, then the game should have ended, so any further moves are invalid.
+
+So, in the validity check, if X has a win, then O cannot have any more moves. So, countO must be equal to countX -1, but if X has a win, then the game should have ended, so no more moves can be made.
+
+Wait, but the count check is already done. So, if X has a win, then countX must be countO +1. But if the game was continued after X's win, that would mean that O made a move, which would make countO = countX, which would fail the count check.
+
+Wait, no. Because if X has a win, then the game ends, so O cannot make a move. So, in that case, countX must be countO +1, and the board must not have any empty cells beyond that.
+
+Wait, no. Because after X wins, the game ends, so O cannot make a move. So, if X has a winning line, then the next move (O's) cannot be made. So, in the board, if X has a winning line, then countX must be countO +1, and the board must not have any empty cells beyond that.
+
+Wait, no. Because the game ends when someone wins, so no more moves are made. So, if X has a winning line, then the game ends, and O cannot make a move. So, the countX is countO +1, and the board may have empty cells, but the game is over.
+
+But in the case where the board is invalid because the game continued after a win, that would mean that after X's winning move, O made a move, which is invalid.
+
+So, for example, if X has a winning line, but O has a move, which would make countO = countX, which is invalid because countX must be countO +1.
+
+Wait, no. Because if X has a winning line, then countX is countO +1. So, if O made a move after that, countO would be countX, which is countO +1, which is countX = countO +1, but countO is countX -1. So, countO would be (countX) -1, but countX is countO +1. So, that's consistent.
+
+Wait, no. Let me think:
+
+Suppose X has a winning line. So, countX is countO +1.
+
+If the game continued, O makes a move, so countO becomes countX.
+
+But then, countX is countO +1, but countO is countX, which would imply countX = countX +1, which is impossible. So, that's a contradiction.
+
+Wait, no. Let's see:
+
+Original counts: X has 3, O has 2. X wins.
+
+Then, O makes a move: X=3, O=3.
+
+Now, countX is not countO +1, so the count check fails.
+
+So, in the validity check, the count check would catch this.
+
+So, in the example where the game continued after a win, the count check would fail because countX is not countO +1.
+
+So, perhaps the count check is sufficient to catch this case.
+
+Wait, but what if the board is:
+
+X | X | X
+
+O | O | 
+
+   |   |
+
+In this case, X has a winning line, countX is 3, countO is 2. So, countX is countO +1. So, the count check passes.
+
+But the game should have ended after X's third move, so O cannot have made two moves. So, this is an invalid board.
+
+But according to the count check, it's valid. So, the count check is not sufficient.
+
+So, the problem is that after X wins, the game ends, so O cannot make any more moves. So, if X has a winning line, then the number of O's must be exactly countX -1, but also, the board must not have any empty cells beyond that.
+
+Wait, no. Because the game ends as soon as someone wins. So, if X has a winning line, the game ends, and O cannot make a move. So, the number of O's must be exactly countX -1, and the board may have empty cells.
+
+But in the example above, X has a winning line, countX is 3, countO is 2. So, the count is correct. But the game should have ended after X's third move, so O cannot have made two moves. So, the board is invalid because O made a move after X's win.
+
+So, how do we detect that?
+
+Because in that case, the count is correct, but the game continued after a win.
+
+So, the validity check needs to also ensure that if someone has a winning line, no further moves were made.
+
+So, in other words, if X has a winning line, then the game must have ended, so O cannot have made a move after that. So, the count of O's must be exactly countX -1, and the board must have no empty cells beyond that.
+
+Wait, no. Because the game ends when someone wins, regardless of whether the board is full. So, in the example where X has a winning line, the game ends, and O cannot make any more moves. So, the count of O's must be exactly countX -1, and the board may have empty cells.
+
+But in the example where X has a winning line, and O has made a move, that's invalid.
+
+So, how to detect that.
+
+Wait, perhaps the condition is: if a player has a winning line, then the game must have ended, so no more moves can be made. So, the count of X and O must be such that the next move is impossible.
+
+So, for example, if X has a winning line, then countX must be countO +1, and the board must have no empty cells beyond that.
+
+Wait, no. Because the game ends as soon as someone wins, regardless of whether the board is full.
+
+So, in the case where X has a winning line, the game ends, so O cannot make a move. So, the count of O's must be exactly countX -1, and the board may have empty cells.
+
+But in the example where X has a winning line, and O has made a move, that's invalid because O's move would have been after X's winning move.
+
+So, how to detect that.
+
+Hmm, perhaps the condition is: if a player has a winning line, then the game must have ended, so the counts must be such that no more moves can be made.
+
+Wait, but that's not necessarily true. Because the game ends when someone wins, regardless of whether the board is full.
+
+So, for example, if X has a winning line on their third move, the game ends, and O cannot make a fourth move.
+
+So, in that case, countX is 3, countO is 2.
+
+But if O made a move after that, countO would be 3, which would make countX not equal to countO +1, so the count check would catch it.
+
+Wait, no. Because in that case, countX is 3, countO is 3. So, countX is not countO +1, so the count check would fail.
+
+So, perhaps the count check is sufficient to catch that case.
+
+Wait, let's see:
+
+In the example where X has a winning line, and O made a move after that.
+
+countX is 3, countO is 3.
+
+So, countX is not equal to countO +1, so the count check fails, and the board is invalid.
+
+So, in that case, the count check would catch it.
+
+So, perhaps the count check is sufficient.
+
+So, perhaps the initial validity checks are:
+
+1. countX must be countO or countO +1.
+
+2. xWin and oWin cannot both be true.
+
+3. if xWin, then countX must be countO +1.
+
+4. if oWin, then countX must be countO.
+
+So, these four conditions.
+
+So, in code:
+
+if countX not in [countO; countO + 1] then invalid.
+
+if xWin && oWin then invalid.
+
+if xWin && countX != countO + 1 then invalid.
+
+if oWin && countX != countO then invalid.
+
+These four conditions.
+
+So, in the example where X has a winning line and O made a move, the countX would be 3, countO 3. So, condition 1 is not met (countX is not countO or countO +1), so it's invalid.
+
+So, the count check would catch that.
+
+So, perhaps the initial four conditions are sufficient.
+
+So, the function can proceed as:
+
+Compute countX and countO.
+
+Check condition 1: if countX is not countO or countO +1, invalid.
+
+Compute xWin and oWin.
+
+Check condition 2: if both xWin and oWin, invalid.
+
+Check condition 3: if xWin and countX != countO +1, invalid.
+
+Check condition 4: if oWin and countX != countO, invalid.
+
+If all these are passed, the board is valid.
+
+Then, determine the game state.
+
+So, now, the function can proceed.
+
+Now, let's think about the helper functions.
+
+Implementing hasWinningLine.
+
+In F#, the function would be:
+
+let hasWinningLine (board: char list list) (player: char) : bool =
+    // Check rows
+    board |> List.exists (fun row -> row.[0] = player && row.[1] = player && row.[2] = player) ||
+    // Check columns
+    [0,1,2] |> List.exists (fun col -> board.[0].[col] = player && board.[1].[col] = player && board.[2].[col] = player) ||
+    // Check diagonals
+    (board.[0].[0] = player && board.[1].[1] = player && board.[2].[2] = player) ||
+    (board.[0].[2] = player && board.[1].[1] = player && board.[2].[0] = player)
+
+Wait, but in F#, the syntax for checking each column is a bit different. Because for each column index, we have to check all three rows.
+
+So, perhaps it's better to loop through each column index and check.
+
+Alternatively, we can create a list of column indices and check each.
+
+So, the code for columns:
+
+List.exists (fun col -> 
+    board.[0].[col] = player && 
+    board.[1].[col] = player && 
+    board.[2].[col] = player) [0;1;2]
+
+Yes.
+
+So, the function should correctly return true if any row, column, or diagonal is all the player's mark.
+
+Now, let's think about the example given in the problem.
+
+For example, the invalid case where the turn order is wrong:
+
+O | O | X
+
+   |   |
+
+   |   |
+
+In this case, countX is 1, countO is 2. So, countX is not countO or countO +1. So, condition 1 fails, so it's invalid.
+
+Another example: the board where both X and O have winning lines. That's invalid.
+
+So, the function should catch that.
+
+Now, let's think about the code structure.
+
+The function gameState takes the board as input.
+
+First, countX and countO.
+
+Then, check the four validity conditions.
+
+If any condition fails, throw a GameError.
+
+Else, determine the game state.
+
+So, in code:
+
+let gameState board =
+    // Count X and O
+    let cells = board |> List.concat
+    let countX = cells |> List.filter (fun c -> c = 'X') |> List.length
+    let countO = cells |> List.filter (fun c -> c = 'O') |> List.length
+
+    // Check condition 1: countX must be countO or countO +1
+    if not (countX = countO || countX = countO + 1) then
+        raise (GameError.InvalidBoard "Invalid count of X and O")
+
+    // Check for winning lines
+    let xWin = hasWinningLine board 'X'
+    let oWin = hasWinningLine board 'O'
+
+    // Check condition 2: both cannot have winning lines
+    if xWin && oWin then
+        raise (GameError.InvalidBoard "Both players have winning lines")
+
+    // Check condition 3: if X wins, countX must be countO +1
+    if xWin && countX != countO + 1 then
+        raise (GameError.InvalidBoard "X has a win but counts are invalid")
+
+    // Check condition 4: if O wins, countX must be countO
+    if oWin && countX != countO then
+        raise (GameError.InvalidBoard "O has a win but counts are invalid")
+
+    // Now, determine the game state
+    if xWin then
+        EndGameState.Win
+    elif oWin then
+        EndGameState.Win
+    else
+        // Check if the board is full
+        let isFull = cells |> List.forall (fun c -> c <> ' ')
+        if isFull then
+            EndGameState.Draw
+        else
+            EndGameState.Ongoing
+
+Wait, but in F#, the function must return the EndGameState type, which is defined as Ongoing, Draw, or Win.
+
+So, the code above should work.
+
+But wait, in the case where the game is a draw, it's when the board is full and no one has a winning line.
+
+So, the code correctly checks that.
+
+Now, what about the case where the game is ongoing but someone has a winning line? No, because the validity check would have already passed, so if someone has a winning line, the game state is Win.
+
+So, the code should be correct.
+
+Now, let's think about the helper function hasWinningLine.
+
+Wait, in the code above, the function is written as:
+
+let hasWinningLine (board: char list list) (player: char) : bool =
+    // Check rows
+    board |> List.exists (fun row -> row.[0] = player && row.[1] = player && row.[2] = player) ||
+    // Check columns
+    [0,1,2] |> List.exists (fun col -> board.[0].[col] = player && board.[1].[col] = player && board.[2].[col] = player) ||
+    // Check diagonals
+    (board.[0].[0] = player && board.[1].[1] = player && board.[2].[2] = player) ||
+    (board.[0].[2] = player && board.[1].[1] = player && board.[2].[0] = player)
+
+Wait, but in F#, the syntax for checking columns is a bit different. Because [0,1,2] is a list of tuples, not a list of integers. So, perhaps the code should be:
+
+List.exists (fun col -> ...) [0;1;2]
+
+Yes, because [0;1;2] is a list of integers.
+
+So, the code should be:
+
+let hasWinningLine (board: char list list) (player: char) : bool =
+    // Check rows
+    board |> List.exists (fun row -> row.[0] = player && row.[1] = player && row.[2] = player) ||
+    // Check columns
+    [0;1;2] |> List.exists (fun col -> board.[0].[col] = player && board.[1].[col] = player && board.[2].[col] = player) ||
+    // Check diagonals
+    (board.[0].[0] = player && board.[1].[1] = player && board.[2].[2] = player) ||
+    (board.[0].[2] = player && board.[1].[1] = player && board.[2].[0] = player)
+
+Yes.
+
+Now, putting it all together.
+
+So, the code will have the following steps:
+
+1. Define the types EndGameState and GameError.
+
+EndGameState is a union type with three cases: Ongoing, Draw, Win.
+
+GameError is a union type with one case: InvalidBoard, which takes a string message.
+
+2. Implement the hasWinningLine helper function.
+
+3. In the gameState function:
+
+   a. Flatten the board to count X and O.
+
+   b. Check count validity.
+
+   c. Check for winning lines.
+
+   d. Check for invalid conditions based on winning lines and counts.
+
+   e. If all valid, determine the game state.
+
+Now, let's write the code.
+
+First, define the types:
+
+type EndGameState =
+    | Ongoing
+    | Draw
+    | Win
+
+type GameError =
+    | InvalidBoard of string
+
+Then, the helper function:
+
+let hasWinningLine (board: char list list) (player: char) : bool =
+    // Check rows
+    board |> List.exists (fun row -> row.[0] = player && row.[1] = player && row.[2] = player) ||
+    // Check columns
+    [0;1;2] |> List.exists (fun col -> board.[0].[col] = player && board.[1].[col] = player && board.[2].[col] = player) ||
+    // Check diagonals
+    (board.[0].[0] = player && board.[1].[1] = player && board.[2].[2] = player) ||
+    (board.[0].[2] = player && board.[1].[1] = player && board.[2].[0] = player)
+
+Then, the gameState function:
+
+let gameState board =
+    // Count X and O
+    let cells = board |> List.concat
+    let countX = cells |> List.filter (fun c -> c = 'X') |> List.length
+    let countO = cells |> List.filter (fun c -> c = 'O') |> List.length
+
+    // Check condition 1: countX must be countO or countO +1
+    if not (countX = countO || countX = countO + 1) then
+        raise (GameError.InvalidBoard "Invalid count of X and O")
+
+    // Check for winning lines
+    let xWin = hasWinningLine board 'X'
+    let oWin = hasWinningLine board 'O'
+
+    // Check condition 2: both cannot have winning lines
+    if xWin && oWin then
+        raise (GameError.InvalidBoard "Both players have winning lines")
+
+    // Check condition 3: if X wins, countX must be countO +1
+    if xWin && countX != countO + 1 then
+        raise (GameError.InvalidBoard "X has a win but counts are invalid")
+
+    // Check condition 4: if O wins, countX must be countO
+    if oWin && countX != countO then
+        raise (GameError.InvalidBoard "O has a win but counts are invalid")
+
+    // Now, determine the game state
+    if xWin then
+        EndGameState.Win
+    elif oWin then
+        EndGameState.Win
+    else
+        // Check if the board is full
+        let isFull = cells |> List.forall (fun c -> c <> ' ')
+        if isFull then
+            EndGameState.Draw
+        else
+            EndGameState.Ongoing
+
+Wait, but in the code above, the function returns EndGameState.Win if either xWin or oWin is true.
+
+Yes.
+
+Now, test the code with the examples.
+
+For example, the ongoing game example:
+
+The board is:
+
+   |   |
+ X |   |
+___|___|___
+   |   |
+   | X | O
+___|___|___
+   |   |
+ O | X |
+   |   |
+
+Flattened, the cells are:
+
+[' ', ' ', ' ', 'X', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 'O', 'X', ' ', ' ', 'O', 'X', ' ']
+
+Wait, perhaps I should represent the board correctly.
+
+Wait, the board is a list of three rows, each row is a list of three characters.
+
+So, for the ongoing example:
+
+Row 0: [' ', ' ', ' ']
+
+Row 1: ['X', ' ', ' ']
+
+Row 2: [' ', 'X', 'O']
+
+Row 3: [' ', ' ', ' ']
+
+Wait, no, perhaps the example is represented as three rows, each with three cells.
+
+Wait, perhaps the example is:
+
+Row 0: [' ', ' ', ' ']
+
+Row 1: ['X', ' ', ' ']
+
+Row 2: [' ', 'X', 'O']
+
+Row 3: [' ', ' ', ' ']
+
+Wait, no, the example shows three rows, each with three cells.
+
+Wait, perhaps the example is:
+
+Row 0: [' ', ' ', ' ']
+
+Row 1: ['X', ' ', ' ']
+
+Row 2: [' ', 'X', 'O']
+
+So, the board is:
+
+[ [' ', ' ', ' '], ['X', ' ', ' '], [' ', 'X', 'O'] ]
+
+In this case, countX is 2, countO is 1.
+
+So, countX is countO +1, which is valid.
+
+xWin: does X have a winning line? Let's see.
+
+Rows: row 1 has X in first cell, but others are empty. So, no.
+
+Columns: column 0 has X in row 1, but others are empty. So, no.
+
+Diagonals: no.
+
+So, xWin is false.
+
+oWin: O is in row 2, column 2. No winning line.
+
+So, oWin is false.
+
+So, the game state is Ongoing.
+
+Which is correct.
+
+Another example: the invalid case where O has two in a row and X has three.
+
+Wait, perhaps the example where X has a winning line and O has made a move.
+
+But in that case, countX is 3, countO is 3, which fails condition 1.
+
+So, the code would catch it.
+
+Another example: the board where both X and O have winning lines.
+
+In that case, condition 2 would fail.
+
+So, the code would raise an error.
+
+So, the code should handle all cases correctly.
+
+Now, let's think about edge cases.
+
+Case 1: Empty board.
+
+countX = 0, countO = 0.
+
+countX is countO, so condition 1 is satisfied.
+
+xWin and oWin are false.
+
+So, game state is Ongoing.
+
+Case 2: Full board, no winner.
+
+countX = 5, countO = 4.
+
+countX is countO +1.
+
+xWin and oWin are false.
+
+So, game state is Draw.
+
+Case 3: X has a winning line, countX = 3, countO = 2.
+
+So, condition 1 is satisfied.
+
+xWin is true.
+
+countX is countO +1, so condition 3 is satisfied.
+
+So, game state is Win.
+
+Case 4: O has a winning line, countX = 3, countO = 3.
+
+So, condition 1 is satisfied (countX = countO).
+
+oWin is true.
+
+countX is countO, so condition 4 is satisfied.
+
+So, game state is Win.
+
+But wait, in this case, O has a winning line, but countX is equal to countO.
+
+Which is allowed only if O has a winning line.
+
+So, the code correctly returns Win.
+
+Another case: O has a winning line, countX = 3, countO = 3.
+
+Which is allowed.
+
+So, the code is correct.
+
+Another case: O has a winning line, countX = 2, countO = 2.
+
+So, condition 4 is satisfied.
+
+So, game state is Win.
+
+Yes.
+
+So, the code should handle all these cases.
+
+Now, let's think about the code structure.
+
+The code defines the types, the helper function, and the main function.
+
+So, the code should be correct.
+
+</think>
+To solve this problem, we need to determine the current state of a Tic-Tac-Toe game given a 3

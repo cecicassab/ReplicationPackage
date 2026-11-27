@@ -1,0 +1,559 @@
+<think>
+Okay, I need to solve this problem where I have to implement the next generation of Conway's Game of Life in Elixir. Let's think about how to approach this.
+
+First, I remember the rules. Each cell can be alive (1) or dead (0). The next state depends on the number of live neighbors. The rules are:
+
+1. Any live cell with two or three live neighbors survives.
+2. Any dead cell with exactly three live neighbors becomes alive.
+3. All other cells die or stay dead.
+
+So, for each cell in the matrix, I need to count how many of its eight neighbors are alive. Then apply the rules based on that count.
+
+Hmm, how do I structure this in Elixir? The function is called tick, and it takes a matrix, which is a list of lists of 0s and 1s.
+
+I think the plan is:
+
+1. Iterate over each cell in the matrix.
+2. For each cell, determine its next state based on the current state and the number of live neighbors.
+3. Create a new matrix with these next states.
+
+But wait, how do I get the neighbors for each cell? Each cell has up to eight neighbors, but for cells on the edges or corners, some neighbors are out of bounds.
+
+So, for each cell at position (i, j), I need to check all eight surrounding cells. But I have to make sure that i and j are within the bounds of the matrix.
+
+Let me think about the steps in more detail.
+
+First, I need to get the dimensions of the matrix. The number of rows is the length of the matrix, and the number of columns is the length of the first row (assuming all rows are the same length).
+
+Wait, but what if the matrix is empty or has varying row lengths? Well, the problem says it's a matrix, so I can assume all rows are the same length.
+
+So, rows = length(matrix), cols = length(matrix[0]).
+
+For each cell (i, j), I need to count the live neighbors.
+
+How to count the live neighbors:
+
+Loop through all eight possible neighbor positions. For each, check if the position is within the matrix bounds. If yes, add the cell's value (0 or 1) to the count.
+
+So, for each cell (i,j), the neighbors are:
+
+(i-1, j-1), (i-1, j), (i-1, j+1),
+(i, j-1),          (i, j+1),
+(i+1, j-1), (i+1, j), (i+1, j+1)
+
+For each of these, check if the row is between 0 and rows-1, and column between 0 and cols-1.
+
+So, for each neighbor, if it's within bounds, add the value.
+
+Once I have the count, apply the rules.
+
+Now, how to structure this in Elixir.
+
+I think I can create a new matrix where each cell is computed based on the current matrix.
+
+So, for each row index i, and each column index j, compute the next state.
+
+But in Elixir, since lists are immutable, I can't modify the original matrix. So I have to build a new one.
+
+So, the steps in code:
+
+1. Get the number of rows and columns.
+
+rows = length(matrix)
+if rows == 0, return empty list.
+cols = length(hd(matrix))
+
+2. For each i from 0 to rows-1:
+   a. For each j from 0 to cols-1:
+      i. Count the live neighbors.
+      ii. Determine the next state based on current state and neighbor count.
+
+3. Create a new row for each i, with the computed next states.
+
+So, how to implement this.
+
+First, for each cell (i,j), count the live neighbors.
+
+Let me think about writing a helper function to count the live neighbors for a given i,j.
+
+But in Elixir, functions are not nested, so perhaps I can write a helper function inside the tick function.
+
+Alternatively, I can compute it inline.
+
+Wait, in Elixir, functions can't be nested, so I'll have to handle it within the loops.
+
+Alternatively, I can write a function that, given the matrix, i, j, returns the count.
+
+So, let's think about writing that function.
+
+def count_live_neighbors(matrix, i, j, rows, cols) do
+  count = 0
+  # Check all eight neighbors
+  for di <- [-1, 0, 1], dj <- [-1, 0, 1] do
+    next_i = i + di
+    next_j = j + dj
+    # Skip the current cell
+    if di == 0 and dj == 0, do: next
+    # Check if next_i and next_j are within bounds
+    if next_i >= 0 and next_i < rows and next_j >=0 and next_j < cols do
+      count += matrix[next_i][next_j]
+    end
+  end
+  count
+end
+
+Wait, but in Elixir, you can't modify variables like count in a loop. So, I need to use recursion or a different approach.
+
+Alternatively, I can use Enum.reduce to accumulate the count.
+
+Hmm, perhaps a better approach is to generate all eight neighbor positions, filter those that are within bounds, and sum their values.
+
+So, for each cell (i,j), generate all eight possible neighbor positions, check if they are within the matrix, and sum the values.
+
+So, in code:
+
+neighbors = for di <- [-1, 0, 1], dj <- [-1, 0, 1], do: {i + di, j + dj}
+# Remove the current cell (di=0, dj=0)
+neighbors = List.delete(neighbors, {i, j})
+# Now, for each neighbor, check if it's within the matrix
+valid_neighbors = Enum.filter(neighbors, fn {x, y} ->
+  x >= 0 and x < rows and y >= 0 and y < cols
+end)
+# Now, sum the values of these valid neighbors
+count = Enum.reduce(valid_neighbors, 0, fn {x, y}, acc ->
+  acc + matrix[x][y]
+end)
+
+Wait, but matrix is a list of lists. So, matrix[x][y] is the value at row x, column y.
+
+Yes.
+
+So, that's a way to compute the count.
+
+So, in the tick function, for each cell (i,j), compute the count, then determine the next state.
+
+Now, the next state depends on current state and count.
+
+Current state is matrix[i][j].
+
+So:
+
+current = matrix[i][j]
+count = ... as above
+
+if current == 1:
+   if count == 2 or count ==3, next is 1, else 0
+else:
+   if count ==3, next is 1, else 0
+
+So, putting it all together.
+
+Now, how to structure this in Elixir.
+
+The function tick will:
+
+- Iterate over each row index i from 0 to rows-1
+- For each row, create a new row by iterating over each column index j from 0 to cols-1
+- For each j, compute the next state as per the rules.
+
+So, in code:
+
+def tick(matrix) do
+  rows = length(matrix)
+  if rows == 0, do: []
+  cols = length(hd(matrix))
+  # Iterate over each row
+  new_matrix = Enum.map(matrix, fn row ->
+    # For each row, create a new row
+    Enum.map(row, fn _ -> 0 end) # Placeholder, will replace with correct values
+  end)
+  # Wait, no. Because in Elixir, Enum.map is for transforming each element, but we need to process each cell based on the original matrix.
+
+  # So, perhaps for each i, process each j.
+
+  # So, for each i in 0..rows-1:
+  #   for each j in 0..cols-1:
+  #      compute next state
+  #   create a new row
+  # Then, collect all new rows into new_matrix.
+
+  # So, perhaps:
+
+  new_matrix = Enum.map(0..rows-1, fn i ->
+    Enum.map(0..cols-1, fn j ->
+      current = matrix[i][j]
+      # Compute count
+      neighbors = for di <- [-1, 0, 1], dj <- [-1, 0, 1], do: {i + di, j + dj}
+      neighbors = List.delete(neighbors, {i, j})
+      valid = Enum.filter(neighbors, fn {x, y} ->
+        x >= 0 and x < rows and y >= 0 and y < cols
+      end)
+      count = Enum.reduce(valid, 0, fn {x, y}, acc ->
+        acc + matrix[x][y]
+      end)
+      # Determine next state
+      if current == 1 do
+        if count == 2 or count == 3, do: 1, else: 0
+      else
+        if count == 3, do: 1, else: 0
+      end
+    end)
+  end)
+  new_matrix
+end
+
+Wait, but in Elixir, the Enum.map for rows is 0..rows-1, which is a Range. So, for each i in that range, we process each j in 0..cols-1.
+
+Yes.
+
+But wait, in the code above, for each i, we are creating a new row by mapping j from 0 to cols-1, computing the next state for (i,j).
+
+Yes.
+
+But wait, in the initial code, the new_matrix is being built as a list of lists, each list being the new row.
+
+Yes.
+
+Testing this code.
+
+Let's see some test cases.
+
+Test case 1:
+
+Input: [[0,1,0],[0,0,1],[1,1,1]]
+
+Wait, let's compute the next state.
+
+But perhaps it's easier to think of a simple case.
+
+Test case 2:
+
+Input: [[1,1], [1,1]]
+
+Each cell has 3 live neighbors.
+
+So, for each cell, current is 1, count is 3. So, next state is 1.
+
+So, the output is same as input.
+
+Another test case:
+
+Input: [[0,0,0], [0,1,0], [0,0,0]]
+
+The center cell is alive. It has 0 live neighbors. So, it dies. So, output is all zeros.
+
+Another test case:
+
+Input: [[0,1,0], [0,1,0], [0,1,0]]
+
+Each middle cell has two live neighbors (the ones above and below). So, for the middle cell, current is 1, count is 2. So, it survives. The top and bottom cells have one live neighbor (the middle). So, they die. So, the next state is all zeros except the middle cell.
+
+Wait, no. Let's see:
+
+Each cell in the middle column is 1.
+
+For the top cell (0,1):
+
+Neighbors are (0,0), (0,2), (1,0), (1,1), (1,2). Wait, no, the eight neighbors.
+
+Wait, for (0,1):
+
+Neighbors are:
+
+(-1,0) invalid, (-1,1) invalid, (-1,2) invalid,
+
+(0,0), (0,2),
+
+(1,0), (1,1), (1,2).
+
+So, the live cells are (1,1) and (0,0) and (0,2) if they are 1.
+
+Wait, in the input, the cells are:
+
+Row 0: [0,1,0]
+
+Row 1: [0,1,0]
+
+Row 2: [0,1,0]
+
+So, for cell (0,1):
+
+Neighbors are:
+
+(0,0) is 0,
+
+(0,2) is 0,
+
+(1,0) is 0,
+
+(1,1) is 1,
+
+(1,2) is 0,
+
+(-1,0) invalid,
+
+(-1,1) invalid,
+
+(-1,2) invalid,
+
+(0,0) is 0,
+
+Wait, perhaps I'm getting confused.
+
+Wait, the cell (0,1) has neighbors:
+
+(i-1, j-1) = (-1,0) invalid.
+
+(i-1, j) = (-1,1) invalid.
+
+(i-1, j+1) = (-1,2) invalid.
+
+(i, j-1) = (0,0) which is 0.
+
+(i, j+1) = (0,2) which is 0.
+
+(i+1, j-1) = (1,0) which is 0.
+
+(i+1, j) = (1,1) which is 1.
+
+(i+1, j+1) = (1,2) which is 0.
+
+So, count is 1.
+
+So, current is 1, count is 1. So, next state is 0.
+
+Similarly, for cell (1,1):
+
+Neighbors are:
+
+(0,0) 0,
+
+(0,1) 1,
+
+(0,2) 0,
+
+(1,0) 0,
+
+(1,2) 0,
+
+(2,0) 0,
+
+(2,1) 1,
+
+(2,2) 0.
+
+So, count is 2.
+
+So, current is 1, count is 2. So, survives.
+
+For cell (2,1):
+
+Same as (0,1), count is 1. So, dies.
+
+So, the next state is:
+
+Row 0: [0,0,0]
+
+Row 1: [0,1,0]
+
+Row 2: [0,0,0]
+
+So, the output is a single 1 in the center.
+
+So, the code should handle this.
+
+Another test case: blinker.
+
+Input:
+
+[[0,0,0,0,0],
+ [0,0,1,0,0],
+ [0,0,1,0,0],
+ [0,0,1,0,0],
+ [0,0,0,0,0]]
+
+The blinker is a horizontal line of three cells. In the next step, it becomes a vertical line.
+
+So, the code should compute that.
+
+But perhaps that's more complex.
+
+So, the code seems to handle the neighbor counting correctly.
+
+Now, let's think about the code.
+
+In the code, for each cell (i,j), we generate all eight possible neighbor positions, remove (i,j), then filter to keep only those within the matrix.
+
+Then, sum the values of those cells.
+
+Yes.
+
+Now, in Elixir, the matrix is a list of lists. So, matrix[i][j] is the cell at row i, column j.
+
+Yes.
+
+So, the code should work.
+
+Wait, but in Elixir, the Enum.map for 0..rows-1 is correct? Because in Elixir, 0..rows-1 is a Range, and Enum.map will iterate over each integer in that range.
+
+Yes.
+
+Another thing: when rows is 0, return empty list. That's handled.
+
+What about when rows is 1? Or columns is 1?
+
+Yes, the code should handle that.
+
+So, I think this should work.
+
+Now, let's write the code accordingly.
+
+Wait, but in Elixir, the function is inside a module, and the code is written in the function.
+
+So, the code inside the tick function is as follows.
+
+So, the code is:
+
+def tick(matrix) do
+  rows = length(matrix)
+  if rows == 0, do: []
+  cols = length(hd(matrix))
+  Enum.map(0..rows-1, fn i ->
+    Enum.map(0..cols-1, fn j ->
+      current = matrix[i][j]
+      # Generate all 8 neighbor positions
+      neighbors = for di <- [-1, 0, 1], dj <- [-1, 0, 1], do: {i + di, j + dj}
+      # Remove current cell
+      neighbors = List.delete(neighbors, {i, j})
+      # Filter valid neighbors
+      valid = Enum.filter(neighbors, fn {x, y} ->
+        x >= 0 and x < rows and y >= 0 and y < cols
+      end)
+      # Count live neighbors
+      count = Enum.reduce(valid, 0, fn {x, y}, acc ->
+        acc + matrix[x][y]
+      end)
+      # Determine next state
+      if current == 1 do
+        if count == 2 or count == 3, do: 1, else: 0
+      else
+        if count == 3, do: 1, else: 0
+      end
+    end)
+  end)
+end
+
+Wait, but in Elixir, the Enum.map for 0..rows-1 is correct? Because 0..rows-1 is a Range, and Enum.map will process each integer in the range.
+
+Yes.
+
+Testing this code.
+
+Another test case: a single cell.
+
+Input: [[1]]
+
+Neighbors: none.
+
+So, current is 1, count is 0. So, next state is 0.
+
+So, output is [[0]].
+
+Another test case: two cells adjacent.
+
+Input: [[1,1]]
+
+Each cell has one neighbor.
+
+So, for cell (0,0):
+
+Neighbors are (0,1) which is 1. So count is 1.
+
+Current is 1. So, since count is 1, which is not 2 or 3, next state is 0.
+
+Same for cell (0,1): count is 1. So, next state is 0.
+
+So, output is [[0,0]].
+
+Another test case: three cells in a row.
+
+Input: [[1,1,1]]
+
+Each cell in the middle has two neighbors.
+
+For cell (0,0):
+
+Neighbors are (0,1) which is 1. So count is 1. So, dies.
+
+For cell (0,1):
+
+Neighbors are (0,0) and (0,2), both 1. So count is 2. So, survives.
+
+For cell (0,2):
+
+Same as (0,0), count is 1. Dies.
+
+So, output is [[0,1,0]].
+
+So, the code should handle that.
+
+I think this covers the necessary cases.
+
+So, the code should be correct.
+
+</think>
+To solve this problem, we need to simulate the next generation of Conway's Game of Life on a given matrix of cells. Each cell can either be alive (1) or dead (0), and the next state of each cell is determined by the number of its live neighbors according to specific rules.
+
+### Approach
+1. **Problem Analysis**: The problem requires us to apply the rules of Conway's Game of Life to each cell in the matrix. The rules are:
+   - Any live cell with two or three live neighbors survives.
+   - Any dead cell with exactly three live neighbors becomes alive.
+   - All other cells die or stay dead.
+
+2. **Intuition**: For each cell, we need to count its live neighbors. This involves checking all eight possible neighboring cells (horizontally, vertically, and diagonally adjacent). Special care must be taken to handle edge cases where cells are at the boundaries of the matrix.
+
+3. **Algorithm**:
+   - **Count Live Neighbors**: For each cell, generate all possible neighbor positions, filter out those that are out of bounds, and count the live cells among the valid neighbors.
+   - **Determine Next State**: Based on the current state of the cell and the count of live neighbors, determine the next state using the given rules.
+
+4. **Complexity**: The algorithm runs in O(n*m) time complexity, where n is the number of rows and m is the number of columns in the matrix. This is because each cell is processed once, and each cell's neighbors are checked in constant time.
+
+### Solution Code
+```elixir
+defmodule GameOfLife do
+  @doc """
+  Apply the rules of Conway's Game of Life to a grid of cells
+  """
+
+  @spec tick(matrix :: list(list(0 | 1))) :: list(list(0 | 1))
+  def tick(matrix) do
+    rows = length(matrix)
+    if rows == 0, do: []
+    cols = length(hd(matrix))
+    Enum.map(0..rows-1, fn i ->
+      Enum.map(0..cols-1, fn j ->
+        current = matrix[i][j]
+        neighbors = for di <- [-1, 0, 1], dj <- [-1, 0, 1], do: {i + di, j + dj}
+        neighbors = List.delete(neighbors, {i, j})
+        valid = Enum.filter(neighbors, fn {x, y} ->
+          x >= 0 and x < rows and y >= 0 and y < cols
+        end)
+        count = Enum.reduce(valid, 0, fn {x, y}, acc ->
+          acc + matrix[x][y]
+        end)
+        if current == 1 do
+          if count == 2 or count == 3, do: 1, else: 0
+        else
+          if count == 3, do: 1, else: 0
+        end
+      end)
+    end)
+  end
+end
+```
+
+### Explanation
+- **Matrix Dimensions**: The function first determines the number of rows and columns in the input matrix.
+- **Neighbor Counting**: For each cell, it generates all possible neighbor positions, removes the cell itself, and filters out positions that are out of bounds.
+- **State Transition**: Using the count of live neighbors, the function determines the next state of each cell based on the rules of Conway's Game of Life.
+- **Efficiency**: The approach efficiently processes each cell and its neighbors, ensuring that the solution is both correct and optimal for the given problem constraints.

@@ -1,0 +1,321 @@
+<think>
+Okay, I need to solve this D&D character generator problem in Clojure. Let's see what the problem says.
+
+So, each character has six abilities: strength, dexterity, constitution, intelligence, wisdom, and charisma. Each ability is determined by rolling four six-sided dice, then taking the sum of the largest three. Then, I have to generate six such scores for each ability.
+
+First, I need to figure out how to generate a single ability score. For that, I need to roll four dice, sort them, drop the lowest, sum the remaining three.
+
+Hmm, in Clojure, how can I simulate rolling four dice? Well, I can use the random functions. Maybe (rand-int 6) gives a number between 0 and 5, but since dice are 1-6, I should add 1. So each die roll is (inc (rand-int 6)).
+
+So for four dice, I can generate a list of four such numbers. Then, I need to sort them, drop the smallest, and sum the rest.
+
+Wait, but when you sort, the smallest is first. So if I sort in ascending order, the first element is the smallest. So I can take the last three elements.
+
+Alternatively, I can sort in descending order and take the first three. Either way works.
+
+Let me think about the steps for rand-ability:
+
+1. Roll four dice: create a list of four numbers, each between 1 and 6.
+2. Sort them in ascending order.
+3. Take the last three elements (since the first is the smallest).
+4. Sum those three to get the ability score.
+
+So, for example, if the rolls are [5,3,1,6], sorted is [1,3,5,6]. Take 3,5,6, sum is 14.
+
+So in code, for the four dice rolls, I can do something like:
+
+(defn rand-ability []
+  (let [rolls (map (fn [_] (inc (rand-int 6))) (range 4))]
+    (sum (take-last 3 (sort rolls)))))
+
+Wait, but in Clojure, sum isn't a built-in function. Oh right, I need to use (apply + ...). So the sum would be (apply + (take-last 3 (sort rolls))).
+
+Wait, but what about the order? Let me test this logic.
+
+For example, rolls [5,3,1,6] become [1,3,5,6] when sorted. Take last three: 3,5,6. Sum is 14. Correct.
+
+Another example: [3,2,5,3] sorted is [2,3,3,5]. Take last three: 3,3,5. Sum is 11. Correct.
+
+Another example: [1,1,1,1] sorted is [1,1,1,1]. Take last three: 1,1,1. Sum is 3.
+
+Yes, that works.
+
+So the rand-ability function can be written as:
+
+(defn rand-ability []
+  (let [rolls (map (fn [_] (inc (rand-int 6))) (range 4))]
+    (apply + (take-last 3 (sort rolls)))))
+
+Wait, but in Clojure, the map function can be written more concisely. Instead of using a function with a range, I can use (repeatedly 4 ...). So perhaps:
+
+(map (fn [] (inc (rand-int 6))) (range 4)) is the same as (repeatedly 4 (fn [] (inc (rand-int 6)))) but perhaps using (repeatedly 4 ...) is more efficient.
+
+Alternatively, I can use (take 4 (repeatedly (fn [] (inc (rand-int 6))))).
+
+So maybe:
+
+(defn rand-ability []
+  (let [rolls (take 4 (repeatedly (fn [] (inc (rand-int 6))))]
+    (apply + (take-last 3 (sort rolls)))))
+
+That's more concise.
+
+Now, the next function is score-modifier. It takes a score and returns the modifier, which is (score -10)/2, rounded down.
+
+So for example, if the score is 3, (3-10) is -7, divided by 2 is -3.5, rounded down is -4.
+
+In Clojure, how to compute this? Well, (Math/floor (/ (score -10) 2)).
+
+Wait, but in Clojure, division of integers truncates towards zero. So for negative numbers, (score -10) is negative, and dividing by 2 would round towards zero. But we need to round down, which for negative numbers is more negative.
+
+Wait, let's test with score 3: (3-10) is -7. Divided by 2 is -3.5. Rounded down is -4.
+
+In Clojure, (Math/floor (-3.5)) is -4.0, which is correct.
+
+So the function can be:
+
+(defn score-modifier [score]
+  (Math/floor (/ (score - 10) 2)))
+
+Wait, but in Clojure, the division of integers can be done with /, but it returns a float if the result isn't integer. So for example, (score -10) could be even or odd.
+
+Wait, let's see:
+
+If score is 14: 14-10=4, 4/2=2. So modifier is 2.
+
+If score is 13: 13-10=3, 3/2=1.5, Math/floor is 1.
+
+Yes, that's correct.
+
+So the function is correct.
+
+Now, the rand-character function needs to generate a map with the six abilities, each assigned a score, and then calculate the hitpoints.
+
+Wait, the problem says that the hitpoints are 10 + constitution modifier.
+
+So the steps for rand-character:
+
+1. Generate six ability scores, each via rand-ability.
+
+2. Assign each to the respective ability.
+
+3. Calculate the constitution modifier.
+
+4. Hitpoints are 10 + constitution modifier.
+
+So the function needs to return a map with keys for each ability, their scores, and hitpoints.
+
+Wait, looking at the example:
+
+The example shows the six throws, each assigned to a specific ability. So the order is strength, dexterity, constitution, intelligence, wisdom, charisma.
+
+So in the function, I need to generate six scores in that order.
+
+So in code:
+
+(defn rand-character []
+  (let [abilities [:strength :dexterity :constitution :intelligence :wisdom :charisma]
+        scores (map rand-ability abilities)]
+    (let [ability-scores (zipmap abilities scores)
+          constitution-score (get ability-scores :constitution)
+          con-mod (score-modifier constitution-score)
+          hitpoints (+ 10 con-mod)]
+      (assoc ability-scores :hitpoints hitpoints))))
+
+Wait, but in Clojure, the zipmap function takes two sequences: keys and values. So in this case, the keys are the abilities, and the values are the scores.
+
+So, for example, (zipmap [:a :b] [1 2]) gives {:a 1, :b 2}.
+
+So in the code, 'scores' is a list of six scores, in the order of the abilities.
+
+So the code would generate a map with the six abilities and their scores, then calculate the hitpoints.
+
+Wait, but in the example, the hitpoints are 6 because constitution is 3, so modifier is -4. 10 + (-4) is 6.
+
+So the code correctly adds 10 to the modifier.
+
+So putting it all together:
+
+The rand-character function will generate a map with the six abilities and their scores, plus the hitpoints.
+
+Wait, but in the starter code, the function is supposed to return a map with the six abilities and hitpoints.
+
+So the code should create a map that includes all six abilities and the hitpoints.
+
+So the code I wrote above should work.
+
+Wait, but in the code, 'scores' is a list of six elements, each being the result of rand-ability. Then, zipmap creates a map with the keys in the order of the abilities, and the values as the scores.
+
+Then, the constitution score is retrieved, the modifier is calculated, and hitpoints are 10 + modifier.
+
+Then, the hitpoints are added to the ability-scores map.
+
+Wait, but in the code, 'ability-scores' is a map with the six abilities as keys, and their scores as values. Then, 'assoc' adds the :hitpoints key with the calculated value.
+
+So the final map will have all six abilities and the hitpoints.
+
+Yes.
+
+So putting it all together.
+
+Wait, but in Clojure, the 'map' function applies the function to each element of the collection. So in 'map rand-ability abilities', each element of 'abilities' is passed to rand-ability, which is a function that takes no arguments. Wait, no: the function is called with each element of the collection as the argument. But rand-ability doesn't take any arguments. So this would cause an error.
+
+Wait, that's a problem. Because in the code above, 'map rand-ability abilities' would call rand-ability with each element of 'abilities' as the argument. But rand-ability is a function that takes zero arguments.
+
+So that's incorrect.
+
+Ah, right. So the 'map' function is not the right approach here. Because I need to call rand-ability six times, each time with no arguments.
+
+So perhaps, I can generate a list of six calls to rand-ability.
+
+Alternatively, I can use (repeatedly 6 rand-ability) to get a list of six scores.
+
+Wait, yes. Because (repeatedly 6 rand-ability) will call rand-ability six times, each time with no arguments, and collect the results into a list.
+
+So the code should be:
+
+(defn rand-character []
+  (let [abilities [:strength :dexterity :constitution :intelligence :wisdom :charisma]
+        scores (repeatedly 6 rand-ability)]
+    (let [ability-scores (zipmap abilities scores)
+          constitution-score (get ability-scores :constitution)
+          con-mod (score-modifier constitution-score)
+          hitpoints (+ 10 con-mod)]
+      (assoc ability-scores :hitpoints hitpoints))))
+
+Wait, but wait: 'repeatedly' with a number n returns a lazy sequence of n calls. So (repeatedly 6 rand-ability) will give a sequence of six scores.
+
+Yes.
+
+So that's correct.
+
+So the code for rand-character is as above.
+
+Wait, but in the code, the 'scores' variable is a sequence of six elements, each being the result of rand-ability. Then, zipmap takes the abilities as the keys and the scores as the values.
+
+Yes.
+
+So now, putting all the functions together.
+
+Wait, but in the starter code, the functions are:
+
+defn score-modifier
+
+defn rand-ability
+
+defn rand-character
+
+So the code I have for each function is:
+
+score-modifier: (Math/floor (/ (score - 10) 2))
+
+rand-ability: rolls four dice, sorts, takes last three, sums.
+
+rand-character: generates six scores, maps to abilities, calculates hitpoints.
+
+So now, let's write the code.
+
+Wait, but in Clojure, the 'repeatedly' function returns a lazy sequence. So when we pass it to zipmap, it should work.
+
+Testing the code:
+
+For example, in the sample input, the six rolls are:
+
+5,3,1,6 → sum 14 → strength.
+
+3,2,5,3 → sum 11 → dexterity.
+
+1,1,1,1 → sum 3 → constitution.
+
+2,1,6,6 → sum 14 → intelligence.
+
+3,5,3,4 → sum 12 → wisdom.
+
+6,6,6,6 → sum 18 → charisma.
+
+So the abilities map would be:
+
+{:strength 14, :dexterity 11, :constitution 3, :intelligence 14, :wisdom 12, :charisma 18}
+
+Constitution is 3, so modifier is (3-10)/2 = -3.5 → floor is -4.
+
+Hitpoints: 10 + (-4) = 6.
+
+So the final map would have :hitpoints 6.
+
+So the code should handle that.
+
+Now, let's think about possible issues.
+
+One thing is that the random functions are based on the default random seed, which is system time. So each run will generate different results.
+
+Another thing is that in Clojure, the 'rand-int' function is thread-safe, but for the purposes of this problem, it's acceptable.
+
+So the code should be correct.
+
+Now, let's write the code.
+
+Wait, in the 'rand-ability' function, I have:
+
+(defn rand-ability []
+  (let [rolls (take 4 (repeatedly (fn [] (inc (rand-int 6)))))]
+    (apply + (take-last 3 (sort rolls)))))
+
+Wait, but 'take 4 (repeatedly ...)' is the same as (repeatedly 4 ...), but perhaps using (repeatedly 4 ...) is more efficient.
+
+Alternatively, perhaps it's better to write:
+
+(defn rand-ability []
+  (let [rolls (map (fn [_] (inc (rand-int 6))) (range 4))]
+    (apply + (take-last 3 (sort rolls)))))
+
+But both approaches are correct.
+
+Alternatively, perhaps using (map (fn [] ...) (range 4)) is more efficient, but it's negligible.
+
+So the code is correct.
+
+Another thing: in the 'rand-character' function, the 'scores' are generated as (repeatedly 6 rand-ability). So each call to rand-ability is a new roll.
+
+Yes.
+
+So putting it all together.
+
+Now, the code:
+
+The functions are:
+
+score-modifier: takes a score, returns (score-10)/2 floored.
+
+rand-ability: rolls four dice, sums the top three.
+
+rand-character: generates six abilities, calculates hitpoints.
+
+So the code is as follows.
+
+</think>
+```clojure
+(ns dnd-character)
+
+(defn score-modifier
+  "Calculates the modifier of the given score."
+  [score]
+  (Math/floor (/ (score - 10) 2)))
+
+(defn rand-ability
+  "Generates a random ability."
+  []
+  (let [rolls (take 4 (repeatedly (fn [] (inc (rand-int 6))))]
+    (apply + (take-last 3 (sort rolls)))))
+
+(defn rand-character
+  "Generates a random character."
+  []
+  (let [abilities [:strength :dexterity :constitution :intelligence :wisdom :charisma]
+        scores (repeatedly 6 rand-ability)
+        ability-scores (zipmap abilities scores)
+        constitution-score (get ability-scores :constitution)
+        con-mod (score-modifier constitution-score)
+        hitpoints (+ 10 con-mod)]
+    (assoc ability-scores :hitpoints hitpoints)))
+```

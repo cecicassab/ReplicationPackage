@@ -1,0 +1,881 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best poker hand(s) from a list of given hands. The function is called best_hand and it takes a list of hands, each hand being a list of strings representing cards. I have to return the highest scoring hand(s), and if there's a tie, return all tied hands in the order they were received.
+
+First, I should understand the poker hand rankings. From Wikipedia, the order is as follows, from highest to lowest:
+
+- Royal Flush
+- Straight Flush
+- Four of a Kind
+- Full House
+- Flush
+- Straight
+- Three of a Kind
+- Two Pair
+- One Pair
+- High Card
+
+Wait, but in the problem statement, it says that five-of-a-kind isn't considered, so I don't have to handle that.
+
+Each hand is a list of 5 cards. Each card is a string like "4S" (4 of Spades) or "AH" (Ace of Hearts). The ranks are 2 to A, with A being highest except in the case of a straight where A-2-3-4-5 is considered a straight but with a low ace.
+
+So, the plan is:
+
+1. For each hand, determine its type (e.g., straight flush, four of a kind, etc.) and assign a rank to it. The higher the rank, the better the hand.
+
+2. Once all hands are evaluated, find the hand(s) with the highest rank. If multiple hands have the same highest rank, they are all considered the best.
+
+3. Return these hands in the order they appeared in the input list.
+
+So, the first step is to write a function that, given a hand, returns its rank and a tiebreaker. The tiebreaker is important because two hands of the same rank can be compared based on specific criteria. For example, two pairs can be compared by the higher pair, then the lower pair, then the kicker.
+
+Let me think about how to represent each hand's evaluation. Maybe each hand can be converted into a tuple where the first element is the rank (like 1 for high card, 2 for one pair, up to 9 for royal flush?), and the subsequent elements are the tiebreakers. Then, when comparing two hands, their tuples can be compared directly.
+
+Wait, but the order of the ranks is important. So, for example, a straight flush (rank 8) is higher than a four of a kind (rank 7). So, the tuple for a straight flush would start with 8, and the four of a kind with 7.
+
+So, the first element of the tuple is the rank, and the rest are the tiebreakers.
+
+So, for each hand, I need to generate this tuple.
+
+Let me outline the steps for evaluating a single hand:
+
+1. Parse the hand into ranks and suits. For each card, extract the rank and the suit.
+
+2. Convert the ranks into numerical values. For example, '2' is 2, '3' is 3, ..., '10' is 10, 'J' is 11, 'Q' is 12, 'K' is 13, 'A' is 14. But wait, in the case of a straight like A-2-3-4-5, the Ace is treated as 1. So, I need to handle that case.
+
+3. Check for flush: all suits are the same.
+
+4. Check for straight: the ranks form a consecutive sequence. But also, handle the special case of A-2-3-4-5 as a straight (with low ace).
+
+5. Once I have the straight and flush flags, I can determine if it's a straight flush or royal flush.
+
+Wait, royal flush is a type of straight flush, but it's the highest possible straight flush (10, J, Q, K, A). So, perhaps in the evaluation, a royal flush is just a straight flush with the highest possible straight.
+
+So, perhaps the rank for a royal flush is the same as a straight flush, but the tiebreaker is higher.
+
+Alternatively, perhaps it's easier to treat royal flush as a straight flush with the highest possible value. So, in the tuple, the straight flush would have a higher value than four of a kind, but the royal flush would just be a straight flush with the highest possible straight.
+
+So, the plan is:
+
+For each hand:
+
+- Extract ranks and suits.
+
+- Convert ranks to numerical values, handling A as 14 normally, but in the case of a straight, if the ranks are A,2,3,4,5, then treat A as 1.
+
+Wait, but how do I detect that case? Because when checking for a straight, if the sorted ranks are [2,3,4,5,14], that's not a straight. But if I also check if the sorted ranks are [10, J, Q, K, A], which is a straight flush (royal). So, perhaps I need to adjust the ranks when checking for straights.
+
+Hmm, perhaps the approach is:
+
+- For the hand, create a list of numerical ranks.
+
+- Sort them in ascending order.
+
+- Check for straight:
+
+   a. If the max - min ==4, and all ranks are consecutive.
+
+   b. Or, if the ranks are A,2,3,4,5 (i.e., sorted as [2,3,4,5,14], but when treated as [1,2,3,4,5], it's a straight).
+
+So, perhaps I can create a modified list where A is treated as 1, and then check if that's a straight.
+
+Wait, but that might complicate things. Alternatively, when checking for a straight, I can consider both possibilities: the normal sorted list and the modified list where A is treated as 1.
+
+So, for example, for the hand [A,2,3,4,5], the sorted ranks are [2,3,4,5,14]. The max - min is 12, which is not 4. So, it's not a straight in that case. But if I create another version where A is 1, then the sorted list is [1,2,3,4,5], which is a straight.
+
+So, perhaps the approach is:
+
+- Create two versions of the ranks: one where A is 14, and another where A is 1.
+
+- For each version, check if the ranks form a straight.
+
+- If either version is a straight, then it's a straight.
+
+But wait, how to handle this without duplicating code.
+
+Alternatively, when checking for a straight, after sorting the ranks, if the sequence is [2,3,4,5,14], then check if it's a straight by seeing if the sequence is 2,3,4,5,6, but that's not the case. So, perhaps the only way is to check if the sorted ranks are consecutive, or if they are A-2-3-4-5.
+
+So, perhaps the steps are:
+
+1. Extract the ranks and suits.
+
+2. Convert ranks to numerical values, with A=14.
+
+3. Sort the ranks in ascending order.
+
+4. Check for flush: all suits are the same.
+
+5. Check for straight:
+
+   a. If the max - min ==4, and all consecutive.
+
+   b. Or, if the sorted ranks are [2,3,4,5,14], which is A-2-3-4-5.
+
+6. If both straight and flush, then it's a straight flush. If the straight is the royal (10,J,Q,K,A), then it's a royal flush, but in terms of ranking, it's just a straight flush with the highest possible value.
+
+Wait, but in the tuple, how do I represent that? Because a royal flush is just the highest possible straight flush, so when comparing two straight flushes, the one with the higher top card wins. So, for a royal flush, the top card is 14 (A), which is higher than, say, a straight flush ending with K (13).
+
+So, perhaps the tuple for a straight flush would be (8, high_card), where high_card is the highest card in the straight.
+
+So, for a royal flush, high_card is 14.
+
+So, the evaluation function for a hand would return a tuple that can be compared to another tuple to determine which hand is better.
+
+So, the plan is to write a function that, given a hand, returns a tuple representing its strength.
+
+Let me outline the steps for evaluating a hand:
+
+1. Parse the hand into ranks and suits.
+
+   For each card in the hand, split into rank and suit.
+
+   For example, "4S" becomes rank '4', suit 'S'.
+
+   Then, convert the rank to a numerical value. So, '2' is 2, '3' is 3, ..., '10' is 10, 'J' is 11, 'Q' is 12, 'K' is 13, 'A' is 14.
+
+2. Sort the ranks in ascending order.
+
+3. Check for flush: all suits are the same.
+
+4. Check for straight:
+
+   a. Compute the difference between max and min. If it's 4, and all consecutive, then it's a straight.
+
+   b. Else, check if the sorted ranks are [2,3,4,5,14], which is a straight (A-2-3-4-5).
+
+5. Now, based on these checks, determine the hand's type.
+
+   For example:
+
+   - If straight and flush: straight flush. If the high card is 14, it's a royal flush, but in the tuple, it's just a straight flush with high card 14.
+
+   - If four of a kind: four cards of the same rank.
+
+   - If full house: three of a kind plus a pair.
+
+   - And so on.
+
+So, the next step is to implement these checks.
+
+Let me think about how to represent the counts of each rank. For example, in a four of a kind, four ranks are the same, and one is different. So, for the counts, we can have a frequency map.
+
+So, for each hand, create a frequency map of the ranks. For example, in a full house, the frequencies would be {3, 2}.
+
+So, the steps are:
+
+- Create a frequency map for the ranks.
+
+- Sort the frequencies in descending order. For example, four of a kind would have [4,1], full house [3,2], etc.
+
+This will help in determining the hand type.
+
+So, for each hand:
+
+- Extract ranks and suits.
+
+- Convert ranks to numerical values.
+
+- Sort the ranks.
+
+- Check for flush.
+
+- Check for straight.
+
+- Create a frequency map of the ranks.
+
+- Sort the frequency values in descending order.
+
+Now, based on these, determine the hand's rank.
+
+Let's outline the possible hand types and their conditions:
+
+1. Straight Flush: straight and flush. The rank is 8.
+
+2. Four of a Kind: four cards of the same rank. The rank is 7.
+
+3. Full House: three and a pair. The rank is 6.
+
+4. Flush: all same suit, not a straight. The rank is 5.
+
+5. Straight: consecutive ranks, not a flush. The rank is 4.
+
+6. Three of a Kind: three cards same rank. The rank is 3.
+
+7. Two Pair: two different pairs. The rank is 2.
+
+8. One Pair: one pair. The rank is 1.
+
+9. High Card: none of the above. The rank is 0.
+
+Wait, but the order of the ranks is important. So, the higher the rank number, the better the hand.
+
+So, the tuple for each hand will start with this rank number, followed by tiebreakers.
+
+So, for each hand, the evaluation function will return a tuple that can be compared.
+
+Now, let's think about how to represent each hand's tuple.
+
+For example:
+
+- High Card: (0, [high, next, ...])
+
+- One Pair: (1, pair_rank, [kickers])
+
+- Two Pair: (2, higher_pair, lower_pair, kicker)
+
+- Three of a Kind: (3, triplet_rank, [kickers])
+
+- Straight: (4, high_card)
+
+- Flush: (5, [high, next, ...])
+
+- Full House: (6, triplet_rank, pair_rank)
+
+- Four of a Kind: (7, quad_rank, kicker)
+
+- Straight Flush: (8, high_card)
+
+So, the tuple for a hand will have the rank as the first element, followed by the tiebreakers in order of importance.
+
+Now, the challenge is to implement this in Elixir.
+
+So, the plan is:
+
+Implement a helper function that, given a hand, returns this tuple.
+
+Once I have this helper function, I can map each hand to its tuple, then find the maximum tuple, and collect all hands that have this maximum tuple.
+
+So, the steps in code:
+
+1. For each hand in the input list, compute its tuple.
+
+2. Find the maximum tuple among all.
+
+3. Collect all hands whose tuple equals the maximum tuple.
+
+4. Return these hands in the order they appeared.
+
+Now, the key is to implement the helper function correctly.
+
+Let's think about how to implement each part.
+
+First, parsing the hand:
+
+Each card is a string like "4S" or "10H".
+
+So, for each card, the first part is the rank, the second is the suit.
+
+In Elixir, for a card like "10H", the first two characters are '10', so we can split the string into the rank and suit.
+
+Wait, but for "AS", the first character is 'A', and the suit is 'S'.
+
+So, perhaps for each card, we can split into the rank part and the suit part.
+
+In Elixir, perhaps using String.split/2 with a regular expression.
+
+Alternatively, for each card, the suit is the last character, and the rank is the preceding characters.
+
+So, for card in hand:
+
+suit = String.last(card)
+
+rank_str = String.slice(card, 0, String.length(card) - 1)
+
+Then, convert rank_str to numerical value.
+
+So, for example:
+
+"4S" → rank_str is "4" → 4
+
+"10H" → rank_str is "10" → 10
+
+"AS" → rank_str is "A" → 14
+
+"JS" → 11, etc.
+
+So, in code, perhaps:
+
+ranks = Enum.map(hand, fn card ->
+  suit = String.last(card)
+  rank_str = String.slice(card, 0, String.length(card) - 1)
+  # convert rank_str to numerical value
+  case rank_str do
+    "2" → 2
+    "3" → 3
+    ...
+    "10" → 10
+    "J" → 11
+    "Q" → 12
+    "K" → 13
+    "A" → 14
+  end
+end)
+
+Wait, but in Elixir, I can write a helper function to convert the rank string to the numerical value.
+
+So, perhaps:
+
+defp rank_value(rank_str) do
+  case rank_str do
+    "2" → 2
+    "3" → 3
+    "4" →4
+    "5" →5
+    "6" →6
+    "7" →7
+    "8" →8
+    "9" →9
+    "10" →10
+    "J" →11
+    "Q" →12
+    "K" →13
+    "A" →14
+  end
+end
+
+But wait, in Elixir, the case statement uses =, so the syntax is:
+
+case rank_str do
+  "2" → 2
+  "3" →3
+  ...
+end
+
+So, that's manageable.
+
+Once I have the ranks as numerical values, I can proceed.
+
+Next, check for flush: all suits are the same.
+
+suits = Enum.map(hand, fn card -> String.last(card) end)
+flush = Enum.uniq(suits) |> Enum.count() == 1
+
+Then, check for straight.
+
+sorted_ranks = Enum.sort(ranks)
+
+Check if it's a straight:
+
+defp straight?(sorted_ranks) do
+  # Check if the max - min is 4 and all consecutive
+  if (List.last(sorted_ranks) - List.first(sorted_ranks)) == 4 do
+    # Check if all consecutive
+    Enum.each_cons(sorted_ranks, 2, fn [a, b] ->
+      if b - a != 1, do: return false
+    end)
+    true
+  else
+    # Check for A-2-3-4-5 case
+    if sorted_ranks == [2,3,4,5,14] do
+      true
+    else
+      false
+    end
+  end
+end
+
+Wait, but in the else clause, after the first condition is false, we check if the sorted_ranks are [2,3,4,5,14], which is the A-2-3-4-5 case. So, in that case, it's a straight.
+
+So, the function returns true if either condition is met.
+
+Once we have the straight and flush flags, we can determine if it's a straight flush.
+
+Then, create the frequency map.
+
+freq = Enum.reduce(ranks, %{}, fn r, acc ->
+  Map.update(acc, r, 1, &(&1 + 1))
+end)
+
+Then, get the frequencies in descending order.
+
+frequency_values = Map.values(freq) |> Enum.sort(:desc)
+
+So, for four of a kind, frequency_values would be [4,1].
+
+For full house, [3,2].
+
+For flush, [1,1,1,1,1].
+
+Now, based on the frequency_values and the straight/flush flags, determine the hand type.
+
+So, the order of checking is important. For example, a straight flush is higher than four of a kind, so we need to check for straight flush first.
+
+So, the steps in code:
+
+if straight and flush → straight flush (rank 8)
+
+else if frequency_values == [4,1] → four of a kind (rank 7)
+
+else if frequency_values == [3,2] → full house (rank 6)
+
+else if flush → flush (rank 5)
+
+else if straight → straight (rank 4)
+
+else if frequency_values == [3,1,1] → three of a kind (rank 3)
+
+else if frequency_values == [2,2,1] → two pair (rank 2)
+
+else if frequency_values == [2,1,1,1] → one pair (rank 1)
+
+else → high card (rank 0)
+
+Wait, but the frequency_values for two pair could be [2,2,1], but the order is important. So, for two pair, the frequencies are two 2s and one 1.
+
+So, the code can check if the frequency_values are [2,2,1].
+
+Similarly, for one pair, it's [2,1,1,1].
+
+So, in code:
+
+case {straight, flush, frequency_values} do
+  {true, true, _} → straight flush
+  {false, false, [4,1]} → four of a kind
+  {false, false, [3,2]} → full house
+  {false, true, _} → flush
+  {true, false, _} → straight
+  {false, false, [3,1,1]} → three of a kind
+  {false, false, [2,2,1]} → two pair
+  {false, false, [2,1,1,1]} → one pair
+  {false, false, _} → high card
+end
+
+Wait, but the order of checking is important. For example, a straight flush is checked before four of a kind.
+
+So, in code, perhaps:
+
+if straight and flush do
+  # straight flush
+  ...
+else if four_of_a_kind? do
+  # four of a kind
+  ...
+end
+
+But in code, perhaps using a case statement with multiple conditions.
+
+Alternatively, perhaps a series of if-else statements.
+
+But in Elixir, it's more efficient to use a case statement with conditions.
+
+Alternatively, perhaps a series of if-else conditions.
+
+So, perhaps:
+
+if straight and flush do
+  # handle straight flush
+  ...
+else
+  if four_of_a_kind? do
+    # handle four of a kind
+  else
+    if full_house? do
+      # handle full house
+    else
+      # and so on
+    end
+  end
+end
+
+But that could get complicated.
+
+Alternatively, perhaps a case statement with multiple conditions.
+
+But perhaps the easiest way is to compute the hand type step by step.
+
+So, let's proceed.
+
+Once the hand type is determined, the next step is to create the tiebreaker tuple.
+
+For example, for a straight flush, the tiebreaker is the highest card.
+
+So, for a straight flush, the tuple is (8, high_card).
+
+But wait, in the case of a straight flush, the high card is the highest card in the straight.
+
+So, for a royal flush (10,J,Q,K,A), the high card is 14.
+
+For a straight flush like 5,6,7,8,9, the high card is 9.
+
+So, the high card is the maximum of the sorted_ranks, except in the case of A-2-3-4-5, where the high card is 5.
+
+Wait, no. Because in the case of A-2-3-4-5, the straight is considered as 5 high.
+
+So, when the sorted_ranks are [2,3,4,5,14], the straight is treated as 5 high.
+
+So, in that case, the high card is 5.
+
+So, how to compute the high card for a straight.
+
+In the helper function, after determining that it's a straight, we can compute the high card as follows:
+
+if sorted_ranks == [2,3,4,5,14], then high_card = 5.
+
+else, high_card = List.last(sorted_ranks).
+
+So, in code:
+
+if straight do
+  if sorted_ranks == [2,3,4,5,14] do
+    high_card = 5
+  else
+    high_card = List.last(sorted_ranks)
+  end
+end
+
+So, for the straight flush, the high card is determined this way.
+
+Now, for each hand type, the tiebreakers are as follows:
+
+- High Card: compare the highest card, then next, etc.
+
+- One Pair: compare the pair rank, then the kickers.
+
+- Two Pair: compare the higher pair, then the lower pair, then the kicker.
+
+- Three of a Kind: compare the triplet rank, then the kickers.
+
+- Straight: compare the high card.
+
+- Flush: compare the highest card, then next, etc.
+
+- Full House: compare the triplet rank, then the pair rank.
+
+- Four of a Kind: compare the quad rank, then the kicker.
+
+- Straight Flush: compare the high card.
+
+So, for each hand type, the tuple is constructed accordingly.
+
+Now, let's think about how to extract the necessary information for each hand type.
+
+For example, for a four of a kind:
+
+We need to find which rank is the four of a kind, and the kicker.
+
+So, in the frequency map, the key with value 4 is the four of a kind rank. The remaining rank is the kicker.
+
+So, in code:
+
+quad_rank = Enum.find_key(freq, 4)
+kicker = Enum.find_key(freq, 1)
+
+So, the tuple would be (7, quad_rank, kicker).
+
+Similarly, for a full house:
+
+triplet_rank is the key with value 3, pair_rank is the key with value 2.
+
+So, the tuple is (6, triplet_rank, pair_rank).
+
+For a flush, the tiebreaker is the ranks sorted in descending order.
+
+So, the tuple is (5, [high, next, ...]).
+
+Wait, but in Elixir, the tuple can't have a list as an element for comparison. So, perhaps the tuple should have the high card first, then the next, etc.
+
+So, for a flush, the tuple would be (5, r1, r2, r3, r4, r5), where r1 >= r2 >= r3 >= r4 >= r5.
+
+So, the sorted_ranks in descending order.
+
+So, for the flush, the tiebreaker is the sorted_ranks in descending order.
+
+Similarly, for high card, the tiebreaker is the sorted_ranks in descending order.
+
+So, in code, for high card, the tuple is (0, r1, r2, r3, r4, r5).
+
+So, the plan is:
+
+For each hand, after determining the type, create a tuple that starts with the rank, followed by the tiebreakers in order of importance.
+
+Now, the next step is to implement this in Elixir.
+
+So, in code, the helper function would look something like this:
+
+defp evaluate_hand(hand) do
+  # parse ranks and suits
+  ranks = Enum.map(hand, fn card ->
+    suit = String.last(card)
+    rank_str = String.slice(card, 0, String.length(card) - 1)
+    rank_value(rank_str)
+  end)
+  suits = Enum.map(hand, fn card -> String.last(card) end)
+  sorted_ranks = Enum.sort(ranks)
+  flush = Enum.uniq(suits) |> Enum.count() == 1
+  straight = straight?(sorted_ranks)
+  freq = Enum.reduce(ranks, %{}, fn r, acc ->
+    Map.update(acc, r, 1, &(&1 + 1))
+  end)
+  frequency_values = Map.values(freq) |> Enum.sort(:desc)
+
+  # determine hand type and tiebreakers
+  if straight and flush do
+    # straight flush
+    if sorted_ranks == [2,3,4,5,14] do
+      high_card = 5
+    else
+      high_card = List.last(sorted_ranks)
+    end
+    {8, high_card}
+  else
+    case frequency_values do
+      [4,1] ->
+        quad_rank = Enum.find_key(freq, 4)
+        kicker = Enum.find_key(freq, 1)
+        {7, quad_rank, kicker}
+      [3,2] ->
+        triplet_rank = Enum.find_key(freq, 3)
+        pair_rank = Enum.find_key(freq, 2)
+        {6, triplet_rank, pair_rank}
+      [1,1,1,1,1] when flush ->
+        # flush
+        tiebreakers = Enum.sort(ranks, :desc)
+        {5, tiebreakers}
+      [1,1,1,1,1] when straight ->
+        # straight
+        if sorted_ranks == [2,3,4,5,14] do
+          high_card = 5
+        else
+          high_card = List.last(sorted_ranks)
+        end
+        {4, high_card}
+      [3,1,1] ->
+        triplet_rank = Enum.find_key(freq, 3)
+        kickers = Enum.sort(Enum.filter(ranks, fn r -> r != triplet_rank end), :desc)
+        {3, triplet_rank, kickers}
+      [2,2,1] ->
+        pairs = Enum.filter(Map.keys(freq), fn r -> freq[r] == 2 end)
+        # sort pairs in descending order
+        sorted_pairs = Enum.sort(pairs, :desc)
+        higher_pair = sorted_pairs[0]
+        lower_pair = sorted_pairs[1]
+        kicker = Enum.find(ranks, fn r -> r != higher_pair and r != lower_pair end)
+        {2, higher_pair, lower_pair, kicker}
+      [2,1,1,1] ->
+        pair_rank = Enum.find_key(freq, 2)
+        kickers = Enum.sort(Enum.filter(ranks, fn r -> r != pair_rank end), :desc)
+        {1, pair_rank, kickers}
+      _ ->
+        # high card
+        tiebreakers = Enum.sort(ranks, :desc)
+        {0, tiebreakers}
+    end
+  end
+end
+
+Wait, but in the case of a flush, the frequency_values are [1,1,1,1,1], but the flush is determined by the flush flag.
+
+So, in the case statement, after checking for straight and flush, the else block handles the other cases.
+
+Wait, perhaps the initial approach is not correct. Because in the else block, the code is checking the frequency_values, but the flush and straight flags are not considered.
+
+So, perhaps the initial approach is flawed.
+
+Alternative approach:
+
+Compute all possible conditions in order of hand strength.
+
+So, first check for straight flush, then four of a kind, etc.
+
+So, in code:
+
+if straight and flush do
+  # straight flush
+  ...
+else if four_of_a_kind? do
+  # four of a kind
+  ...
+else if full_house? do
+  # full house
+  ...
+else if flush do
+  # flush
+  ...
+else if straight do
+  # straight
+  ...
+else if three_of_a_kind? do
+  # three of a kind
+  ...
+else if two_pair? do
+  # two pair
+  ...
+else if one_pair? do
+  # one pair
+  ...
+else
+  # high card
+end
+
+So, in code:
+
+if straight and flush do
+  # straight flush
+  if sorted_ranks == [2,3,4,5,14] do
+    high_card = 5
+  else
+    high_card = List.last(sorted_ranks)
+  end
+  {8, high_card}
+else
+  if frequency_values == [4,1] do
+    quad_rank = Enum.find_key(freq, 4)
+    kicker = Enum.find_key(freq, 1)
+    {7, quad_rank, kicker}
+  else
+    if frequency_values == [3,2] do
+      triplet_rank = Enum.find_key(freq, 3)
+      pair_rank = Enum.find_key(freq, 2)
+      {6, triplet_rank, pair_rank}
+    else
+      if flush do
+        tiebreakers = Enum.sort(ranks, :desc)
+        {5, tiebreakers}
+      else
+        if straight do
+          if sorted_ranks == [2,3,4,5,14] do
+            high_card = 5
+          else
+            high_card = List.last(sorted_ranks)
+          end
+          {4, high_card}
+        else
+          if frequency_values == [3,1,1] do
+            triplet_rank = Enum.find_key(freq, 3)
+            kickers = Enum.sort(Enum.filter(ranks, fn r -> r != triplet_rank end), :desc)
+            {3, triplet_rank, kickers}
+          else
+            if frequency_values == [2,2,1] do
+              pairs = Enum.filter(Map.keys(freq), fn r -> freq[r] == 2 end)
+              sorted_pairs = Enum.sort(pairs, :desc)
+              higher_pair = sorted_pairs[0]
+              lower_pair = sorted_pairs[1]
+              kicker = Enum.find(ranks, fn r -> r != higher_pair and r != lower_pair end)
+              {2, higher_pair, lower_pair, kicker}
+            else
+              if frequency_values == [2,1,1,1] do
+                pair_rank = Enum.find_key(freq, 2)
+                kickers = Enum.sort(Enum.filter(ranks, fn r -> r != pair_rank end), :desc)
+                {1, pair_rank, kickers}
+              else
+                tiebreakers = Enum.sort(ranks, :desc)
+                {0, tiebreakers}
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+This is getting quite nested, but perhaps it's manageable.
+
+Now, the next step is to implement this in Elixir.
+
+But perhaps there's a better way to structure this.
+
+Alternatively, perhaps using a case statement with multiple conditions.
+
+But in Elixir, the case statement can't directly check for multiple conditions, but perhaps using a series of if-else statements is manageable.
+
+Now, the next step is to implement the helper function.
+
+Once the helper function is correctly implemented, the rest is to map each hand to its tuple, find the maximum tuple, and collect the hands with that tuple.
+
+So, in the best_hand function:
+
+def best_hand(hands) do
+  # For each hand, compute its tuple
+  evaluated = Enum.map(hands, &evaluate_hand/1)
+  # Find the maximum tuple
+  max_tuple = Enum.max(evaluated)
+  # Collect all hands whose tuple equals max_tuple
+  Enum.filter(hands, fn hand -> evaluate_hand(hand) == max_tuple end)
+end
+
+Wait, but this would re-evaluate each hand twice, which is inefficient. So, perhaps it's better to map each hand to a tuple and keep track of the hand.
+
+So, perhaps:
+
+def best_hand(hands) do
+  evaluated = Enum.map(hands, fn hand -> {hand, evaluate_hand(hand)} end)
+  # Find the maximum tuple
+  max_tuple = Enum.max_by(evaluated, fn {_hand, tuple} -> tuple end) |> elem(1)
+  # Collect all hands with max_tuple
+  Enum.filter(evaluated, fn {_hand, tuple} -> tuple == max_tuple end) |> Enum.map(fn {hand, _tuple} -> hand end)
+end
+
+But wait, the Enum.max_by function returns the element with the maximum value, which is the tuple. So, the max_tuple is the tuple of that element.
+
+Then, we filter the evaluated list to find all elements where the tuple equals max_tuple, and then extract the hands.
+
+But in the case where multiple hands have the same max_tuple, they are all included.
+
+So, this should work.
+
+Now, the next step is to implement the evaluate_hand function correctly.
+
+But I'm concerned about the handling of the tiebreakers, especially for flushes and high cards, where the tiebreaker is a list of ranks in descending order.
+
+In Elixir, when comparing tuples, the elements are compared in order. So, for example, (5, [14, 10, 5, 3, 2]) would be compared to (5, [14, 10, 5, 4, 2]) by comparing the first element of the lists.
+
+Wait, but in Elixir, comparing two lists is done element-wise. So, [14,10,5,3,2] is less than [14,10,5,4,2] because 3 <4.
+
+So, the tuple for a flush would be (5, [r1, r2, r3, r4, r5]), where r1 >= r2 >= r3 >= r4 >= r5.
+
+So, when comparing two flush tuples, the first element (5) is the same, so the next elements are compared as lists.
+
+So, the tuple for a flush is (5, [r1, r2, r3, r4, r5]).
+
+Similarly, for high card, it's (0, [r1, r2, r3, r4, r5]).
+
+So, the helper function must generate these lists correctly.
+
+Now, the next step is to implement the helper function.
+
+But perhaps I should test the helper function with some examples.
+
+For example:
+
+Hand 1: [ "2S", "3S", "4S", "5S", "6S" ] → straight flush, high card 6.
+
+evaluate_hand(hand1) should return {8,6}.
+
+Hand 2: [ "2H", "2D", "2C", "2S", "3H" ] → four of a kind, 2s, kicker 3.
+
+evaluate_hand(hand2) should return {7,2,3}.
+
+Hand3: [ "3H", "3D", "3C", "2S", "2H" ] → full house, triplet 3, pair 2.
+
+evaluate_hand(hand3) should return {6,3,2}.
+
+Hand4: [ "2H", "3H", "4H", "5H", "7H" ] → flush, tiebreakers [7,5,4,3,2].
+
+evaluate_hand(hand4) should return {5, [7,5,4,3,2]}.
+
+Hand5: [ "2H", "3D", "4C", "5S", "6H" ] → straight, high card 6.
+
+evaluate_hand(hand5) should return {4,6}.
+
+Hand6: [ "2H", "2D", "2C", "5S", "6H" ] → three of a kind, 2s, kickers 6,5.
+
+evaluate_hand(hand6) should return {3,2, [6,5]}.
+
+Hand7: [ "2H", "2D", "3C", "3S", "6H" ] → two pair, 3s and 2s, kicker 6.
+
+evaluate_hand(hand7) should return {2,3,2,6}.
+
+Hand8: [ "2H", "2D", "5C", "6S", "7H" ] → one pair, 2s, kickers 7,6,5.
+
+evaluate_hand(hand8) should return {1,2, [7,6,5]}.
+
+Hand9: [ "2H", "3D", "5C", "6S", "7H" ] → high card, tiebreakers [7,6,5,3,2].
+
+evaluate_hand(hand9) should return {0, [7,6,5,3,2]}.
+
+So, the helper function should correctly handle these cases.
+
+Now, the next step is to implement the helper function in Elixir.
+
+But I'm concerned about the handling of
+</think>

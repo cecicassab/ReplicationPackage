@@ -1,0 +1,710 @@
+<think>
+Okay, I need to solve this problem where I have to write a Clojure function called resistor-label that takes a list of three colors and returns a string representing the resistor's value in ohms, possibly with a metric prefix like kiloohms.
+
+Let me think about the steps involved.
+
+First, I remember that each color corresponds to a digit. So the first two colors form the main value, and the third color tells how many zeros to add. So for example, orange-orange-black is 33 and 0 zeros, which is 33 ohms. Orange-orange-red is 33 and 2 zeros, making 3300 ohms.
+
+Wait, but when the value is large, like 33000 ohms, we should convert that into kiloohms. Because 33000 is 33 kiloohms. So the function needs to determine the appropriate metric prefix.
+
+So the plan is:
+
+1. Create a map that translates color names to their corresponding digits.
+2. Extract the first two colors to form the main value.
+3. Extract the third color to determine the number of zeros.
+4. Calculate the total resistance by appending the zeros to the main value.
+5. Convert this total into the appropriate metric unit (ohms, kiloohms, etc.) based on its magnitude.
+6. Return the string with the value and the unit.
+
+Let me break this down.
+
+First, the color to digit mapping. I'll create a hash map where each color is a key and the value is the corresponding number. Like:
+
+{
+  "black" 0,
+  "brown" 1,
+  ... and so on.
+}
+
+So in Clojure, that would be a map, perhaps a literal like:
+
+(def color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9})
+
+Wait, but in the function, I can't have a def inside, so I'll have to define this map inside the function or as a local variable.
+
+Next, for the first two colors, I'll get their digits and combine them into a two-digit number. For example, if the colors are "orange" and "orange", the main value is 33.
+
+Then, the third color gives the number of zeros. So for "black", it's 0 zeros, so the total is 33 * 10^0 = 33. For "red", it's 2 zeros, so 33 * 100 = 3300.
+
+Wait, but 33 * 10^2 is 3300. So the third color's value is the exponent.
+
+So the total resistance is (main-value) * (10^multiplier), where multiplier is the third color's value.
+
+So, for the first two colors, I can get their digits, concatenate them as a two-digit number. Then multiply by 10^third_digit.
+
+So, for example, colors ["orange", "orange", "orange"] would be 33 * 10^3 = 33000 ohms.
+
+Now, the next step is to convert this into the appropriate metric unit. The metric prefixes are as follows:
+
+- kilo (k) is 10^3, so 1000 ohms is 1 kiloohm.
+- mega (M) is 10^6, but I'm not sure if the problem expects handling beyond kilo. Looking back at the examples, the third example is 33000 ohms, which is 33 kiloohms. So the function should handle up to at least kilo.
+
+Wait, but what about larger values? For example, if the total is 1,234,567 ohms, that's 1.234567 megaohms. But the problem says that the third color is the number of zeros, which can be up to 9 (white). So 9 zeros would be 10^9, which is 1e9 ohms, which is 1 gigaohm. But the problem's examples don't go that far, but the function should handle all possible cases.
+
+So the function needs to determine the appropriate metric prefix based on the total resistance.
+
+The metric prefixes in order from largest to smallest (but for our case, we can go from smallest to largest):
+
+- ohms (unit)
+- kilo (k) = 1e3
+- mega (M) = 1e6
+- giga (G) = 1e9
+- tera (T) = 1e12
+- etc.
+
+But for the problem, perhaps we only need to handle up to kilo, but I think the function should handle all possible cases.
+
+So the approach is:
+
+Calculate the total resistance in ohms. Then, determine the largest metric prefix that is less than or equal to the total.
+
+For example:
+
+- 33 ohms → 33 ohms
+- 3300 ohms → 3.3 kiloohms? Or wait, no. Wait, 3300 is 3.3 * 1e3, which is 3.3 kiloohms. But the problem's example for orange-orange-orange is 33000 ohms, which is 33 kiloohms. So perhaps the function should represent it as 33 kiloohms, not 3.3.
+
+Wait, looking back at the problem statement:
+
+In the example, orange-orange-orange is 33 and 3 zeros → 33000 ohms, which is 33 kiloohms. So the function returns "33 kiloohms".
+
+So the function should represent the value in the largest possible metric unit without a decimal point. So 3300 ohms is 3.3 kiloohms, but perhaps the function should represent it as 3.3k ohms? Or wait, no. Wait, the problem says that the function should return the label as a string. Let me look at the examples.
+
+In the problem statement:
+
+- orange-orange-black → 33 ohms → "33 ohms"
+- orange-orange-red → 3300 ohms → "3300 ohms"? Or wait, no. Wait, the problem says that for the third example, orange-orange-orange is 33000 ohms, which is 33 kiloohms. So the function should return "33 kiloohms".
+
+Wait, but 3300 ohms is 3.3 kiloohms. So how do we decide when to switch to kiloohms?
+
+Looking at the problem statement, the function should return the label in the appropriate metric prefix. So for 3300 ohms, the function should return "3.3 kiloohms"? Or "3300 ohms"?
+
+Wait, the problem says that when the resistor is larger, the metric prefix is used. So perhaps the function should represent the value in the largest possible metric unit that results in an integer value.
+
+Wait, but 3300 is 3.3 * 1e3, which is 3.3 kiloohms. But 3300 is 33 * 100, which is 33 * 1e2. So perhaps the function should represent it as 3300 ohms, but that's not using the metric prefix. Hmm, perhaps I'm misunderstanding.
+
+Wait, looking back at the problem statement:
+
+In the example, orange-orange-orange is 33000 ohms, which is 33 kiloohms. So the function returns "33 kiloohms".
+
+So perhaps the function should represent the value as the largest possible metric unit that divides the total resistance exactly, without a decimal point.
+
+So for 3300 ohms, 3300 / 1e3 is 3.3, which is not an integer. So perhaps the function should not use kiloohms in this case and instead represent it as 3300 ohms.
+
+Wait, but that's not what the problem's example shows. Let me re-examine the problem statement.
+
+The problem says:
+
+For example:
+
+- orange-orange-black → 33 ohms → "33 ohms"
+- orange-orange-red → 3300 ohms → "3300 ohms"? Or is it "3.3 kiloohms"?
+
+Wait, the problem's example says that orange-orange-orange is 33000 ohms, which is 33 kiloohms. So the function returns "33 kiloohms".
+
+So perhaps the function should represent the value in the largest possible metric unit that results in an integer, without any decimal points.
+
+So for 3300 ohms, 3300 / 1e3 is 3.3, which is not an integer. So the function would represent it as 3300 ohms.
+
+But wait, what about 2200 ohms? 2200 / 1e3 is 2.2, which is not integer. So the function would return "2200 ohms".
+
+But 33000 is 33 * 1e3, which is 33 kiloohms.
+
+So the approach is:
+
+- Compute the total resistance in ohms.
+- Find the largest metric prefix where the total divided by the prefix's factor is an integer.
+- If no such prefix exists except ohms, then use ohms.
+
+Alternatively, perhaps the function should represent the value in the largest possible metric unit, even if it's not an integer. But the problem's example shows that 33000 is 33 kiloohms, which is an integer.
+
+Wait, perhaps the function should represent the value in the largest possible metric unit, regardless of whether it's an integer. So 3300 ohms would be 3.3 kiloohms.
+
+But the problem's example shows that 33000 is 33 kiloohms, which is an integer. So perhaps the function should represent the value in the largest possible metric unit that is a factor of the total resistance.
+
+So, for example:
+
+- 3300 ohms → 3.3 kiloohms → but the function should represent it as "3.3 kiloohms"?
+But the problem's example for 33000 is "33 kiloohms", which is an integer.
+
+Wait, but the problem's example for 33000 is 33000 ohms, which is 33 * 1e3, so 33 kiloohms.
+
+So perhaps the function should represent the value in the largest possible metric unit where the value is an integer.
+
+So, the function needs to find the largest metric prefix such that the total resistance is divisible by the prefix's factor.
+
+So, for 3300 ohms, 3300 / 1e3 is 3.3, which is not integer. So the function would not use kiloohms and instead use ohms.
+
+But for 33000, 33000 / 1e3 is 33, which is integer, so it uses kiloohms.
+
+So the steps are:
+
+1. Calculate the total resistance in ohms.
+
+2. Determine the largest metric prefix (like kilo, mega, etc.) such that the total divided by the prefix's factor is an integer.
+
+3. If such a prefix exists, represent the value as (total / factor) followed by the prefix + "ohms".
+
+4. If no such prefix exists except ohms, then represent as total ohms.
+
+Wait, but what about 2200 ohms? 2200 / 1e3 is 2.2, which is not integer. So the function would return "2200 ohms".
+
+But what about 22000 ohms? 22000 / 1e3 is 22, which is integer. So it would be "22 kiloohms".
+
+So, the function needs to find the largest possible metric prefix where the total is a multiple of the prefix's factor.
+
+So, the metric prefixes and their factors are:
+
+- kilo (k) → 1e3
+- mega (M) → 1e6
+- giga (G) → 1e9
+- tera (T) → 1e12
+- peta (P) → 1e15
+- exa (E) → 1e18
+- etc.
+
+But for the problem, perhaps we can limit to kilo, mega, giga, etc., as needed.
+
+So, the function should:
+
+- For the total resistance, check each possible metric prefix in descending order of magnitude.
+
+- For each prefix, check if the total is divisible by the prefix's factor.
+
+- The first (largest) prefix for which this is true is the one to use.
+
+- If none, use ohms.
+
+So, the order of checking should be from largest to smallest.
+
+So, for example:
+
+If the total is 1,500,000 ohms, then 1.5e6 is 1.5 megaohms. But 1.5e6 is 1500000, which is 1500000 / 1e6 = 1.5, which is not integer. So the function would not use megaohms. Then check kilo: 1500000 / 1e3 = 1500, which is integer. So it would use kiloohms, resulting in 1500 kiloohms.
+
+Wait, but 1500 kiloohms is 1.5 megaohms. So perhaps the function should represent it as 1.5 megaohms instead of 1500 kiloohms.
+
+Hmm, this suggests that the initial approach is incorrect. Because 1500000 is 1.5e6, which is 1.5 megaohms. So the function should represent it as "1.5 megaohms" instead of "1500 kiloohms".
+
+So perhaps the function should represent the value in the largest possible metric unit, even if it's not an integer. But that would require handling decimal points.
+
+Wait, but the problem's example shows that 33000 is 33 kiloohms, which is an integer. So perhaps the function is intended to represent the value in the largest possible metric unit that results in an integer value.
+
+But then, for 3300 ohms, it's 3.3 kiloohms, which is not an integer. So the function would not use kiloohms and instead use ohms.
+
+But that's not ideal because 3300 is 3.3 kiloohms, which is a more concise way to represent it.
+
+So perhaps the function should represent the value in the largest possible metric unit, regardless of whether it's an integer. So 3300 ohms would be 3.3 kiloohms.
+
+But then, how do we format the string? For example, 3300 ohms would be "3.3 kiloohms", and 33000 would be "33 kiloohms".
+
+So the function needs to:
+
+- For each metric prefix in order from largest to smallest:
+
+   a. Divide the total by the prefix's factor.
+
+   b. If the result is >= 1, then represent it as (value) (prefix)ohms.
+
+   c. The value should be as precise as needed, but perhaps without unnecessary decimal points. For example, 33000 is 33 kiloohms, not 33.0.
+
+So, the function should find the largest prefix where the total is at least 1 when divided by the prefix's factor.
+
+Wait, but that's not correct. For example, 500 ohms is 0.5 kiloohms, but that's less than 1. So the function should not use kiloohms in that case.
+
+So the approach is:
+
+Loop through the metric prefixes in order from largest to smallest.
+
+For each prefix, check if the total is >= the prefix's factor.
+
+If yes, then divide the total by the prefix's factor to get the value, and use that prefix.
+
+If not, proceed to the next smaller prefix.
+
+If none of the prefixes are applicable (i.e., the total is less than 1e3), then use ohms.
+
+So, for example:
+
+- 33 ohms → 33 ohms.
+
+- 3300 ohms → 3.3 kiloohms.
+
+- 33000 ohms → 33 kiloohms.
+
+- 2200 ohms → 2.2 kiloohms.
+
+- 1500000 ohms → 1.5 megaohms.
+
+- 500 ohms → 500 ohms.
+
+- 1234 ohms → 1.234 kiloohms.
+
+But wait, the problem's example shows that 33000 is 33 kiloohms, which is an integer. So perhaps the function should represent it as an integer when possible.
+
+So, the function should represent the value as an integer if possible, otherwise as a decimal.
+
+So, in code, after dividing, if the result is an integer, we can represent it without decimal points. Otherwise, we include the decimal.
+
+So, for 3300 ohms, 3300 / 1e3 = 3.3 → not integer → "3.3 kiloohms".
+
+For 33000 ohms, 33000 / 1e3 = 33 → integer → "33 kiloohms".
+
+So, the function needs to:
+
+- For each prefix in order from largest to smallest:
+
+   a. If total >= prefix.factor:
+
+      i. Compute value = total / prefix.factor
+
+      ii. If value is an integer, then return (value) (prefix)ohms.
+
+      iii. Else, return (value) (prefix)ohms, with the value as a float.
+
+   b. Else, proceed.
+
+- If none, return (total) ohms.
+
+So, the steps are:
+
+1. Create a map for color to digit.
+
+2. Extract the first two colors, get their digits, form a two-digit number.
+
+3. Extract the third color, get its digit, which is the number of zeros.
+
+4. Compute the total resistance as (two-digit number) * (10^zeros).
+
+5. Now, determine the appropriate metric prefix.
+
+6. For each prefix in order from largest to smallest:
+
+   a. If total >= prefix.factor:
+
+      i. Compute value = total / prefix.factor
+
+      ii. Check if value is integer.
+
+      iii. If yes, format as integer.
+
+      iv. Else, format as float.
+
+      v. Return the string.
+
+7. If no prefix applies, return as ohms.
+
+So, in code:
+
+First, the color map.
+
+Then, process the colors.
+
+Then, compute the total.
+
+Then, determine the metric prefix.
+
+Now, let's think about the code structure.
+
+In Clojure, the function is given a list of three colors. So, colors is a list of three strings.
+
+So, in the function:
+
+(defn resistor-label [colors]
+  ;; code here
+)
+
+First, create the color map.
+
+We can define it as a local variable inside the function.
+
+(defn resistor-label [colors]
+  (let [color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9}
+        ;; other steps
+        ]
+    ;; code
+  )
+)
+
+Then, extract the first two colors.
+
+(main-color1, main-color2) = first two elements.
+
+(main-value) = (color-map (first colors)) * 10 + (color-map (second colors)).
+
+Wait, no. Wait, the first color is the first digit, the second is the second digit. So for ["orange", "orange", ...], main-value is 33.
+
+So:
+
+(main-value) = (color-map (first colors)) * 10 + (color-map (second colors)).
+
+Then, the third color is the multiplier.
+
+multiplier = (color-map (third colors)).
+
+So, the total resistance is main-value * (10^multiplier).
+
+Wait, no. Because the third color is the number of zeros to add. So, for example, if the third color is red (2), then the total is main-value * 10^2.
+
+Yes.
+
+So, in code:
+
+(main-value) = (+ (* (color-map (first colors)) 10) (color-map (second colors)))
+
+multiplier = (color-map (nth colors 2))
+
+total = (* main-value (Math/pow 10 multiplier))
+
+Wait, but Math/pow returns a double. So for large exponents, it could be a problem with precision. But in Clojure, integers can be arbitrarily large, so perhaps it's better to compute it as an integer.
+
+Alternatively, since the multiplier is up to 9, 10^9 is 1e9, which is manageable.
+
+But in Clojure, (Math/pow 10 3) is 1000.0, which is a double. So when multiplied by main-value (an integer), the result is a double.
+
+But for the purposes of checking divisibility, perhaps it's better to compute it as an integer.
+
+So, perhaps compute the multiplier as 10^multiplier, but as an integer.
+
+So, (expt 10 multiplier) → but in Clojure, expt is a function in the clojure.math library, but perhaps it's better to compute it as (apply * (repeat multiplier 10)).
+
+Wait, but for multiplier 0, it's 1, which is correct.
+
+Alternatively, we can compute it as (int (Math/pow 10 multiplier)).
+
+But for small exponents, this is manageable.
+
+So, in code:
+
+multiplier = (color-map (nth colors 2))
+
+total = (* main-value (int (Math/pow 10 multiplier)))
+
+Wait, but for example, if main-value is 33 and multiplier is 3, then 33 * 1000 = 33000.
+
+Yes.
+
+So, now, the total is an integer.
+
+Now, the next step is to find the appropriate metric prefix.
+
+So, the metric prefixes are:
+
+[
+  {:prefix "kilo", :factor 1e3},
+  {:prefix "mega", :factor 1e6},
+  {:prefix "giga", :factor 1e9},
+  {:prefix "tera", :factor 1e12},
+  {:prefix "peta", :factor 1e15},
+  {:prefix "exa", :factor 1e18},
+  ;; and so on, but perhaps we can limit to a few for now.
+]
+
+But in code, perhaps we can represent them as a list of tuples, ordered from largest to smallest.
+
+So, in Clojure:
+
+(defn resistor-label [colors]
+  (let [color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9}
+        main-value (+ (* (color-map (first colors)) 10) (color-map (second colors)))
+        multiplier (color-map (nth colors 2))
+        total (* main-value (int (Math/pow 10 multiplier)))
+        prefixes [["tera" 1e12] ["giga" 1e9] ["mega" 1e6] ["kilo" 1e3]]
+        ]
+    ;; Now, loop through prefixes to find the largest applicable one.
+    (loop [prefixes prefixes]
+      (if (empty? prefixes)
+        (str total " ohms")
+        (let [[prefix factor] (first prefixes)]
+          (if (>= total factor)
+            (let [value (/ total factor)]
+              (if (integer? value)
+                (str (int value) " " prefix "ohms")
+                (str value " " prefix "ohms")))
+            (recur (rest prefixes))))))))
+
+Wait, but in Clojure, 1e3 is 1000.0, which is a double. So when comparing total (an integer) to factor (a double), it should be fine.
+
+But when dividing, for example, 3300 / 1e3 is 3.3, which is a double.
+
+So, in code, the loop will check each prefix in order.
+
+But wait, the prefixes are ordered from largest to smallest. So, the first applicable prefix is the largest one.
+
+So, for 33000, it's 33000 >= 1e3 → yes. So value is 33000 / 1e3 = 33.0. Since 33.0 is an integer, it returns "33 kiloohms".
+
+For 3300, 3300 >= 1e3 → yes. value is 3.3, which is not integer. So returns "3.3 kiloohms".
+
+For 500, 500 < 1e3 → proceed to next prefix, which is none, so returns "500 ohms".
+
+But wait, the prefixes list in the code is ["tera", 1e12], etc. So the order is correct.
+
+Wait, but in the code above, the prefixes are ordered as tera, giga, mega, kilo. So the loop will check tera first, then giga, etc.
+
+Yes.
+
+But wait, in the code, the prefixes are in the order [["tera" 1e12], ["giga" 1e9], ["mega" 1e6], ["kilo" 1e3]]. So the loop will check tera first, then giga, etc.
+
+So, for a total of 1,500,000, which is 1.5e6, the loop will check:
+
+Is 1.5e6 >= 1e12? No.
+
+Then 1e9? No.
+
+Then 1e6? Yes. So value is 1.5e6 / 1e6 = 1.5. So it returns "1.5 megaohms".
+
+Yes.
+
+But what about a total of 2200000 ohms? 2200000 / 1e6 is 2.2 → not integer. So the function would return "2.2 megaohms".
+
+But what about 2200000000 ohms? 2200000000 / 1e9 is 2.2 → not integer. So returns "2.2 gigaohms".
+
+Yes.
+
+So, the code seems to handle that.
+
+But wait, in the code, the loop is written as:
+
+(loop [prefixes prefixes]
+  (if (empty? prefixes)
+    (str total " ohms")
+    (let [[prefix factor] (first prefixes)]
+      (if (>= total factor)
+        (let [value (/ total factor)]
+          (if (integer? value)
+            (str (int value) " " prefix "ohms")
+            (str value " " prefix "ohms")))
+        (recur (rest prefixes))))))
+
+Wait, but in the code, the factor is a double (like 1e3 is 1000.0). So when total is an integer, dividing by a double may result in a double, even if the result is integer.
+
+For example, 33000 / 1e3 is 33.0, which is a double. So (integer? 33.0) is false in Clojure.
+
+Wait, in Clojure, (integer? 33.0) returns false because 33.0 is a double, not an integer.
+
+So, the code as written would not correctly identify when the value is an integer.
+
+So, this is a problem.
+
+So, how can we check if the value is an integer?
+
+We can check if the value is equal to its integer cast.
+
+So, for example:
+
+(let [value (/ total factor)]
+  (if (= value (int value))
+    (str (int value) " " prefix "ohms")
+    (str value " " prefix "ohms")))
+
+But wait, in Clojure, (/ 33000 1000.0) is 33.0, which is a double. So (int 33.0) is 33, and (= 33.0 33) is true in Clojure?
+
+Wait, no. Because 33.0 is a double, and 33 is an integer. In Clojure, numeric equality is checked with ==, but = checks for equality, including type.
+
+Wait, no. In Clojure, (= 33.0 33) returns true because they are numerically equal.
+
+Wait, let me test:
+
+In Clojure, (print (= 33.0 33)) → prints true.
+
+Yes, because Clojure treats numbers as equal if they have the same numeric value, regardless of type.
+
+So, in code, (if (= value (int value)) ...) would work.
+
+So, in the code:
+
+(let [value (/ total factor)]
+  (if (= value (int value))
+    (str (int value) " " prefix "ohms")
+    (str value " " prefix "ohms")))
+
+So, in the case of 33000 / 1e3 → 33.0 → (int 33.0) is 33 → 33.0 == 33 → true. So it returns "33 kiloohms".
+
+In the case of 3300 / 1e3 → 3.3 → (int 3.3) is 3 → 3.3 == 3 → false. So it returns "3.3 kiloohms".
+
+Yes.
+
+So, the code needs to be adjusted to handle this.
+
+So, in the code, the loop becomes:
+
+(loop [prefixes prefixes]
+  (if (empty? prefixes)
+    (str total " ohms")
+    (let [[prefix factor] (first prefixes)]
+      (if (>= total factor)
+        (let [value (/ total factor)]
+          (if (= value (int value))
+            (str (int value) " " prefix "ohms")
+            (str value " " prefix "ohms")))
+        (recur (rest prefixes))))))
+
+But wait, in Clojure, the loop is written as a loop with a tail recursion.
+
+Wait, in the code, the loop is written as:
+
+(loop [prefixes prefixes]
+  (if (empty? prefixes)
+    (str total " ohms")
+    (let [[prefix factor] (first prefixes)]
+      (if (>= total factor)
+        (let [value (/ total factor)]
+          (if (= value (int value))
+            (str (int value) " " prefix "ohms")
+            (str value " " prefix "ohms")))
+        (recur (rest prefixes))))))
+
+Yes.
+
+So, putting it all together.
+
+Now, let's test some cases.
+
+Test case 1:
+
+Input: ["orange", "orange", "black"]
+
+main-value = 33
+
+multiplier = 0 → 10^0 = 1 → total = 33 * 1 = 33.
+
+Loop through prefixes:
+
+33 < 1e3 → no.
+
+Proceed to next prefixes, but all are larger than 1e3. So, returns "33 ohms".
+
+Test case 2:
+
+Input: ["orange", "orange", "red"]
+
+main-value = 33, multiplier = 2 → 10^2 = 100 → total = 33 * 100 = 3300.
+
+Loop through prefixes:
+
+3300 >= 1e3 → yes.
+
+value = 3300 / 1e3 = 3.3 → 3.3 != 3 → returns "3.3 kiloohms".
+
+Test case 3:
+
+Input: ["orange", "orange", "orange"]
+
+main-value = 33, multiplier = 3 → 10^3 = 1000 → total = 33 * 1000 = 33000.
+
+Loop through prefixes:
+
+33000 >= 1e3 → yes.
+
+value = 33000 / 1e3 = 33.0 → equals 33 → returns "33 kiloohms".
+
+Another test case:
+
+Input: ["green", "blue", "violet"]
+
+main-value: green is 5, blue is 6 → 56.
+
+multiplier: violet is 7 → 10^7 → 56 * 1e7 = 560000000.
+
+Loop through prefixes:
+
+560000000 >= 1e12? No.
+
+Next, 1e9? 560000000 < 1e9 → no.
+
+Next, 1e6? 560000000 >= 1e6 → yes.
+
+value = 560000000 / 1e6 = 560.0 → which is integer.
+
+So returns "560 megaohms".
+
+Another test case:
+
+Input: ["red", "red", "red"]
+
+main-value: 22.
+
+multiplier: 2 → 10^2 = 100 → total = 22 * 100 = 2200.
+
+Loop through prefixes:
+
+2200 >= 1e3 → yes.
+
+value = 2200 / 1e3 = 2.2 → not integer → returns "2.2 kiloohms".
+
+Another test case:
+
+Input: ["brown", "black", "brown"]
+
+main-value: 10.
+
+multiplier: 1 → 10^1 = 10 → total = 10 * 10 = 100.
+
+Loop through prefixes:
+
+100 < 1e3 → no.
+
+Proceed to next prefixes, but none apply. So returns "100 ohms".
+
+Another test case:
+
+Input: ["yellow", "green", "white"]
+
+main-value: 45.
+
+multiplier: 9 → 10^9 → 45 * 1e9 = 45000000000.
+
+Loop through prefixes:
+
+45000000000 >= 1e12? 45e9 < 1e12 → no.
+
+Next, 1e9? 45e9 >= 1e9 → yes.
+
+value = 45e9 / 1e9 = 45.0 → integer → returns "45 gigaohms".
+
+Another test case:
+
+Input: ["blue", "violet", "grey"]
+
+main-value: 67.
+
+multiplier: 8 → 10^8 → 67 * 1e8 = 6700000000.
+
+Loop through prefixes:
+
+6700000000 >= 1e12? No.
+
+Next, 1e9? 6700000000 >= 1e9 → yes.
+
+value = 6700000000 / 1e9 = 6.7 → not integer → returns "6.7 gigaohms".
+
+So, the code seems to handle these cases.
+
+But wait, in the code, the prefixes are in the order ["tera", 1e12], ["giga", 1e9], ["mega", 1e6], ["kilo", 1e3]. So, the loop will check tera first, then giga, etc.
+
+So, for a total of 1.5e6, it will check tera (1e12) → no, then giga (1e9) → no, then mega (1e6) → yes.
+
+Yes.
+
+So, the code should be correct.
+
+Now, let's write the code.
+
+But wait, in the code, the prefixes are defined as a list of vectors, but in the loop, we're taking the first element as [prefix factor]. So, in the code, the prefixes are [["tera" 1e12], ...], which is correct.
+
+But in Clojure, 1e12 is a double. So, when comparing total (an integer) to factor (a double), it's fine.
+
+So, the code should be:
+
+(defn resistor-label [colors]
+  (let [color-map {"black" 0, "brown" 1, "red" 2, "orange" 3, "yellow" 4, "green" 5, "blue" 6, "violet" 7, "grey" 8, "white" 9}
+        main-value (+ (* (color-map (
+</think>

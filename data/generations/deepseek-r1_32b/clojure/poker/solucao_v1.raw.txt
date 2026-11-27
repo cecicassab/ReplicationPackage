@@ -1,0 +1,770 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best hand(s) from a list of poker hands. The function is called best-hands and takes a list of hands as input. Each hand is a string, I suppose, representing the poker hand.
+
+First, I should think about how to represent each hand in a way that makes it easy to compare. Each hand has five cards, right? So each card has a rank and a suit. The ranks determine the strength of the hand, so I need a way to assign a value to each hand that reflects its strength.
+
+I remember that in poker, the hands are ranked from highest to lowest as follows: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card. So each hand can be categorized into one of these types, and then compared based on their type and then their specific values.
+
+So the plan is: for each hand, determine its type and the relevant values that define its strength. Then, compare all hands based on these values to find the best ones.
+
+Let's break it down step by step.
+
+First, I need a function to evaluate a single hand and return its rank and the necessary tie-breaker information. For example, a straight flush would have a higher rank than a four of a kind. So each hand can be assigned a numerical rank, say 9 for straight flush, 8 for four of a kind, etc., down to 0 for high card.
+
+So, for each hand, I'll parse the cards, extract their ranks and suits, then determine what type of hand it is.
+
+Parsing the cards: each card is a two-character string, like '2H' for 2 of hearts, 'TH' for 10 of hearts, 'AS' for ace of spades. So the first character is the rank, the second is the suit.
+
+Wait, but for 10, it's two characters, like '10H'? Or is it represented as 'TH'? Because in the problem statement, the starter code is in Clojure, and the input is a list of strings. So I need to clarify how the cards are represented. For example, is '10' represented as 'T'? Because in poker, 'T' is often used to represent 10.
+
+Assuming that the cards are in the format where 'T' is 10, 'J' is jack, 'Q' queen, 'K' king, 'A' ace. So the ranks are 2,3,4,5,6,7,8,9,T,J,Q,K,A. So I need to map these to numerical values for easier comparison. Let's assign 2 as 2, up to A as 14.
+
+So first, I'll create a helper function to convert a card's rank to its numerical value. For example, '2' becomes 2, 'T' becomes 10, 'A' becomes 14.
+
+Next, for each hand, I'll split it into individual cards, extract their ranks and suits, then process them.
+
+Once I have the numerical ranks, I can sort them in descending order. But for some hands like straights, the order matters in a different way. For example, a straight could be 10, J, Q, K, A (which is a straight flush, the highest possible straight), or 2,3,4,5,6.
+
+Wait, but in a straight, the cards must be consecutive. So I need a function to check if the sorted ranks form a straight. Also, considering that Ace can be low, like in a straight like A-2-3-4-5.
+
+So, for the straight check, after sorting the ranks in ascending order, I can check if each consecutive card is one higher than the previous. But also, handle the case where the sorted ranks are A,2,3,4,5, which is a straight (5 high).
+
+So, the steps for evaluating a hand:
+
+1. Parse each card into rank and suit.
+2. Convert ranks to numerical values.
+3. Sort the ranks in descending order for most cases, but for straights, perhaps sort in ascending order to check for consecutive numbers.
+4. Determine the type of hand (straight flush, four of a kind, etc.) and the tie-breaker information.
+
+Let me think about each hand type:
+
+- High Card: No pairs, no straight, no flush. The highest card is the kicker.
+- One Pair: Two cards of the same rank.
+- Two Pairs: Two different pairs.
+- Three of a Kind: Three cards of the same rank.
+- Straight: Five consecutive ranks.
+- Flush: All five cards same suit.
+- Full House: Three of a kind plus a pair.
+- Four of a Kind: Four cards of the same rank.
+- Straight Flush: All five cards same suit and consecutive ranks.
+
+So for each hand, I need to determine which category it falls into and then the relevant tie-breakers.
+
+So, for each hand, I can create a tuple that represents its strength. The tuple will have a primary key (the hand rank) and secondary keys for tie-breaking.
+
+For example, a four of a kind would have a primary key of 8, and the secondary keys would be the rank of the four cards, then the kicker.
+
+So, the plan is:
+
+For each hand in the input list:
+
+a. Extract the ranks and suits.
+b. Convert ranks to numerical values.
+c. Sort the ranks in descending order.
+d. Check for flush: all suits the same.
+e. Check for straight: five consecutive ranks, or A-2-3-4-5.
+f. Determine the hand type based on these checks and the counts of each rank.
+
+Once I have the hand type and the tie-breakers, I can compare the hands.
+
+So, the first thing is to write a function that takes a hand string and returns its rank and tie-breaker info.
+
+Let's outline the steps for this function:
+
+Function evaluate-hand(hand):
+
+1. Split the hand into individual cards. For example, "2H3H4H5H6H" would be split into ["2H", "3H", "4H", "5H", "6H"].
+Wait, no, each hand is a 5-card string. So for example, "2H3H4H5H6H" is a 10-character string, but that's 5 cards of two characters each. So for a hand string, each card is two characters. So for "2H3H4H5H6H", the cards are "2H", "3H", "4H", "5H", "6H".
+
+So, in Clojure, I can split the string into two-character chunks.
+
+Wait, but in Clojure, strings are sequences of characters. So for a hand string, I can take every two characters as a card.
+
+So, for example, (def hand "2H3H4H5H6H") would be split into ["2H", "3H", "4H", "5H", "6H"].
+
+In Clojure, I can do something like:
+
+(defn split-hand [hand]
+  (loop [s hand, result []]
+    (if (empty? s)
+      result
+      (recur (drop 2 s) (conj result (take 2 s))))))
+
+Wait, but that would give a list of sequences, each of two characters. So for "2H3H4H5H6H", it would be ("2H", "3H", "4H", "5H", "6H").
+
+Alternatively, perhaps using a regex to split into two-character groups.
+
+But perhaps a better way is to process the string two characters at a time.
+
+Once I have the cards, I can extract the rank and suit.
+
+For each card, the first character is the rank, the second is the suit.
+
+So, for each card in the hand, extract the rank and suit.
+
+Then, for all cards, collect the ranks and suits.
+
+So, for example, for the hand "2H3H4H5H6H", the ranks are ['2', '3', '4', '5', '6'], suits are ['H', 'H', 'H', 'H', 'H'].
+
+Then, convert the ranks to numerical values.
+
+So, create a map from rank characters to numerical values:
+
+rank-values = {'2' 2, '3' 3, ..., 'T' 10, 'J' 11, 'Q' 12, 'K' 13, 'A' 14}
+
+So, for each rank character, look up its numerical value.
+
+Once I have the numerical ranks, I can sort them in descending order for most purposes, but for checking straights, perhaps sort in ascending order.
+
+Wait, but for a straight, the order matters. For example, 2,3,4,5,6 is a straight. So, after converting to numerical values, I can sort them in ascending order and check if each is one higher than the previous.
+
+But also, the special case of A-2-3-4-5 is a straight (5 high). So, in this case, the sorted numerical values would be [2,3,4,5,14], which is not consecutive. So, in this case, I can check if the sorted ranks are [2,3,4,5,14], and then treat it as a straight with high card 5.
+
+So, the approach is:
+
+- Sort the numerical ranks in ascending order.
+- Check if the difference between the highest and lowest is 4, and all consecutive.
+- Or, if the sorted ranks are [2,3,4,5,14], then it's a straight (5 high).
+
+So, in code:
+
+sorted-ranks = sorted(ranks)
+if (sorted-ranks[-1] - sorted-ranks[0] == 4 and all consecutive) or (sorted-ranks == [2,3,4,5,14]).
+
+Wait, but how to check all consecutive? For the first case, after sorting, each next element should be one higher than the previous.
+
+So, for i in 1 to 4:
+   if sorted_ranks[i] != sorted_ranks[i-1] + 1:
+       not a straight.
+
+But for the special case, it's a straight.
+
+So, in code:
+
+def is_straight(ranks):
+    sorted_r = sorted(ranks)
+    if sorted_r[-1] - sorted_r[0] == 4:
+        for i in range(1,5):
+            if sorted_r[i] != sorted_r[i-1] + 1:
+                return False
+        return True
+    elif sorted_r == [2,3,4,5,14]:
+        return True
+    else:
+        return False
+
+Wait, but in the case of [2,3,4,5,14], the sorted_r[-1] is 14, sorted_r[0] is 2. 14-2=12, which is not 4, so the first condition fails. So the code correctly checks for the special case.
+
+So, that's the straight check.
+
+Next, check for flush: all suits are the same.
+
+So, if all elements in the suits list are equal, then it's a flush.
+
+Once I have both straight and flush, then it's a straight flush.
+
+Now, for the counts of each rank: for example, four of a kind has four cards of the same rank, a full house has three and a pair, etc.
+
+So, I can count the occurrences of each rank.
+
+For example, in a four of a kind, the counts would be {rank:4, another_rank:1}.
+
+In a full house, counts are {rank:3, another_rank:2}.
+
+In a flush, all suits are same, but no straight, and no pairs.
+
+So, the plan is:
+
+For each hand:
+
+1. Extract ranks and suits.
+2. Convert ranks to numerical values.
+3. Check for flush: all suits same.
+4. Check for straight: as above.
+5. Count the occurrences of each rank.
+
+Based on these, determine the hand type.
+
+So, the order of checking is important. For example, a straight flush is a higher category than a four of a kind.
+
+So, the steps to determine the hand type:
+
+- Check if it's a straight flush: if straight and flush.
+   - Then, determine if it's a royal flush (highest straight flush, which is just a type of straight flush, but in our ranking, it's the same as a straight flush but with the highest possible straight).
+   - So, in our ranking, a royal flush is just a straight flush with high card Ace. So, in the tuple, it's the same as a straight flush but with higher tie-breakers.
+
+Wait, but in our ranking, all straight flushes are considered the same type, but their strength is determined by the highest card. So, a royal flush is just a straight flush with high card Ace, which is the highest possible.
+
+So, in the tuple, the primary key is the hand rank (e.g., 9 for straight flush), and the secondary keys are the high cards.
+
+So, for a straight flush, the tie-breaker is the highest card. So, for a straight flush, the tuple would be (9, high_card).
+
+So, the steps for evaluating the hand:
+
+1. Check for straight flush:
+   a. If straight and flush.
+   b. Then, the high card is the highest in the straight. Except for the special case where it's A-2-3-4-5, which has high card 5.
+
+2. Else, check for four of a kind:
+   a. If any rank occurs four times.
+
+3. Else, check for full house:
+   a. If one rank occurs three times and another occurs two times.
+
+4. Else, check for flush:
+   a. All suits same, but not a straight.
+
+5. Else, check for straight:
+   a. Five consecutive ranks.
+
+6. Else, check for three of a kind:
+   a. Any rank occurs three times.
+
+7. Else, check for two pair:
+   a. Two different pairs.
+
+8. Else, check for one pair:
+   a. One pair.
+
+9. Else, high card.
+
+Once the hand type is determined, we need to create a tuple that represents the strength. The tuple will have the hand rank as the first element, followed by the tie-breakers.
+
+For example:
+
+- High Card: (0, [high, next_high, ...])
+- One Pair: (1, pair_rank, [kickers])
+- Two Pairs: (2, higher_pair, lower_pair, kicker)
+- Three of a Kind: (3, triplet_rank, [kickers])
+- Straight: (4, high_card)
+- Flush: (5, [high, next, ...])
+- Full House: (6, triplet_rank, pair_rank)
+- Four of a Kind: (7, quad_rank, kicker)
+- Straight Flush: (8, high_card)
+
+Wait, but in the initial plan, the ranks are 9 for straight flush, but perhaps I should adjust the numbering to match the standard hierarchy.
+
+Wait, the hierarchy from highest to lowest is:
+
+1. Straight Flush (including royal)
+2. Four of a Kind
+3. Full House
+4. Flush
+5. Straight
+6. Three of a Kind
+7. Two Pair
+8. One Pair
+9. High Card
+
+Wait, no, according to Wikipedia, the order is:
+
+- Royal flush is a type of straight flush, but it's the highest possible straight flush.
+
+But in terms of hand rankings, straight flush is higher than four of a kind.
+
+So, the hand ranks are:
+
+Straight flush: 8
+Four of a kind: 7
+Full house: 6
+Flush:5
+Straight:4
+Three of a kind:3
+Two pair:2
+One pair:1
+High card:0
+
+Wait, no, I think I have the order wrong. Let me check.
+
+From Wikipedia:
+
+Hand rankings from highest to lowest:
+
+1. Royal flush (a type of straight flush)
+2. Straight flush
+3. Four of a kind
+4. Full house
+5. Flush
+6. Straight
+7. Three of a kind
+8. Two pair
+9. One pair
+10. High card
+
+Wait, no, that's not correct. The correct order is:
+
+1. Straight flush (including royal)
+2. Four of a kind
+3. Full house
+4. Flush
+5. Straight
+6. Three of a kind
+7. Two pair
+8. One pair
+9. High card
+
+So, the hand ranks would be:
+
+Straight flush: 8
+Four of a kind:7
+Full house:6
+Flush:5
+Straight:4
+Three of a kind:3
+Two pair:2
+One pair:1
+High card:0
+
+Wait, no, perhaps I should assign the highest value to the highest hand. So, straight flush is 8, four of a kind is 7, etc.
+
+So, the tuple for each hand will start with this rank, followed by the tie-breakers.
+
+So, for each hand, the evaluate-hand function will return a tuple that can be compared with others.
+
+Once all hands are evaluated into these tuples, the best hands are those with the highest tuple.
+
+So, the next step is to implement this evaluate-hand function in Clojure.
+
+Now, let's think about how to represent the ranks and suits.
+
+In Clojure, I can process each hand string into a list of cards, each card being a map with :rank and :suit.
+
+But perhaps it's more efficient to process the ranks and suits as separate lists.
+
+So, for a given hand string, I can split it into two-character strings, then for each, extract the rank and suit.
+
+For example, for "2H3H4H5H6H", the cards are ["2H", "3H", "4H", "5H", "6H"], so the ranks are ['2', '3', '4', '5', '6'], suits ['H', 'H', 'H', 'H', 'H'].
+
+Then, convert the ranks to numerical values using a map.
+
+So, in Clojure, I can create a map like:
+
+(def rank-values {"2" 2, "3" 3, "4" 4, "5" 5, "6" 6, "7" 7, "8" 8, "9" 9, "T" 10, "J" 11, "Q" 12, "K" 13, "A" 14})
+
+Then, for each rank character, look up its value.
+
+Once I have the numerical ranks, I can sort them in ascending order for checking straights, and in descending order for other purposes.
+
+Wait, but for the tuple, the order of the ranks may vary based on the hand type.
+
+So, perhaps the steps are:
+
+For a given hand:
+
+1. Split into cards.
+2. Extract ranks and suits.
+3. Convert ranks to numerical values.
+4. Sort the ranks in ascending order for straight check.
+5. Check for straight and flush.
+6. Count the occurrences of each rank.
+7. Determine the hand type based on the above.
+
+So, let's think about the code structure.
+
+First, the function best-hands takes a list of hands. For each hand, we evaluate it into a tuple, then find the maximum tuple(s).
+
+So, in Clojure:
+
+(defn best-hands [hands]
+  (let [evaluated (map evaluate-hand hands)]
+    (let [max-tuple (apply max evaluated)]
+      (filter #(= % max-tuple) evaluated))))
+
+Wait, but the function needs to return the original hands, not the evaluated tuples. So, perhaps we need to process each hand, evaluate it, and then find the hands that have the maximum evaluated tuple.
+
+So, perhaps:
+
+(defn best-hands [hands]
+  (let [evaluated (map (fn [h] (evaluate-hand h)) hands)]
+    (let [max-tuple (apply max evaluated)]
+      (map first (filter (fn [[h e]] (= e max-tuple)) (map vector hands evaluated))))))
+
+Wait, but in Clojure, the max function can compare the evaluated tuples, which are vectors or lists.
+
+But the evaluate-hand function needs to return a tuple that can be compared correctly.
+
+So, the evaluate-hand function should return a list where the first element is the hand rank, followed by the tie-breakers.
+
+Now, the challenge is to implement evaluate-hand.
+
+So, let's outline the evaluate-hand function.
+
+First, split the hand into individual cards.
+
+In Clojure:
+
+(defn split-hand [hand]
+  (loop [s hand, result []]
+    (if (empty? s)
+      result
+      (recur (drop 2 s) (conj result (take 2 s))))))
+
+Wait, but this returns a list of two-element sequences. For example, for "2H3H4H5H6H", it returns ["2H", "3H", "4H", "5H", "6H"].
+
+Wait, no, in Clojure, (take 2 s) returns a sequence of two characters. So, for "2H3H4H5H6H", the first take 2 is '2' and 'H', which is the string "2H".
+
+Wait, no, in Clojure, strings are treated as sequences of characters. So, (take 2 "2H3H4H5H6H") returns a sequence of two characters: '2' and 'H', which is the string "2H".
+
+Wait, no, in Clojure, (take 2 "2H3H4H5H6H") returns a list of two characters: '2' and 'H', but when printed, it's displayed as "2H". Or perhaps it's a string? Wait, no, in Clojure, strings are immutable and when you take a part of them, you get a substring.
+
+Wait, perhaps a better way is to process the hand string two characters at a time.
+
+Alternatively, perhaps using a regex to split the hand into two-character strings.
+
+But perhaps a better approach is to process the hand as a sequence of characters, taking two at a time.
+
+So, for example:
+
+(defn split-hand [hand]
+  (map (fn [i] (subs hand i (+ i 2))) (range 0 (count hand) 2)))
+
+So, for "2H3H4H5H6H", this would produce ["2H", "3H", "4H", "5H", "6H"].
+
+Yes, that's correct.
+
+So, in the evaluate-hand function:
+
+(defn evaluate-hand [hand]
+  (let [cards (split-hand hand)
+        ranks (map first cards)
+        suits (map second cards)
+        ; convert ranks to numerical values
+        rank-values {"2" 2, "3" 3, "4" 4, "5" 5, "6" 6, "7" 7, "8" 8, "9" 9, "T" 10, "J" 11, "Q" 12, "K" 13, "A" 14}
+        numerical-ranks (map (fn [r] (get rank-values r)) ranks)
+        sorted-asc (sort numerical-ranks)
+        sorted-desc (reverse sorted-asc)
+        is-flush? (apply = suits)
+        is-straight? (let [sorted (sort numerical-ranks)]
+                       (if (= (count (distinct sorted)) 5)
+                         (if (or (= (apply - (take-last 1 sorted)) 4) (and (= sorted [2 3 4 5 14])))
+                           true
+                           false)
+                         false))
+        ; count the occurrences of each rank
+        count-ranks (frequencies numerical-ranks)
+        ; get the counts sorted by frequency and then by rank
+        sorted-counts (sort-by (fn [[k v]] [(- v) k]) count-ranks)
+        ; extract the ranks and their counts
+        ranks-sorted (map first sorted-counts)
+        counts-sorted (map second sorted-counts)
+        ; determine hand type
+        hand-type (cond
+                    (and is-straight? is-flush?) :straight-flush
+                    (some #(= % 4) counts-sorted) :four-of-a-kind
+                    (and (some #(= % 3) counts-sorted) (some #(= % 2) counts-sorted)) :full-house
+                    is-flush? :flush
+                    is-straight? :straight
+                    (some #(= % 3) counts-sorted) :three-of-a-kind
+                    (>= (count (filter #(= % 2) counts-sorted)) 2) :two-pairs
+                    (some #(= % 2) counts-sorted) :one-pair
+                    :else :high-card)
+        ; now, create the tie-breaker tuple
+        tie-breaker (case hand-type
+                      :straight-flush (let [high (if (= sorted-asc [2 3 4 5 14]) 5 (last sorted-asc))]
+                                        [high])
+                      :four-of-a-kind (let [quad-rank (first (filter #(= 4 (second %)) sorted-counts))]
+                                        [quad-rank (first (filter #(not= quad-rank %) numerical-ranks))])
+                      :full-house [(first (filter #(= 3 (second %)) sorted-counts)) (first (filter #(= 2 (second %)) sorted-counts))]
+                      :flush sorted-desc
+                      :straight (if (= sorted-asc [2 3 4 5 14]) [5] [last sorted-asc])
+                      :three-of-a-kind [(first (filter #(= 3 (second %)) sorted-counts)) (reverse (sort (filter #(not= (first (filter #(= 3 (second %)) sorted-counts)) %) numerical-ranks)))]
+                      :two-pairs (let [pairs (take 2 (map first (filter #(= 2 (second %)) sorted-counts)))]
+                                   (sort pairs >) (concat pairs [(first (filter #(not= (first pairs) %) (filter #(not= (second pairs) %) numerical-ranks)))]))
+                      :one-pair [(first (filter #(= 2 (second %)) sorted-counts)) (reverse (sort (filter #(not= (first (filter #(= 2 (second %)) sorted-counts)) %) numerical-ranks)))]
+                      :high-card sorted-desc)
+        ; create the tuple
+        tuple (cons (case hand-type
+                      :straight-flush 8
+                      :four-of-a-kind 7
+                      :full-house 6
+                      :flush 5
+                      :straight 4
+                      :three-of-a-kind 3
+                      :two-pairs 2
+                      :one-pair 1
+                      :high-card 0) tie-breaker)
+        tuple))
+
+Wait, this is getting complicated. Let's think about each case.
+
+For example, for a straight flush:
+
+- The tie-breaker is the high card. Except for the special case where it's A-2-3-4-5, which has high card 5.
+
+So, in the tuple, it's (8, high-card).
+
+For four of a kind:
+
+- The tie-breaker is the rank of the four cards, then the kicker.
+
+So, (7, quad_rank, kicker).
+
+For full house:
+
+- (6, triplet_rank, pair_rank).
+
+For flush:
+
+- The tie-breaker is the ranks in descending order.
+
+For straight:
+
+- The high card, with the special case.
+
+For three of a kind:
+
+- The triplet rank, then the kickers in descending order.
+
+For two pairs:
+
+- The higher pair, then the lower pair, then the kicker.
+
+For one pair:
+
+- The pair rank, then the kickers in descending order.
+
+For high card:
+
+- All five ranks in descending order.
+
+So, the evaluate-hand function needs to correctly generate this tuple.
+
+But implementing this in Clojure requires handling each case.
+
+Let me think about how to implement each case.
+
+First, for the straight check:
+
+In Clojure, the sorted-asc is the numerical ranks sorted in ascending order.
+
+We can check if it's a straight by seeing if the difference between the last and first is 4, and all consecutive, or if it's the special case.
+
+So:
+
+(defn is-straight? [sorted-asc]
+  (let [diff (- (last sorted-asc) (first sorted-asc))]
+    (if (or (= diff 4)
+            (and (= sorted-asc [2 3 4 5 14])))
+      (if (= diff 4)
+        (every? true? (map (fn [i] (= (nth sorted-asc i) (+ (nth sorted-asc (i-1)) 1))) (range 1 5)))
+        true)
+      false)))
+
+Wait, but in the case of [2,3,4,5,14], the difference is 12, which is not 4, so the first condition is false, but the second condition is true.
+
+So, the function returns true.
+
+So, in the evaluate-hand function, is-straight? is determined by this.
+
+Now, for the flush check:
+
+is-flush? is true if all suits are the same.
+
+In Clojure, (apply = suits) returns true if all elements are equal.
+
+Now, for the counts:
+
+count-ranks is a map where the key is the rank, and the value is the count.
+
+sorted-counts is a list of [rank count], sorted first by count descending, then by rank descending.
+
+So, for example, in a four of a kind, sorted-counts would be [[rank1 4], [rank2 1]].
+
+In a full house, it's [[rank1 3], [rank2 2]].
+
+In a flush, it's all counts 1, so sorted by rank descending.
+
+So, for each hand type, we can extract the necessary information.
+
+Now, let's think about each case in the evaluate-hand function.
+
+Case 1: Straight flush.
+
+If both is-straight? and is-flush? are true.
+
+Then, the tie-breaker is the high card. Except for the special case where the straight is A-2-3-4-5, which has high card 5.
+
+So, in the tuple, it's (8, high-card).
+
+So, in code:
+
+:tie-breaker (if (and is-straight? is-flush?)
+               (if (= sorted-asc [2 3 4 5 14])
+                 [5]
+                 [last sorted-asc])
+               ... )
+
+Wait, but in the tuple, it's a list starting with 8, followed by the high card.
+
+So, the tuple would be (8, high-card).
+
+Case 2: Four of a kind.
+
+We need to find the rank that occurs four times, then the kicker.
+
+So, in the sorted-counts, the first element is the four of a kind rank, the second is the kicker.
+
+So, the tie-breaker is [quad_rank, kicker].
+
+So, in code:
+
+:four-of-a-kind (let [quad-rank (first (first sorted-counts))]
+                  [quad-rank (second (second sorted-counts))])
+
+Wait, no, because sorted-counts is a list of [rank count], sorted by count and then rank.
+
+So, for four of a kind, the first element is [quad_rank 4], the second is [kicker 1].
+
+So, the tie-breaker is [quad_rank, kicker].
+
+So, in code:
+
+:four-of-a-kind (let [quad-rank (first (first sorted-counts))]
+                  [quad-rank (first (second sorted-counts))])
+
+Wait, no, because the second element of sorted-counts is [kicker 1], so (first (second sorted-counts)) is the kicker.
+
+Yes.
+
+Case 3: Full house.
+
+We have a triplet and a pair.
+
+So, the tie-breaker is [triplet_rank, pair_rank].
+
+In sorted-counts, the first is [triplet_rank 3], the second is [pair_rank 2].
+
+So, the tie-breaker is [triplet_rank, pair_rank].
+
+Case 4: Flush.
+
+The tie-breaker is the ranks in descending order.
+
+So, sorted-desc is the list of numerical ranks sorted descending.
+
+So, the tie-breaker is sorted-desc.
+
+Case 5: Straight.
+
+The tie-breaker is the high card, with the special case.
+
+So, if sorted-asc is [2,3,4,5,14], then high is 5, else it's last sorted-asc.
+
+So, the tie-breaker is [high].
+
+Case 6: Three of a kind.
+
+The tie-breaker is the triplet rank, followed by the kickers in descending order.
+
+So, the triplet rank is the first element of sorted-counts, then the kickers are the remaining ranks, sorted descending.
+
+So, in code:
+
+:three-of-a-kind (let [triplet-rank (first (first sorted-counts))]
+                   [triplet-rank (reverse (sort (filter #(not= triplet-rank %) numerical-ranks)))])
+
+Wait, but the kickers are the other two ranks, sorted descending.
+
+So, for example, if the ranks are [5,5,5,3,2], the kickers are [3,2].
+
+So, the tie-breaker is [5,3,2].
+
+Wait, but in the tuple, it's (3, [5,3,2]).
+
+So, the tuple is (3, 5, 3, 2).
+
+Wait, no, the tuple is (3, 5, [3,2])? Or is it (3, 5, 3, 2)?
+
+Wait, the tuple should be a list where each element is a number, so that when compared, it can determine which is higher.
+
+So, for three of a kind, the tie-breaker is the triplet rank, followed by the kickers in descending order.
+
+So, the tie-breaker is [triplet_rank, kicker1, kicker2].
+
+So, in code:
+
+:three-of-a-kind (let [triplet-rank (first (first sorted-counts))]
+                   (concat [triplet-rank] (reverse (sort (filter #(not= triplet-rank %) numerical-ranks)))))
+
+Wait, but numerical-ranks is a list of all ranks, including the triplet. So, we need to filter out the triplet_rank and then sort the remaining in descending order.
+
+So, for example, if numerical-ranks are [5,5,5,3,2], the kickers are [3,2], sorted descending is [3,2].
+
+So, the tie-breaker is [5,3,2].
+
+So, the tuple is (3,5,3,2).
+
+Case 7: Two pairs.
+
+We have two pairs and a kicker.
+
+The tie-breaker is the higher pair, then the lower pair, then the kicker.
+
+So, in sorted-counts, the first two elements are the pairs, sorted by count (which is 2) and then by rank.
+
+Wait, no, sorted-counts is sorted by count descending, then rank descending.
+
+So, for two pairs, the first two elements are the two pairs, each with count 2.
+
+So, the higher pair is the first one, the lower pair is the second.
+
+The kicker is the remaining rank.
+
+So, in code:
+
+:two-pairs (let [pairs (take 2 (map first (filter #(= 2 (second %)) sorted-counts)))]
+             (concat (sort pairs >) [(first (filter #(not= (first pairs) %) (filter #(not= (second pairs) %) numerical-ranks)))]))
+
+Wait, but this may not work correctly. Let's think.
+
+For example, if the ranks are [8,8,5,5,3], the sorted-counts would be [[8 2], [5 2], [3 1]].
+
+So, the two pairs are 8 and 5.
+
+So, the tie-breaker is [8,5,3].
+
+So, the code should extract the two pairs in descending order, then the kicker.
+
+So, in code:
+
+:two-pairs (let [pairs (map first (take 2 (filter #(= 2 (second %)) sorted-counts)))]
+             (concat (sort pairs >) [(first (filter #(not= (first pairs) %) (filter #(not= (second pairs) %) numerical-ranks)))]))
+
+Wait, but this may not work if the pairs are not the first two in sorted-counts.
+
+Wait, no, because sorted-counts is sorted by count descending, then rank descending. So, for two pairs, the first two elements are the two pairs, each with count 2.
+
+So, the code should work.
+
+Case 8: One pair.
+
+The tie-breaker is the pair rank, followed by the kickers in descending order.
+
+So, the pair rank is the first element of sorted-counts (since it's the highest count), then the kickers are the remaining ranks sorted descending.
+
+So, in code:
+
+:one-pair (let [pair-rank (first (first sorted-counts))]
+            (concat [pair-rank] (reverse (sort (filter #(not= pair-rank %) numerical-ranks)))))
+
+Case 9: High card.
+
+The tie-breaker is the ranks in descending order.
+
+So, sorted-desc.
+
+Now, putting all this together in the evaluate-hand function.
+
+But this is getting quite complex, and I'm not sure if I'm handling all cases correctly.
+
+Alternatively, perhaps using a helper function to generate the tie-breaker based on the hand type.
+
+But for the sake of time, perhaps I can proceed with writing the code, even if it's not perfect, and then test it.
+
+So, the evaluate-hand function would look something like this:
+
+(defn evaluate-hand [hand]
+  (let [cards (split-hand hand)
+        ranks (map first cards)
+        suits (map second
+</think>

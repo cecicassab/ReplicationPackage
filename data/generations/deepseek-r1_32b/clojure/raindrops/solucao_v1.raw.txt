@@ -1,0 +1,250 @@
+<think>
+Okay, I need to solve this raindrop problem in Clojure. Let's see what the problem says. So, the task is to convert a number into its corresponding raindrop sounds based on divisibility by 3, 5, or 7.
+
+Hmm, the rules are: if the number is divisible by 3, add "Pling"; if by 5, add "Plang"; if by 7, add "Plong". If it's not divisible by any of these, return the number as a string.
+
+So, for example, 28 is divisible by 7, so it's "Plong". 30 is divisible by 3 and 5, so it's "PlingPlang". And 34 isn't divisible by any, so it's "34".
+
+Alright, so I need to write a function called convert that takes a number and returns the appropriate string.
+
+Let me think about how to approach this. I'll probably check each condition and build the result string step by step.
+
+First, I'll check if the number is divisible by 3. If yes, add "Pling" to the result. Then check for 5, add "Plang" if divisible. Then check for 7, add "Plong" if yes.
+
+Wait, but the order matters. Like, for 30, it's 3 and 5, so the order is PlingPlang. So the order of checking is 3, then 5, then 7.
+
+So the steps are:
+
+1. Initialize an empty string.
+2. Check if num is divisible by 3: if yes, append "Pling".
+3. Check if divisible by 5: append "Plang".
+4. Check if divisible by 7: append "Plong".
+5. If after all checks, the string is empty, then return the number as a string. Otherwise, return the concatenated string.
+
+So how to implement this in Clojure.
+
+Let me think about the function structure.
+
+The function will take num as input.
+
+We can create a result string by appending the appropriate parts.
+
+So, perhaps:
+
+- Start with an empty string.
+- For each divisor (3,5,7), check if num is divisible by it.
+- For each, if yes, add the corresponding string.
+
+Wait, but in Clojure, strings are immutable, so each time we append, it's a new string.
+
+So, for example:
+
+(defn convert [num]
+  (let [result (StringBuilder.)
+        ...]
+    ...))
+
+Wait, but using a mutable structure like a StringBuilder might be more efficient, but since Clojure is functional, perhaps it's better to build the string in a more functional way.
+
+Alternatively, we can build a list of the possible strings and then join them.
+
+Yes, that's a good approach. So, for each condition, if it's met, add the corresponding string to a list. Then, if the list is empty, return the number as a string. Otherwise, join the list into a single string.
+
+So, let's outline this:
+
+- Create a list of the possible sounds.
+- For 3: if num mod 3 is 0, add "Pling".
+- For 5: if num mod 5 is 0, add "Plang".
+- For 7: if num mod 7 is 0, add "Plong".
+- Then, if the list is empty, return str(num), else join the list.
+
+Yes, that makes sense.
+
+So in code:
+
+We can create a list by checking each condition and adding the strings.
+
+In Clojure, we can use a list or a vector. Let's see.
+
+So, for example:
+
+(defn convert [num]
+  (let [sounds []
+        (if (zero? (mod num 3)) (conj sounds "Pling"))
+        (if (zero? (mod num 5)) (conj sounds "Plang"))
+        (if (zero? (mod num 7)) (conj sounds "Plong"))]
+    (if (empty? sounds)
+      (str num)
+      (apply str sounds))))
+
+Wait, no. Because in Clojure, the let bindings are evaluated in order, but the way I wrote it, the if statements are not part of the let. So I think I need to build the sounds vector step by step.
+
+Alternatively, perhaps using a reduce approach or a loop.
+
+Wait, perhaps a better way is to create a list of the conditions and their corresponding strings, then filter and collect.
+
+Like:
+
+(defn convert [num]
+  (let [divisors [[3 "Pling"] [5 "Plang"] [7 "Plong"]]
+        sounds (map (fn [[d s]] (if (zero? (mod num d)) s)) divisors)]
+    (let [result (apply str (filter identity sounds))]
+      (if (empty? result) (str num) result))))
+
+Wait, but map will return a sequence where each element is either the string or nil. Then, filter identity will remove the nils. Then, apply str to the remaining strings.
+
+Yes, that could work.
+
+Let me test this logic with some examples.
+
+Example 1: num = 28.
+
+divisors are 3,5,7.
+
+Check 3: 28 mod 3 is 1, so no. So map returns nil for 3.
+
+5: 28 mod5 is 3, so nil.
+
+7: 28 mod7 is 0, so "Plong".
+
+So sounds becomes [nil, nil, "Plong"]. Filter identity gives ["Plong"], apply str is "Plong".
+
+Which is correct.
+
+Example 2: num=30.
+
+30 mod3 is 0: "Pling".
+
+30 mod5 is 0: "Plang".
+
+30 mod7 is 2: nil.
+
+So sounds is ["Pling", "Plang", nil]. Filter gives ["Pling", "Plang"], joined as "PlingPlang".
+
+Good.
+
+Example3: num=34.
+
+34 mod3 is 1, mod5 is 4, mod7 is 6. So all nil. So sounds is [nil, nil, nil]. Filter gives empty list. So result is empty string. So function returns str(34) which is "34".
+
+Yes.
+
+So this approach should work.
+
+But wait, in the code above, the map function returns a list where each element is either the string or nil. Then, filter identity removes the nils, leaving only the strings. Then, apply str to them.
+
+But in the code, I have:
+
+(apply str (filter identity sounds))
+
+So for the case where all are nil, filter returns an empty list. Then, apply str to an empty list returns an empty string.
+
+So in the let, result is the empty string. Then, if (empty? result), return str(num). Else, return result.
+
+Wait, but in the code I wrote earlier, the let is:
+
+(let [divisors [[3 "Pling"] [5 "Plang"] [7 "Plong"]]
+        sounds (map (fn [[d s]] (if (zero? (mod num d)) s)) divisors)]
+    (let [result (apply str (filter identity sounds))]
+      (if (empty? result) (str num) result)))
+
+Wait, no, in this code, the result is the concatenated string of the filtered sounds. So if all are nil, result is empty string. Then, if (empty? result) is true, return str(num).
+
+Yes, that's correct.
+
+So the code should work.
+
+Wait, but in Clojure, the map function returns a lazy sequence. So when we do (map ...), it's a sequence of the results. Then, filter identity will remove nils.
+
+So, let's test this code.
+
+Another test case: num=15.
+
+15 is divisible by 3 and 5.
+
+So sounds would be ["Pling", "Plang", nil]. Filter gives ["Pling", "Plang"], so result is "PlingPlang".
+
+Yes.
+
+Another test: num=21.
+
+21 is divisible by 3 and 7.
+
+So sounds would be ["Pling", nil, "Plong"]. Filter gives ["Pling", "Plong"], so result is "PlingPlong".
+
+Yes.
+
+Another test: num=105.
+
+Divisible by 3,5,7.
+
+So sounds would be ["Pling", "Plang", "Plong"], joined as "PlingPlangPlong".
+
+Yes.
+
+So the code seems to handle all cases.
+
+Wait, but what about num=0? Because 0 mod any number is 0, so it would return "PlingPlangPlong".
+
+But according to the problem statement, the input is a number. So perhaps the function should handle 0 as well.
+
+But the problem examples don't include 0, so perhaps it's acceptable.
+
+So the code seems solid.
+
+Now, let's write the code.
+
+Wait, in the code, the map function is applied to the divisors list. So for each [d s], if num mod d is zero, return s, else nil.
+
+Then, filter identity removes the nils.
+
+So the code is:
+
+(defn convert [num]
+  (let [divisors [[3 "Pling"] [5 "Plang"] [7 "Plong"]]
+        sounds (map (fn [[d s]] (if (zero? (mod num d)) s)) divisors)]
+    (let [result (apply str (filter identity sounds))]
+      (if (empty? result) (str num) result))))
+
+Wait, but in Clojure, the map function returns a sequence, and when you apply str to it, it will concatenate all the elements. So for example, if sounds is ["Pling", "Plang"], then (apply str ["Pling", "Plang"]) is "PlingPlang".
+
+Yes.
+
+So this should work.
+
+Alternatively, perhaps using a more functional approach with reduce.
+
+Another approach: create a list of the possible sounds, then join them.
+
+But the current approach seems efficient and clear.
+
+So I think this should solve the problem.
+
+</think>
+To solve this problem, we need to convert a given number into its corresponding raindrop sounds based on its divisibility by 3, 5, or 7. If the number is not divisible by any of these, we return the number as a string.
+
+### Approach
+The approach involves the following steps:
+1. **Check Divisibility**: For each of the divisors (3, 5, 7), check if the given number is divisible by that divisor.
+2. **Build Result String**: Based on the divisibility checks, append the corresponding raindrop sound to the result string.
+3. **Return Result**: If the result string is empty after all checks, return the number as a string. Otherwise, return the concatenated result string.
+
+### Solution Code
+```clojure
+(ns raindrops)
+
+(defn convert
+  "Converts a number to its corresponding string of raindrop sounds."
+  [num]
+  (let [divisors [[3 "Pling"] [5 "Plang"] [7 "Plong"]]
+        sounds (map (fn [[d s]] (if (zero? (mod num d)) s)) divisors)]
+    (let [result (apply str (filter identity sounds))]
+      (if (empty? result) (str num) result))))
+```
+
+### Explanation
+1. **Divisibility Check**: The function uses a list of tuples where each tuple contains a divisor and its corresponding raindrop sound. For each tuple, it checks if the number is divisible by the divisor. If it is, the corresponding sound is added to the result list.
+2. **Building the Result**: The `map` function is used to transform each tuple into either the sound string or `nil` if the number is not divisible by the divisor. The `filter` function then removes all `nil` values, leaving only the valid sounds.
+3. **Result Construction**: The valid sounds are concatenated into a single string using `apply str`. If the resulting string is empty, the function returns the number as a string. Otherwise, it returns the concatenated result string.
+
+This approach efficiently handles the problem by leveraging functional programming constructs to build the result string in a clear and concise manner.

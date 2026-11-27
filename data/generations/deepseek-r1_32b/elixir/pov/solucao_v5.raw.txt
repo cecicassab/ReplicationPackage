@@ -1,0 +1,796 @@
+<think>
+Okay, I need to solve this problem where I have to reparent a tree on a selected node. The function is called from_pov and it takes a tree and a node as arguments. The tree is represented as a tuple where the first element is the node and the second is a list of its children. So, for example, the root is at the top, and each node has branches which are its children.
+
+The goal is to reorient the tree so that the selected node becomes the root. So, I need to find the path from the original root to the selected node and then invert that path to make the selected node the new root.
+
+First, I think I need to find the path from the original root to the target node. Once I have that path, I can then build the new tree structure where the target node is the root, and its parent becomes its child, and so on up the original path.
+
+Wait, but how do I find the path? Maybe I can perform a breadth-first search (BFS) or depth-first search (DFS) starting from the root to find the target node. Once I find it, I can track the path taken to reach it.
+
+Once I have the path, say it's [root, a, b, target], then the new tree should have target as the root. The parent of target in the original tree (which is b) becomes a child of target. Then, b's parent (a) becomes a child of b, and so on until the root becomes a child of a.
+
+But wait, the original tree's structure is such that each node's children are in a list. So, when reparenting, I need to reconstruct the tree so that the path is reversed.
+
+Another thing to consider is that the tree might not have the target node at all. In that case, the function should return an error, like {:error, :not_found}.
+
+So, the steps I need to take are:
+
+1. Check if the target node exists in the tree. If not, return an error.
+2. Find the path from the original root to the target node.
+3. Reverse this path to create the new hierarchy, with the target as the root.
+4. For each node in the reversed path, set its parent as its child in the new tree.
+5. Also, for each node in the path, we need to collect all the other children except the one that's part of the path. Because when we reparent, those children should now be part of the new structure.
+
+Wait, maybe I'm complicating it. Let's think differently. The new tree's root is the target node. The target's parent in the original tree becomes its child in the new tree. But then, the parent's other children (excluding the target) should be added as children to the target's parent in the new tree.
+
+Hmm, perhaps a better approach is to find the subtree rooted at the target node and then attach the rest of the tree as a child of the target.
+
+Wait, no. Because when you reorient the tree, the target becomes the root, and all the nodes along the path from the original root to the target become children in the reversed order.
+
+So, for example, in the original tree, the path from root to target is root -> a -> b -> target. In the new tree, target is the root, and its child is b, which has a as a child, which has root as a child.
+
+But then, what about the other branches of a, b, and root? For instance, if a had other children besides b, those should now be part of the subtree under a in the new tree.
+
+Wait, no. Because when you reorient the tree, the structure is such that the target is the root, and the path from the original root to the target is reversed. The other branches (siblings of the nodes along the path) should be attached as children to their respective parents in the new structure.
+
+So, perhaps the approach is:
+
+- Find the path from the original root to the target node.
+- For each node in this path, except the target, we need to collect all their children except the next node in the path. These children will become part of the new tree under their respective parents.
+
+Wait, maybe it's easier to think recursively. Let's say the path is [root, a, b, target]. Then, the new tree is target, whose children are b. But b's children are a, and a's children are root. But root's children are all except a, because in the original tree, a was a child of root. So, in the new tree, root's children are all the other branches except a.
+
+Wait, no. Because when you reorient, the target becomes the root, and the path is reversed. So, the target's parent (b) becomes its child. Then, b's parent (a) becomes a child of b, and a's parent (root) becomes a child of a. But root's other children (like any siblings of a) should be attached as children to root in the new tree.
+
+Wait, perhaps I'm getting confused. Let's think about the example given.
+
+Original tree:
+
+    +------0------+
+    |      |      |
+  +-1-+  +-2-+  +-3-+
+  |   |  |   |  |   |
+  4   5  6   7  8   9
+
+From 6's perspective, the tree is:
+
+        6
+        |
+  +-----2-----+
+  |           |
+  7     +-----0-----+
+        |           |
+      +-1-+       +-3-+
+      |   |       |   |
+      4   5       8   9
+
+So, the path from 0 to 6 is 0 -> 2 -> 6. So, in the new tree, 6 is the root. Its child is 2. 2's child is 0. Then, 0's children are 1 and 3, but in the new tree, 0 is a child of 2, which is a child of 6. So, the other children of 2 (like 7) are now under 2 in the new tree.
+
+Wait, in the original tree, 2 has children 6 and 7. So, when we reorient, 6 becomes the root, and 2 is its child. Then, 2's other children (7) are added as children to 2 in the new tree. Similarly, 0's other children (1 and 3) are added as children to 0 in the new tree.
+
+So, the process is:
+
+1. Find the path from the original root to the target node.
+2. For each node in the path, collect all their children except the next node in the path. These will be the children in the new tree.
+3. Reverse the path, and for each node in the reversed path, set its parent as its child, along with the collected children.
+
+So, for the example, the path is 0 -> 2 -> 6.
+
+For 0, the children are 1, 2, 3. But since 2 is the next node in the path, we collect 1 and 3 as children of 0 in the new tree.
+
+For 2, the children are 6 and 7. Since 6 is the next node in the path, we collect 7 as a child of 2 in the new tree.
+
+For 6, there are no children except perhaps the ones in the original tree. But in the example, 6 has no children beyond 2, so in the new tree, 6's children are 2.
+
+So, the new tree is built by reversing the path and attaching the collected children.
+
+So, the steps are:
+
+- Find the path from the original root to the target node. If the target is not found, return an error.
+- For each node in the path, collect all children except the next node in the path. These will be the children in the new tree.
+- Then, build the new tree by starting with the target node. Its children are the previous node in the path (but wait, no— the path is reversed. So, the target's parent in the original tree becomes its child in the new tree, and so on.
+
+Wait, perhaps the way to build the new tree is to create a new structure where each node in the path has its parent as a child, along with the collected children.
+
+So, the algorithm could be:
+
+1. Find the path from the original root to the target node. Let's call this path [root, a, b, target].
+2. For each node in the path except the target, collect all children except the next node in the path. For example, for root, collect all children except a. For a, collect all children except b. For b, collect all children except target.
+3. Then, build the new tree starting from target. The target's children are b (from the path) plus any other children it had in the original tree (but in this case, target's children in the original tree are not part of the path, so they are added as children to target in the new tree? Or wait, no— because in the original tree, target's children are part of the subtree, which in the new tree should be under target.
+
+Wait, perhaps I'm getting this wrong. Let's think again.
+
+In the original tree, the target node has its own children. When we reorient, the target becomes the root, and its parent in the original tree becomes its child. But the target's original children are still part of the tree, but now they are under the target in the new tree.
+
+Wait, no. Because in the example, when reorienting to 6, 6's child in the original tree was 7. But in the new tree, 6's child is 2, and 7 is a child of 2. So, perhaps the target's original children are not part of the path and thus are added as children to the target in the new tree.
+
+Wait, no. In the example, 6's original children were 7. But in the new tree, 6's child is 2, and 7 is a child of 2. So, perhaps the target's original children are not part of the path and are added as children to the target in the new tree.
+
+Wait, no. Because in the example, 6's original children are 7. But in the new tree, 6's child is 2, and 7 is a child of 2. So, perhaps the target's original children are not part of the path and are added as children to the target in the new tree.
+
+Wait, perhaps I'm getting this wrong. Let's think about the example again.
+
+Original tree:
+
+0 is the root. Its children are 1, 2, 3.
+
+2's children are 6 and 7.
+
+6's children are none.
+
+When reorienting to 6, the new tree is:
+
+6 is the root. Its child is 2.
+
+2's children are 7 and 0.
+
+0's children are 1, 3, and 3's children are 8 and 9.
+
+Wait, no. In the example given, the new tree shows 6 as root, with child 2. 2 has children 7 and 0. 0 has children 1 and 3. 1 has children 4 and 5, etc.
+
+So, in the new tree, 2's children are 7 and 0. So, 7 is a child of 2, and 0 is another child.
+
+So, in the original tree, 2's children were 6 and 7. When reorienting, 6 is the target. So, in the new tree, 2's children are 7 (the other child) and 0 (the parent in the original tree).
+
+So, the process is:
+
+- For each node in the path, collect all children except the next node in the path. These are added as children to the node in the new tree.
+
+So, for 0, the next node in the path is 2. So, 0's children except 2 are 1 and 3. These are added as children to 0 in the new tree.
+
+For 2, the next node is 6. So, 2's children except 6 are 7. So, 7 is added as a child to 2 in the new tree.
+
+For 6, the next node is none (since it's the target). So, 6's children are all except none, which is all of them. But in the original tree, 6 has no children. So, in the new tree, 6's children are 2 (the parent in the original tree) plus any other children it had. But in this case, 6 has no other children.
+
+Wait, but in the new tree, 6's child is 2. So, how does that happen?
+
+Ah, because when we reverse the path, each node's parent becomes its child. So, the path [0, 2, 6] is reversed to [6, 2, 0]. Then, 6's child is 2, 2's child is 0. But then, for each node in the reversed path, we add the collected children.
+
+So, for 6, the collected children are all except the next node in the original path. Since 6's next node is none, all children are collected. But 6 has no children, so nothing is added. But in the new tree, 6's child is 2, which is the parent in the original tree.
+
+Wait, perhaps the way to build the new tree is:
+
+- Start with the target node as the root.
+- For each node in the reversed path (excluding the target), add it as a child to the previous node in the reversed path.
+- Then, for each node in the original path, collect all children except the next node in the path and add them as children to the node in the new tree.
+
+So, in the example:
+
+Reversed path is [6, 2, 0].
+
+So, 6's child is 2.
+
+2's child is 0.
+
+Then, for each node in the original path:
+
+0: collect children except 2 → 1, 3. Add these as children to 0 in the new tree.
+
+2: collect children except 6 → 7. Add as child to 2 in the new tree.
+
+6: collect children except none → none. So, no children added.
+
+So, the new tree is:
+
+6
+|
+2
+|
+0
+|
+1, 3
+
+But wait, in the example, 2 has 7 as a child, and 0 has 1 and 3 as children.
+
+So, the new tree structure is:
+
+6
+|
+2
+/ \
+7   0
+/ \
+1   3
+/ \
+4   5
+and 3 has 8 and 9.
+
+Wait, but in the example, 0's children are 1 and 3, and 3's children are 8 and 9.
+
+So, the process seems correct.
+
+So, the steps are:
+
+1. Find the path from the original root to the target node. If not found, return error.
+
+2. For each node in the path, collect all children except the next node in the path. These will be the children of the node in the new tree.
+
+3. Reverse the path to create the new hierarchy. The target is the root, and each node's parent in the original path becomes its child in the new tree.
+
+4. For each node in the reversed path, add the collected children as children in the new tree.
+
+So, how to implement this in Elixir.
+
+First, I need to find the path from the root to the target node.
+
+I can write a helper function to find the path. It can perform a BFS or DFS.
+
+Let's think about the structure of the tree. Each node is a tuple {value, [children]}, where each child is another tree.
+
+So, for example, the root is {0, [ {1, [4,5]}, {2, [6,7]}, {3, [8,9]} ]}.
+
+So, to find the path from the root to the target, I can perform a BFS.
+
+The helper function could be something like:
+
+def find_path(tree, target) do
+  # perform BFS
+end
+
+But wait, the tree is a nested structure. So, for each node, we can explore its children.
+
+But how to track the path? We can pass along the current path as we traverse.
+
+So, the BFS queue will contain tuples of {current_node, current_path}.
+
+Wait, but in Elixir, it's easier to implement BFS with a queue. So, the initial queue is [ {root_node, [root_node]} ].
+
+Wait, no. The root node is the first element of the tree tuple. So, for the tree {0, [...]} the root is 0.
+
+So, the initial queue is [ {0, [0]} ].
+
+Then, for each node in the queue, we check if it's the target. If yes, return the path.
+
+If not, for each child in the node's children, we add them to the queue with the updated path.
+
+Wait, but the children are themselves trees. So, for each child in the children list, the child is a tree, so its value is the first element of the tuple.
+
+So, for example, for the root {0, [ {1, ...}, {2, ...}, {3, ...} ]}, the children are 1, 2, 3.
+
+So, the helper function can be:
+
+def find_path({node, children}, target, path) do
+  if node == target do
+    path ++ [node]
+  else
+    Enum.reduce(children, nil, fn child, acc ->
+      if acc != nil do
+        acc
+      else
+        new_path = path ++ [node]
+        find_path(child, target, new_path)
+      end
+    end)
+  end
+end
+
+Wait, but this is a recursive approach. It might not be efficient for large trees, but for the problem's constraints, perhaps it's acceptable.
+
+Alternatively, a BFS approach using a queue.
+
+But for now, perhaps a recursive approach is easier to implement.
+
+Wait, but the function needs to return the path as a list. So, let's think about writing a helper function that, given a tree and a target, returns the path from the root to the target, or nil if not found.
+
+So, the helper function could be:
+
+defp find_path({node, children}, target, current_path) do
+  if node == target do
+    current_path ++ [node]
+  else
+    Enum.find_value(children, nil, fn child ->
+      new_path = current_path ++ [node]
+      find_path(child, target, new_path)
+    end)
+  end
+end
+
+Wait, but this will return the first occurrence of the target. Since it's a tree, there's only one path, so that's fine.
+
+So, in the from_pov function, first, we check if the target is present in the tree.
+
+We can call find_path with the initial path as empty or starting with the root.
+
+Wait, the initial call would be find_path(tree, target, [tree's root]).
+
+Wait, no. The initial path should be [root], and then as we traverse, we add nodes to the path.
+
+Wait, perhaps the initial call is:
+
+path = find_path(tree, target, [elem(tree, 0)])
+
+Wait, but the function needs to be called with the current node and the current path.
+
+Alternatively, perhaps the helper function can be written as:
+
+defp find_path(node, target, path) do
+  if node == target do
+    path
+  else
+    # get children of node
+    # for each child, recursively call find_path
+    # return the first path that finds the target
+  end
+end
+
+But how to get the children of a node? Because the tree is a nested structure.
+
+Wait, perhaps the helper function is not sufficient, and I need a different approach.
+
+Alternatively, perhaps I can represent the tree as a map of nodes to their children, but that would require traversing the entire tree first, which may not be efficient.
+
+Alternatively, perhaps I can perform a BFS, keeping track of the path.
+
+So, the BFS queue will contain tuples of {current_node_value, current_path}.
+
+The initial queue is [ {root_value, [root_value]} ].
+
+Then, for each element in the queue:
+
+- If current_node_value is the target, return the current_path.
+- Else, for each child in the current node's children, add them to the queue with the updated path.
+
+But how to get the children of a node given its value? Because the tree is a nested structure, I can't directly look up the children of a node by its value. So, perhaps I need to traverse the tree to find the node and get its children.
+
+Wait, that's a problem. Because for each node in the queue, I need to find its children in the original tree.
+
+But the original tree is a nested structure, so to find the children of a node, I have to traverse the tree each time, which is inefficient.
+
+Alternatively, perhaps I can pre-process the tree into a map where each node's value maps to its children values.
+
+But that would require traversing the entire tree once, which is acceptable.
+
+So, the plan is:
+
+1. Traverse the original tree and build a map where each key is a node's value, and the value is a list of its children's values.
+
+This way, given a node's value, I can quickly find its children.
+
+So, how to build this map.
+
+We can write a helper function to traverse the tree and build the map.
+
+For example:
+
+defp build_children_map(tree, map \\ %{}) do
+  {node, children} = tree
+  new_map = Map.put(map, node, Enum.map(children, &elem(&1, 0)))
+  Enum.reduce(children, new_map, fn child, acc ->
+    build_children_map(child, acc)
+  end)
+end
+
+Wait, but this will recursively build the map for each subtree.
+
+So, for the root tree {0, [ {1, ...}, {2, ...}, {3, ...} ]}, the map will have 0 mapped to [1,2,3], 1 mapped to [4,5], etc.
+
+Once we have this map, we can perform BFS efficiently.
+
+So, the steps are:
+
+- Build the children map.
+- Check if the target is in the map. If not, return error.
+- Perform BFS to find the path from the root to the target.
+- If no path is found (which shouldn't happen since we checked), return error.
+- Once the path is found, collect for each node in the path (except the target) all children except the next node in the path.
+- Then, build the new tree by reversing the path and adding the collected children.
+
+So, let's outline the code.
+
+First, in the from_pov function:
+
+def from_pov(tree, node) do
+  # Build the children map
+  children_map = build_children_map(tree)
+
+  # Check if target exists
+  unless Map.has_key?(children_map, node) do
+    return {:error, :not_found}
+  end
+
+  # Find the path from root to target
+  root = elem(tree, 0)
+  path = find_path(root, node, children_map)
+
+  if path == nil do
+    {:error, :not_found}
+  else
+    # Collect the children for each node in the path
+    # Then build the new tree
+    new_tree = build_new_tree(path, children_map)
+    {:ok, new_tree}
+  end
+end
+
+Wait, but the find_path function needs to return the path from root to target.
+
+So, the find_path function can be implemented using BFS, using the children_map.
+
+defp find_path(root, target, children_map) do
+  queue = Queue.new()
+  Queue.put(queue, {root, [root]})
+
+  while not Queue.is_empty(queue) do
+    {current, path} = Queue.pop(queue)
+    if current == target do
+      return path
+    end
+    for child <- Map.get(children_map, current, []) do
+      if not Enum.member?(path, child) do
+        new_path = path ++ [child]
+        Queue.put(queue, {child, new_path})
+      end
+    end
+  end
+  nil
+end
+
+Wait, but in the children_map, each node's value maps to a list of its children's values. So, for each current node, we can get its children from the map.
+
+But wait, the children_map is built as a map where each key is a node's value, and the value is a list of its children's values. So, for example, children_map[0] = [1,2,3], children_map[1] = [4,5], etc.
+
+So, the BFS function can use this map to find the children of each node.
+
+Once the path is found, the next step is to collect for each node in the path (except the target) all children except the next node in the path.
+
+For example, in the path [0, 2, 6], for 0, the next node is 2. So, 0's children are [1,2,3]. Excluding 2, the collected children are [1,3].
+
+For 2, the next node is 6. So, 2's children are [6,7]. Excluding 6, collected children are [7].
+
+For 6, since it's the target, we collect all children except none (so all children, but in this case, 6 has no children).
+
+So, the collected_children map would be:
+
+%{
+  0 => [1,3],
+  2 => [7],
+  6 => []
+}
+
+Then, the new tree is built by reversing the path and adding the collected children.
+
+So, the reversed path is [6,2,0].
+
+For each node in the reversed path, except the first, we add it as a child to the previous node.
+
+Then, for each node in the original path, we add the collected children as children to the node in the new tree.
+
+Wait, perhaps the way to build the new tree is:
+
+- Start with the target node as the root.
+- For each node in the reversed path (excluding the target), add it as a child to the previous node in the reversed path.
+- Then, for each node in the original path, add the collected children as children to the node in the new tree.
+
+But how to represent this in code.
+
+Alternatively, perhaps the new tree can be built by recursively creating each node, adding the collected children and the next node in the reversed path.
+
+Wait, perhaps the build_new_tree function can be written as:
+
+defp build_new_tree(path, collected_children) do
+  reversed_path = Enum.reverse(path)
+  build_new_tree_helper(reversed_path, collected_children)
+end
+
+defp build_new_tree_helper([current | rest], collected_children) do
+  children = [build_new_tree_helper(rest, collected_children)] ++ Map.get(collected_children, current, [])
+  {current, children}
+end
+
+defp build_new_tree_helper([], _collected_children) do
+  []
+end
+
+Wait, but this may not work as intended. Let's see.
+
+In the example, reversed_path is [6,2,0].
+
+The helper function is called with [6,2,0], and collected_children is the map.
+
+First, current is 6, rest is [2,0].
+
+children = [build_new_tree_helper([2,0], ...)] ++ collected_children[6] (which is []).
+
+So, build_new_tree_helper([2,0], ...) returns the subtree for 2.
+
+Then, 6's children are [2's subtree] plus any collected children (none).
+
+Then, for 2, rest is [0].
+
+children = [build_new_tree_helper([0], ...)] ++ collected_children[2] (which is [7]).
+
+So, 2's children are [0's subtree] and 7.
+
+Then, for 0, rest is empty.
+
+children = [build_new_tree_helper([], ...)] ++ collected_children[0] (which is [1,3]).
+
+But build_new_tree_helper([], ...) returns [], so 0's children are [1,3].
+
+Wait, but in the example, 0's children are 1 and 3, and 2 is a child of 0 in the new tree. But in the new tree, 0 is a child of 2, which is a child of 6.
+
+Hmm, perhaps this approach is not correct.
+
+Wait, perhaps the helper function is building the tree in a way that each node's children are the next node in the reversed path plus the collected children.
+
+But in the example, 6's children should be 2, and 2's children should be 7 and 0, and 0's children should be 1 and 3.
+
+So, the helper function for 6 would have children [2's subtree] plus collected_children[6] (none). So, 6's children are [2's subtree].
+
+For 2, children are [0's subtree] plus [7]. So, 2's children are 0 and 7.
+
+For 0, children are [] plus [1,3]. So, 0's children are 1 and 3.
+
+So, the helper function seems to be working correctly.
+
+But wait, in the helper function, when current is 6, rest is [2,0]. So, the first child is the result of build_new_tree_helper([2,0], ...), which is the subtree for 2.
+
+So, 6's children are [2's subtree].
+
+Then, 2's children are [0's subtree] plus [7].
+
+0's children are [] plus [1,3].
+
+So, the new tree is:
+
+{6, [ {2, [ {0, [1,3]}, 7 ] } ] }
+
+Which seems correct.
+
+But wait, in the example, 2 has 7 as a child and 0 as another child. So, the structure is correct.
+
+So, the helper function seems to be working.
+
+But wait, in the helper function, when building the children, it's adding the next node in the reversed path as the first child, followed by the collected children.
+
+So, for 2, the next node is 0, and the collected children are 7. So, 2's children are 0 and 7.
+
+Yes, that's correct.
+
+So, the helper function seems to be correct.
+
+So, putting it all together:
+
+The from_pov function:
+
+1. Builds the children_map.
+2. Checks if the target exists in the children_map. If not, returns error.
+3. Finds the path from root to target using BFS with the children_map.
+4. If no path found, returns error.
+5. Collects the children for each node in the path except the target.
+6. Builds the new tree using the helper function.
+
+Now, the code.
+
+First, the build_children_map function.
+
+defp build_children_map(tree) do
+  build_children_map(tree, %{})
+end
+
+defp build_children_map({node, children}, map) do
+  new_map = Map.put(map, node, Enum.map(children, &elem(&1, 0)))
+  Enum.reduce(children, new_map, fn child, acc ->
+    build_children_map(child, acc)
+  end)
+end
+
+Wait, but this will recursively build the map for each child. So, for each node, it adds its children to the map.
+
+Yes.
+
+Then, the find_path function.
+
+defp find_path(root, target, children_map) do
+  queue = Queue.new()
+  Queue.put(queue, {root, [root]})
+
+  while not Queue.is_empty(queue) do
+    {current, path} = Queue.pop(queue)
+    if current == target do
+      return path
+    end
+    children = Map.get(children_map, current, [])
+    for child in children do
+      unless Enum.member?(path, child) do
+        new_path = path ++ [child]
+        Queue.put(queue, {child, new_path})
+      end
+    end
+  end
+  nil
+end
+
+Wait, but in the children_map, the children are stored as a list of values. So, for each current node, we can get its children from the map.
+
+Yes.
+
+Then, the collect_children function.
+
+defp collect_children(path, children_map) do
+  collected = %{}
+  Enum.each(path, fn node ->
+    next_node = Enum.find(path, nil, fn x -> x == node end) # Wait, no. We need to find the next node in the path after the current node.
+
+    # Find the index of the current node in the path
+    index = Enum.find_index(path, &(&1 == node))
+    next_node = if index < Enum.count(path) - 1 do
+      Enum.at(path, index + 1)
+    else
+      nil
+    end
+
+    children = Map.get(children_map, node, [])
+    # Exclude the next_node if it exists
+    filtered_children = if next_node do
+      Enum.reject(children, &(&1 == next_node))
+    else
+      children
+    end
+    collected = Map.put(collected, node, filtered_children)
+  end)
+  collected
+end
+
+Wait, but in the example, for node 0, next_node is 2. So, children are [1,2,3], excluding 2, so [1,3].
+
+For node 2, next_node is 6. So, children are [6,7], excluding 6, so [7].
+
+For node 6, next_node is nil. So, children are [].
+
+So, the collect_children function correctly builds the map.
+
+Now, the build_new_tree function.
+
+defp build_new_tree(path, collected_children) do
+  reversed_path = Enum.reverse(path)
+  build_new_tree_helper(reversed_path, collected_children)
+end
+
+defp build_new_tree_helper([current | rest], collected_children) do
+  children = [build_new_tree_helper(rest, collected_children)] ++ Map.get(collected_children, current, [])
+  {current, children}
+end
+
+defp build_new_tree_helper([], _collected_children) do
+  []
+end
+
+Wait, but in the helper function, when rest is empty, it returns an empty list. But in the case of the last node in the reversed path, which is the root of the original tree, its children are the collected_children plus the next node in the reversed path (which is none). So, the helper function seems correct.
+
+Putting it all together.
+
+Now, the from_pov function.
+
+def from_pov(tree, node) do
+  children_map = build_children_map(tree)
+  unless Map.has_key?(children_map, node) do
+    return {:error, :not_found}
+  end
+  root = elem(tree, 0)
+  path = find_path(root, node, children_map)
+  if path == nil do
+    {:error, :not_found}
+  else
+    collected_children = collect_children(path, children_map)
+    new_tree = build_new_tree(path, collected_children)
+    {:ok, new_tree}
+  end
+end
+
+Wait, but in the collect_children function, the path is passed, and for each node in the path, the next node is determined.
+
+Yes.
+
+Testing this code with the example.
+
+Example tree: {0, [ {1, [4,5]}, {2, [6,7]}, {3, [8,9]} ]}
+
+Target node: 6.
+
+children_map:
+
+0 => [1,2,3]
+
+1 => [4,5]
+
+2 => [6,7]
+
+3 => [8,9]
+
+4 => []
+
+5 => []
+
+6 => []
+
+7 => []
+
+8 => []
+
+9 => []
+
+Path from 0 to 6: [0,2,6]
+
+collected_children:
+
+0: next node is 2. children are [1,2,3], excluding 2: [1,3]
+
+2: next node is 6. children are [6,7], excluding 6: [7]
+
+6: next node is nil. children are [].
+
+So, collected_children is:
+
+%{0 => [1,3], 2 => [7], 6 => []}
+
+Reversed path: [6,2,0]
+
+build_new_tree_helper:
+
+First, current is 6, rest is [2,0].
+
+children = [build_new_tree_helper([2,0], ...)] ++ []
+
+build_new_tree_helper([2,0], ...):
+
+current is 2, rest is [0].
+
+children = [build_new_tree_helper([0], ...)] ++ [7]
+
+build_new_tree_helper([0], ...):
+
+current is 0, rest is [].
+
+children = [build_new_tree_helper([], ...)] ++ [1,3]
+
+build_new_tree_helper([], ...) returns [].
+
+So, 0's children are [1,3].
+
+So, 2's children are [ {0, [1,3]} , 7 ].
+
+6's children are [ {2, [ {0, [1,3]}, 7 ] } ].
+
+So, the new tree is:
+
+{6, [ {2, [ {0, [1,3]}, 7 ] } ] }
+
+Which is correct.
+
+Another test case: target is 0.
+
+Path is [0].
+
+collected_children: 0's next node is nil. So, children are [1,2,3].
+
+Reversed path is [0].
+
+build_new_tree_helper([0], ...):
+
+children = [build_new_tree_helper([], ...)] ++ [1,2,3]
+
+So, new tree is {0, [1,2,3]}.
+
+Which is the original tree.
+
+Another test case: target is 7.
+
+Path is [0,2,7].
+
+collected_children:
+
+0: next node is 2. children are [1,3].
+
+2: next node is 7. children are [6].
+
+7: next node is nil. children are [].
+
+Reversed path: [7,2,0].
+
+build_new_tree_helper([7,2,0], ...):
+
+7's children: [build_new_tree_helper([2,0], ...)] ++ [].
+
+2's children: [build_new_tree_helper([0], ...)] ++
+</think>

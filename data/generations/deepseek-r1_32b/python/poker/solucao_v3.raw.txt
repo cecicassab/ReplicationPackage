@@ -1,0 +1,831 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best hand(s) from a list of poker hands. The function is called best_hands and takes a list of hands as input. Each hand is a string representing five cards. My goal is to determine which hand(s) are the strongest according to poker hand rankings.
+
+First, I should think about how to represent each hand and evaluate its strength. Each hand is a string like "2H 3H 4H 5H 6H" which is a straight flush. So, I need to parse each hand into individual cards, then determine what type of hand it is.
+
+I remember that in poker, the hand rankings from highest to lowest are: Royal Flush, Straight Flush, Four of a Kind, Full House, Flush, Straight, Three of a Kind, Two Pair, One Pair, High Card.
+
+Wait, no, actually, the order is: Royal Flush is just a type of Straight Flush, but the highest possible. So the hierarchy is:
+
+1. Straight Flush (including Royal)
+2. Four of a Kind
+3. Full House
+4. Flush
+5. Straight
+6. Three of a Kind
+7. Two Pair
+8. One Pair
+9. High Card
+
+Wait, no, let me double-check. According to Wikipedia, the order is:
+
+- Royal flush
+- Straight flush
+- Four of a kind
+- Full house
+- Flush
+- Straight
+- Three of a kind
+- Two pair
+- One pair
+- High card
+
+But wait, Royal flush is just a straight flush with Ace high. So when evaluating, a royal flush is just the highest possible straight flush. So in terms of evaluation, a straight flush can be either royal or not, but for ranking purposes, it's the same category but with different strengths.
+
+So, the plan is:
+
+For each hand, determine its type (e.g., straight flush, four of a kind, etc.), and assign a rank to it. Then, among all hands, find the one(s) with the highest rank. If multiple hands have the same highest rank, we need to compare them further to see which is stronger.
+
+So, the steps are:
+
+1. For each hand in the input list, evaluate its strength and assign a rank and a value that can be used for comparison.
+2. Compare all the hands to find the maximum rank.
+3. Collect all hands that have this maximum rank.
+4. If there's only one such hand, return it. If there are multiple, return all of them.
+
+Now, the key part is evaluating each hand. How to do that?
+
+Each card has a rank and a suit. The ranks are 2-10, J, Q, K, A. Suits are H, D, C, S.
+
+First, I'll need to parse each hand into a list of cards. Each card can be represented as a tuple of (rank, suit). The rank can be converted into a numerical value for easier comparison. For example, 2 is 2, ..., 10 is 10, J is 11, Q is 12, K is 13, A is 14.
+
+So, for each hand string, split into individual cards, then for each card, extract the rank and suit. The rank can be converted to its numerical value.
+
+Once I have the numerical ranks and suits, I can perform various checks to determine the hand type.
+
+Let's outline the functions I'll need:
+
+- A function to convert a card's rank string to its numerical value.
+- A function to count the occurrences of each rank (for pairs, three of a kind, etc.).
+- Functions to check for each hand type, in order of their rank.
+
+Let's think about the evaluation process for each hand:
+
+1. Check for Royal Flush: It's a straight flush with Ace high. But in terms of evaluation, it's just a straight flush with the highest possible value. So, perhaps I can treat it as a straight flush and then see if the highest card is Ace.
+
+But for the purposes of ranking, a royal flush is just the highest straight flush, so perhaps it's sufficient to treat it as a straight flush and compare the highest card.
+
+Wait, but in the hierarchy, straight flush is a category, and within that, the highest card determines the strength. So, a royal flush is just the highest possible straight flush.
+
+So, perhaps, the evaluation function for a straight flush will return a tuple indicating that it's a straight flush, and the highest card. Then, when comparing two straight flushes, the one with the higher highest card is better.
+
+So, the plan is:
+
+For each hand, determine its type and a value that can be used for comparison. For example:
+
+- High Card: (0, [ranks sorted descending])
+- One Pair: (1, pair_rank, [other ranks sorted descending])
+- Two Pair: (2, higher_pair_rank, lower_pair_rank, remaining_rank)
+- Three of a Kind: (3, triplet_rank, [other ranks sorted])
+- Straight: (4, highest_rank)
+- Flush: (5, [ranks sorted descending])
+- Full House: (6, triplet_rank, pair_rank)
+- Four of a Kind: (7, quad_rank, remaining_rank)
+- Straight Flush: (8, highest_rank)
+- Royal Flush: same as straight flush with highest_rank 14.
+
+Wait, but Royal Flush is just a straight flush with highest_rank 14. So, in the evaluation, it's treated as a straight flush, and the highest_rank is 14.
+
+So, the evaluation function will return a tuple where the first element is the rank (e.g., 8 for straight flush), and the subsequent elements are the tiebreakers.
+
+So, for each hand, I'll generate a tuple that represents its strength. Then, when comparing two hands, their tuples can be compared lexicographically.
+
+So, the steps for evaluating a single hand:
+
+1. Parse the hand into individual cards, extract ranks and suits.
+2. Convert ranks to numerical values.
+3. Check for each possible hand type in descending order of strength.
+
+Let's outline the checks:
+
+- Check for straight flush: all cards same suit, and ranks form a straight.
+   - Also, check if it's a royal flush (highest card is Ace)
+- If not, check for four of a kind: four cards of the same rank.
+- Then, full house: three of a kind plus a pair.
+- Then, flush: all same suit, but not a straight.
+- Then, straight: five consecutive ranks.
+- Then, three of a kind.
+- Then, two pair.
+- Then, one pair.
+- Else, high card.
+
+Wait, but the order of checking is important. For example, a straight flush is higher than four of a kind, so we need to check for straight flush first.
+
+So, the evaluation function will proceed in the order of hand strength, from highest to lowest.
+
+So, for each hand:
+
+- Check if it's a straight flush:
+   - Are all suits the same?
+   - Are the ranks consecutive?
+   - If yes, then it's a straight flush. The value is (8, highest_rank)
+- Else, check for four of a kind:
+   - Are four cards of the same rank?
+   - If yes, then four of a kind. The value is (7, quad_rank, kicker)
+- Else, check for full house:
+   - Do we have three of a kind and a pair?
+   - If yes, value is (6, triplet_rank, pair_rank)
+- Else, check for flush:
+   - All same suit, but not a straight (since straight flush was already checked)
+   - So, value is (5, [ranks sorted descending])
+- Else, check for straight:
+   - Ranks are consecutive, but not all same suit.
+   - Value is (4, highest_rank)
+- Else, check for three of a kind:
+   - Three cards same rank.
+   - Value is (3, triplet_rank, [other ranks sorted])
+- Else, check for two pair:
+   - Two different pairs.
+   - Value is (2, higher_pair, lower_pair, kicker)
+- Else, check for one pair:
+   - One pair.
+   - Value is (1, pair_rank, [other ranks sorted])
+- Else, high card:
+   - Value is (0, [ranks sorted descending])
+
+Wait, but for two pair, how do we represent the kicker? For example, in two pair, the kicker is the fifth card. So, the tuple would be (2, higher_pair, lower_pair, kicker_rank).
+
+Similarly, for one pair, the kicker is the other three cards, sorted in descending order.
+
+So, the evaluation function for each hand will return a tuple that can be used to compare the strength of the hands.
+
+Now, the challenge is to implement all these checks correctly.
+
+Let's think about how to implement each check.
+
+First, for a straight flush:
+
+- All suits must be the same. So, check if all suits in the hand are equal.
+- The ranks must form a straight. A straight is five consecutive ranks. But note that Ace can be low, forming a straight like A-2-3-4-5.
+
+Wait, in poker, is A-2-3-4-5 considered a straight? Yes, it's called a 'wheel' and is the lowest straight.
+
+So, when checking for a straight, we need to account for this possibility.
+
+So, for the straight check:
+
+- Sort the ranks in ascending order.
+- Check if the sequence is consecutive.
+- Or, if the ranks are A,2,3,4,5, which is a straight with low Ace.
+
+So, the steps for checking a straight:
+
+1. Sort the ranks in ascending order.
+2. Check if the difference between the highest and lowest is 4, and all consecutive.
+3. Or, if the ranks are A,2,3,4,5 (i.e., sorted as [2,3,4,5,14], but wait, no. Wait, in this case, the sorted ranks would be [2,3,4,5,14], which doesn't form a straight. So, perhaps we need to handle this case separately.
+
+Wait, no. Wait, in the case of A-2-3-4-5, the ranks are 14,2,3,4,5. When sorted, they are [2,3,4,5,14]. The difference between max and min is 12, which is not 4. So, the straight condition would not be met. So, we need a special case for this.
+
+So, the approach is:
+
+- Check if the ranks are consecutive in the usual way (max - min ==4 and all consecutive)
+- OR, the ranks are A,2,3,4,5 (i.e., sorted as [2,3,4,5,14], but the max is 14, min is 2, difference is 12. So, in this case, we can check if the sorted ranks are [2,3,4,5,14], and then treat it as a straight with low Ace.
+
+So, for the straight check:
+
+def is_straight(ranks):
+    sorted_ranks = sorted(ranks)
+    if (max(sorted_ranks) - min(sorted_ranks) == 4) and (len(set(sorted_ranks)) ==5):
+        return True, max(sorted_ranks)
+    # Check for low Ace straight (A-2-3-4-5)
+    if sorted_ranks == [2,3,4,5,14]:
+        return True, 5  # highest card is 5
+    return False, None
+
+Wait, but in this case, the highest card is 5, not 14. So, the function returns True and the highest card as 5.
+
+So, in the evaluation, a straight with highest card 5 (A-2-3-4-5) is considered a straight with value 5, which is lower than a straight with highest card 6.
+
+So, that's correct.
+
+Now, for the straight flush:
+
+- All suits same, and the ranks form a straight.
+
+So, in code:
+
+def is_straight_flush(hand):
+    suits = [card[1] for card in hand]
+    if len(set(suits)) != 1:
+        return False, None
+    # Check if it's a straight
+    is_str, high = is_straight([card[0] for card in hand])
+    if is_str:
+        return True, high
+    return False, None
+
+Wait, but the hand is a list of tuples where each tuple is (rank, suit). So, for each card in the hand, card[0] is the rank, card[1] is the suit.
+
+So, in the function, we extract the suits and check if all are the same. Then, extract the ranks and check if they form a straight.
+
+If both conditions are met, it's a straight flush, and the high is the highest card of the straight.
+
+So, that's correct.
+
+Now, for four of a kind:
+
+We need to check if four cards have the same rank.
+
+So, count the occurrences of each rank. If any rank appears four times, then it's four of a kind.
+
+For example, in [2,2,2,2,5], the counts are {2:4,5:1}.
+
+So, in code:
+
+def is_four_of_a_kind(ranks):
+    count = {}
+    for r in ranks:
+        count[r] = count.get(r, 0) +1
+    for r in count:
+        if count[r] ==4:
+            # find the kicker
+            kickers = [k for k in ranks if k != r]
+            return True, r, kickers[0]
+    return False, None, None
+
+Wait, but the kicker is the fifth card. So, in the example, the kicker is 5.
+
+So, the function returns True, the rank of the four, and the kicker.
+
+But in the evaluation tuple, for four of a kind, it's (7, quad_rank, kicker_rank).
+
+So, that's correct.
+
+Next, full house: three of a kind plus a pair.
+
+So, the counts should be {3:1, 2:1}.
+
+So, in code:
+
+def is_full_house(ranks):
+    count = {}
+    for r in ranks:
+        count[r] = count.get(r,0)+1
+    values = sorted(count.values(), reverse=True)
+    if values == [3,2]:
+        # get the triplet and pair ranks
+        triplet_rank = [r for r in count if count[r]==3][0]
+        pair_rank = [r for r in count if count[r]==2][0]
+        return True, triplet_rank, pair_rank
+    return False, None, None
+
+Wait, but what if there are multiple ranks with count 3? No, because it's a full house, which requires exactly three of one rank and two of another. So, the count will have exactly two keys, one with 3 and one with 2.
+
+So, the code should work.
+
+Next, flush: all same suit, but not a straight flush.
+
+Wait, but in the evaluation, we have already checked for straight flush earlier. So, if it's a flush, it's not a straight flush.
+
+So, in code:
+
+def is_flush(hand):
+    suits = [card[1] for card in hand]
+    if len(set(suits)) ==1:
+        # it's a flush
+        # return the ranks sorted descending
+        ranks = [card[0] for card in hand]
+        return True, sorted(ranks, reverse=True)
+    return False, None
+
+But wait, in the evaluation, a flush is higher than a straight. So, if a hand is a flush, it's not a straight flush, which was already checked earlier.
+
+So, the code is correct.
+
+Next, straight: five consecutive ranks, not all same suit.
+
+But wait, in the evaluation order, we have already checked for straight flush. So, if it's a straight, it's not a straight flush.
+
+So, the code for straight is as before.
+
+Then, three of a kind: exactly three cards of same rank.
+
+So, counts should have a 3, and the rest are single.
+
+In code:
+
+def is_three_of_a_kind(ranks):
+    count = {}
+    for r in ranks:
+        count[r] = count.get(r,0)+1
+    values = sorted(count.values(), reverse=True)
+    if values[0] ==3 and values[1] !=2:  # because full house is already checked
+        # find the triplet rank
+        triplet_rank = [r for r in count if count[r]==3][0]
+        # the other two ranks are kickers, sorted descending
+        kickers = sorted([r for r in ranks if r != triplet_rank], reverse=True)
+        return True, triplet_rank, kickers
+    return False, None, None
+
+Wait, but in the case of two triplets, which is impossible in a five-card hand. So, no problem.
+
+Next, two pair: two different pairs.
+
+So, counts should have two pairs and one kicker.
+
+In code:
+
+def is_two_pair(ranks):
+    count = {}
+    for r in ranks:
+        count[r] = count.get(r,0)+1
+    pairs = [r for r in count if count[r]==2]
+    if len(pairs) ==2:
+        # get the two pair ranks, sorted descending
+        pair1 = max(pairs)
+        pair2 = min(pairs)
+        # find the kicker
+        kicker = [r for r in ranks if r not in pairs][0]
+        return True, pair1, pair2, kicker
+    return False, None, None, None
+
+Wait, but what if there are more than two pairs? Like in a full house, but that's already checked earlier.
+
+So, this function should correctly identify two pair.
+
+Then, one pair: exactly one pair.
+
+In code:
+
+def is_one_pair(ranks):
+    count = {}
+    for r in ranks:
+        count[r] = count.get(r,0)+1
+    pairs = [r for r in count if count[r]==2]
+    if len(pairs) ==1:
+        pair_rank = pairs[0]
+        # kickers are the other three ranks, sorted descending
+        kickers = sorted([r for r in ranks if r != pair_rank], reverse=True)
+        return True, pair_rank, kickers
+    return False, None, None
+
+Finally, high card: none of the above.
+
+So, the ranks are just sorted descending.
+
+Now, putting all these functions together, the evaluation function for a hand would look like this:
+
+def evaluate_hand(hand):
+    # hand is a list of tuples (rank, suit)
+    ranks = [card[0] for card in hand]
+    suits = [card[1] for card in hand]
+    
+    # Check for straight flush
+    is_sf, sf_high = is_straight_flush(hand)
+    if is_sf:
+        return (8, sf_high)
+    
+    # Check four of a kind
+    is_foak, foak_rank, foak_kicker = is_four_of_a_kind(ranks)
+    if is_foak:
+        return (7, foak_rank, foak_kicker)
+    
+    # Check full house
+    is_fh, fh_triplet, fh_pair = is_full_house(ranks)
+    if is_fh:
+        return (6, fh_triplet, fh_pair)
+    
+    # Check flush
+    is_fl, fl_ranks = is_flush(hand)
+    if is_fl:
+        return (5, fl_ranks)
+    
+    # Check straight
+    is_str, str_high = is_straight(ranks)
+    if is_str:
+        return (4, str_high)
+    
+    # Check three of a kind
+    is_toak, toak_rank, toak_kickers = is_three_of_a_kind(ranks)
+    if is_toak:
+        return (3, toak_rank, toak_kickers)
+    
+    # Check two pair
+    is_tp, tp_high, tp_low, tp_kicker = is_two_pair(ranks)
+    if is_tp:
+        return (2, tp_high, tp_low, tp_kicker)
+    
+    # Check one pair
+    is_op, op_rank, op_kickers = is_one_pair(ranks)
+    if is_op:
+        return (1, op_rank, op_kickers)
+    
+    # High card
+    high_ranks = sorted(ranks, reverse=True)
+    return (0, high_ranks)
+
+Wait, but in the functions, some return multiple values. For example, is_straight_flush returns a boolean and the high card. So, in the evaluate_hand function, I need to call these functions correctly.
+
+Wait, perhaps I should reorganize the code. Instead of having separate functions for each check, perhaps it's better to perform all the checks within the evaluate_hand function, to avoid passing the same data around.
+
+Alternatively, perhaps I can structure it as a series of checks, each returning a tuple that can be compared.
+
+But perhaps it's better to structure the evaluation as a series of if-elif statements, each checking for a specific hand type, and returning the appropriate tuple.
+
+So, let's reorganize:
+
+In evaluate_hand:
+
+1. Check for straight flush:
+   a. Are all suits the same?
+   b. Are the ranks a straight?
+   If yes, return (8, high_rank)
+2. Else, check for four of a kind:
+   a. Are four cards same rank?
+   If yes, return (7, quad_rank, kicker)
+3. Else, check for full house:
+   a. Three of a kind and a pair?
+   If yes, return (6, triplet_rank, pair_rank)
+4. Else, check for flush:
+   a. All same suit?
+   If yes, return (5, sorted ranks)
+5. Else, check for straight:
+   a. Are the ranks consecutive?
+   If yes, return (4, high_rank)
+6. Else, check for three of a kind:
+   a. Three same ranks?
+   If yes, return (3, triplet_rank, kickers)
+7. Else, check for two pair:
+   a. Two pairs?
+   If yes, return (2, higher_pair, lower_pair, kicker)
+8. Else, check for one pair:
+   a. One pair?
+   If yes, return (1, pair_rank, kickers)
+9. Else, high card: return (0, sorted ranks)
+
+So, the code for evaluate_hand would be:
+
+def evaluate_hand(hand):
+    ranks = sorted([card[0] for card in hand], reverse=True)
+    suits = [card[1] for card in hand]
+    
+    # Check for straight flush
+    is_straight_flush = False
+    if len(set(suits)) == 1:
+        # Check for straight
+        is_str, high = is_straight([card[0] for card in hand])
+        if is_str:
+            return (8, high)
+    
+    # Check four of a kind
+    count = {}
+    for r in ranks:
+        count[r] = count.get(r, 0) + 1
+    values = sorted(count.values(), reverse=True)
+    if values[0] ==4:
+        quad_rank = [r for r, cnt in count.items() if cnt ==4][0]
+        kicker = [r for r in ranks if r != quad_rank][0]
+        return (7, quad_rank, kicker)
+    
+    # Check full house
+    if values[0] ==3 and values[1] ==2:
+        triplet_rank = [r for r, cnt in count.items() if cnt ==3][0]
+        pair_rank = [r for r, cnt in count.items() if cnt ==2][0]
+        return (6, triplet_rank, pair_rank)
+    
+    # Check flush
+    if len(set(suits)) ==1:
+        return (5, ranks)
+    
+    # Check straight
+    is_str, high = is_straight([card[0] for card in hand])
+    if is_str:
+        return (4, high)
+    
+    # Check three of a kind
+    if values[0] ==3:
+        triplet_rank = [r for r, cnt in count.items() if cnt ==3][0]
+        kickers = sorted([r for r in ranks if r != triplet_rank], reverse=True)
+        return (3, triplet_rank, kickers)
+    
+    # Check two pair
+    pairs = [r for r, cnt in count.items() if cnt ==2]
+    if len(pairs) ==2:
+        pair1 = max(pairs)
+        pair2 = min(pairs)
+        kicker = [r for r in ranks if r not in pairs][0]
+        return (2, pair1, pair2, kicker)
+    
+    # Check one pair
+    if len(pairs) ==1:
+        pair_rank = pairs[0]
+        kickers = sorted([r for r in ranks if r != pair_rank], reverse=True)
+        return (1, pair_rank, kickers)
+    
+    # High card
+    return (0, ranks)
+
+Wait, but in the code above, the ranks are sorted in reverse order. So, for the flush, the ranks are in descending order, which is correct.
+
+But wait, in the straight check, the function is_straight is called again. So, perhaps it's better to compute is_str and high earlier.
+
+Alternatively, perhaps the code can be optimized by precomputing certain values.
+
+But for now, let's proceed.
+
+Now, the next step is to parse each hand string into a list of tuples (rank, suit), with numerical ranks.
+
+So, for a hand string like "2H 3H 4H 5H 6H", we need to split into individual cards, then for each card, extract the rank and suit.
+
+The rank can be 2-10, J, Q, K, A. So, we need a function to convert the rank string to its numerical value.
+
+So, for example:
+
+def card_value(rank_str):
+    if rank_str == 'J':
+        return 11
+    elif rank_str == 'Q':
+        return 12
+    elif rank_str == 'K':
+        return 13
+    elif rank_str == 'A':
+        return 14
+    else:
+        return int(rank_str)
+
+So, for each card in the hand string, split into rank and suit. For example, '2H' becomes (2, 'H').
+
+So, the code to parse a hand string is:
+
+def parse_hand(hand_str):
+    cards = hand_str.split()
+    parsed = []
+    for card in cards:
+        rank_str = card[0]
+        suit = card[1]
+        rank = card_value(rank_str)
+        parsed.append( (rank, suit) )
+    return parsed
+
+Wait, but for 10, the card is '10H', so the first two characters are '10'. So, the code above would fail for 10s.
+
+Ah, right. So, I need to handle 10 correctly.
+
+So, in the card string, the first part is the rank, which can be 2-9, 10, J, Q, K, A.
+
+So, for '10H', the rank_str is '10', which is two characters.
+
+So, the code to parse each card should correctly extract the rank and suit.
+
+So, perhaps:
+
+def parse_hand(hand_str):
+    cards = hand_str.split()
+    parsed = []
+    for card in cards:
+        if card[0] == '1' and card[1] == '0':  # 10
+            rank_str = '10'
+            suit = card[2]
+        else:
+            rank_str = card[0]
+            suit = card[1]
+        rank = card_value(rank_str)
+        parsed.append( (rank, suit) )
+    return parsed
+
+Wait, but for '10H', the card is '10H', so len is 3. So, card[0] is '1', card[1] is '0', card[2] is 'H'.
+
+So, the code above correctly captures that.
+
+But perhaps a better way is to split the card into rank and suit, considering that the rank can be 1 or 2 characters.
+
+So, perhaps:
+
+def parse_hand(hand_str):
+    cards = hand_str.split()
+    parsed = []
+    for card in cards:
+        if card.startswith('10'):
+            rank_str = '10'
+            suit = card[2]
+        else:
+            rank_str = card[0]
+            suit = card[1]
+        rank = card_value(rank_str)
+        parsed.append( (rank, suit) )
+    return parsed
+
+Yes, that should handle all cases.
+
+Now, putting it all together.
+
+So, the plan is:
+
+1. For each hand in the input list, parse it into a list of tuples (rank, suit), with numerical ranks.
+
+2. For each parsed hand, evaluate its strength using the evaluate_hand function, which returns a tuple representing its rank and tiebreakers.
+
+3. Compare all the hands' evaluation tuples to find the maximum.
+
+4. Collect all hands that have this maximum evaluation.
+
+5. Return these hands as a list.
+
+So, the function best_hands will:
+
+- Iterate through each hand in the input list.
+
+- For each, parse it, evaluate it, and store the evaluation along with the original hand.
+
+- Find the maximum evaluation.
+
+- Collect all hands whose evaluation equals the maximum.
+
+- Return these hands as a list.
+
+Now, let's think about the data structures.
+
+We can create a list of tuples, where each tuple is (evaluation_tuple, original_hand).
+
+Then, find the maximum evaluation_tuple in this list.
+
+Then, collect all original_hand where their evaluation_tuple equals the maximum.
+
+So, in code:
+
+def best_hands(hands):
+    # Parse each hand and evaluate
+    evaluated = []
+    for hand_str in hands:
+        parsed = parse_hand(hand_str)
+        eval_tuple = evaluate_hand(parsed)
+        evaluated.append( (eval_tuple, hand_str) )
+    
+    # Find the maximum evaluation tuple
+    max_eval = max( [et[0] for et in evaluated] )
+    
+    # Collect all hands with max_eval
+    best = [et[1] for et in evaluated if et[0] == max_eval]
+    
+    return best
+
+Wait, but the function is supposed to return the best hand(s). So, if multiple hands have the same maximum evaluation, they are all returned.
+
+But wait, in the case of a tie, all tied hands are returned.
+
+So, the code above should handle that.
+
+Now, let's test this code with some examples.
+
+Test case 1:
+
+hands = ["2H 3H 4H 5H 6H", "KD KH KC KS 3D"]
+
+The first hand is a straight flush (6 high), the second is four kings with a 3 kicker.
+
+The straight flush has a higher rank than four of a kind, so the first hand is the best.
+
+So, the function should return ["2H 3H 4H 5H 6H"].
+
+Test case 2:
+
+hands = ["2H 2D 2S 2C 3H", "3H 3D 3S 3C 2H"]
+
+Both are four of a kind. The first has four 2s, the second four 3s. So, the second hand is stronger.
+
+So, the function should return ["3H 3D 3S 3C 2H"].
+
+Test case 3:
+
+hands = ["2H 3H 4H 5H 6H", "2D 3D 4D 5D 6D"]
+
+Both are straight flushes with high 6. So, they are tied. The function should return both.
+
+So, the function returns ["2H 3H 4H 5H 6H", "2D 3D 4D 5D 6D"].
+
+Another test case: high card.
+
+hands = ["2H 3D 5S 9C KD", "4H 5D 6S 7C 8H"]
+
+The first hand is high card K, the second is a straight (8 high). So, the second hand is better.
+
+So, the function returns ["4H 5D 6S 7C 8H"].
+
+Now, let's think about the code.
+
+Wait, in the evaluate_hand function, for the flush, the tuple is (5, [ranks sorted descending]). So, when comparing two flushes, the one with higher ranks comes first.
+
+For example, a flush with K, Q, J, 9, 2 is better than a flush with Q, J, 10, 9, 8.
+
+So, the tuple (5, [13,12,11,9,2]) is higher than (5, [12,11,10,9,8]).
+
+So, the code correctly handles that.
+
+Another test case: two pair.
+
+Hand1: "2H 2D 3S 3C 4H" → two pair (3 and 2), kicker 4.
+
+Hand2: "2H 2D 3S 3C 5H" → two pair (3 and 2), kicker 5.
+
+Hand2 is better.
+
+So, the function should return [hand2].
+
+Now, let's think about the code.
+
+In the evaluate_hand function, for two pair, the tuple is (2, higher_pair, lower_pair, kicker).
+
+So, when comparing two two-pairs, the higher higher_pair wins. If same, then higher lower_pair wins. If same, higher kicker wins.
+
+So, the code correctly handles that.
+
+Another test case: one pair.
+
+Hand1: "2H 2D 3S 4C 5H" → pair of 2s, kickers 5,4,3.
+
+Hand2: "3H 3D 2S 4C 5H" → pair of 3s, kickers 5,4,2.
+
+Hand2 is better.
+
+So, the function should return [hand2].
+
+Now, let's think about the code.
+
+In the evaluate_hand function, for one pair, the tuple is (1, pair_rank, [kickers sorted descending]).
+
+So, when comparing two one-pairs, the higher pair_rank wins. If same, the kickers are compared in order.
+
+So, the code correctly handles that.
+
+Now, let's think about the high card.
+
+Hand1: "2H 3D 5S 9C KD" → high card K.
+
+Hand2: "4H 5D 6S 7C 8H" → straight (8 high).
+
+So, Hand2 is better.
+
+So, the function returns [hand2].
+
+Now, let's think about the code.
+
+In the evaluate_hand function, the straight is checked before high card, so it's correctly identified.
+
+Now, let's think about the code for the straight.
+
+In the is_straight function, the code correctly handles the A-2-3-4-5 case.
+
+So, for the hand "AH 2H 3H 4H 5H", the is_straight function returns True and high=5.
+
+So, the evaluate_hand function returns (4,5).
+
+Another hand "2H 3H 4H 5H 6H" is a straight flush, so it's evaluated as (8,6).
+
+So, the code correctly handles that.
+
+Now, let's think about the code for the flush.
+
+In the evaluate_hand function, the flush is checked after straight flush and four of a kind, etc.
+
+So, for a hand that is a flush but not a straight flush, it's correctly evaluated as a flush.
+
+Now, let's think about the code for the full house.
+
+For example, hand "2H 2D 2S 3H 3D" → full house (three 2s, two 3s).
+
+The evaluate_hand function returns (6,2,3).
+
+Another hand "3H 3D 3S 2H 2D" → full house (three 3s, two 2s). So, the tuple is (6,3,2), which is higher than the previous.
+
+So, the code correctly handles that.
+
+Now, let's think about the code for the four of a kind.
+
+Hand "2H 2D 2S 2C 3H" → four 2s, kicker 3.
+
+The tuple is (7,2,3).
+
+Another hand "3H 3D 3S 3C 2H" → four 3s, kicker 2. So, tuple is (7,3,2), which is higher.
+
+So, the code correctly handles that.
+
+Now, let's think about the code for the three of a kind.
+
+Hand "2H 2D 2S 3H 4H" → three 2s, kickers 4,3.
+
+The tuple is (3,2, [4,3]).
+
+Another hand "3H 3D 3S 2H 4H" → three 3s, kickers 4,2. So, tuple is (3,3, [4,2]).
+
+The second is higher.
+
+So, the code correctly handles that.
+
+Now, let's think about the code for the two pair.
+
+Hand "2H 2D 3S 3C 4H" → two pair (3 and 2), kicker 4.
+
+The tuple is (2,3,2,4).
+
+Another hand "2H 2D 3S 3C 5H" → two pair (3 and 2), kicker 5. So, tuple is (2,3,2,5), which is higher.
+
+So, the code correctly handles that.
+
+Now, let's think about the code for the one pair.
+
+Hand "2H 2D 3S 4C 5H" → pair of 2s, kickers 5,4,3.
+
+The tuple is (1,2, [5,4,3]).
+
+Another hand "3H 3D 2S 4C 5H" → pair of
+</think>

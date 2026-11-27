@@ -1,0 +1,570 @@
+<think>
+Okay, I need to implement the Vigenère cipher in C#. Let's think about how to approach this.
+
+First, the class is called SimpleCipher. It has a constructor that can take a key or not. If no key is provided, I need to generate a random key with at least 100 lowercase letters. So in the default constructor, I'll generate this random key.
+
+The Key property is a getter, so I'll need a private field to store the key. Let's call it _key. The getter will return this field.
+
+Next, the Encode and Decode methods. Both take a string and return a string.
+
+For the Vigenère cipher, each character in the plaintext is shifted by a corresponding key character. The key repeats if the plaintext is longer than the key.
+
+Let's think about the shifting. For each character in the plaintext, I find the corresponding key character. The shift is the position of the key character in the alphabet (a=0, b=1, etc.). 
+
+For encoding:
+- For each plaintext character, shift it forward by the key's shift value. But since it's a Caesar cipher, it wraps around. So for example, 'z' shifted by 1 becomes 'a'.
+
+For decoding:
+- It's the reverse. Each ciphertext character is shifted backward by the key's shift value. So 'a' shifted back by 1 becomes 'z'.
+
+But wait, how do I handle the shifting? Let's think about the ASCII values. 'a' is 97, 'z' is 122. So for a character c, its position is c - 'a'. Then, for encoding, (c - 'a' + shift) % 26 gives the new position. Then add 'a' to get the new character.
+
+Same for decoding: (c - 'a' - shift + 26) % 26 to ensure it's positive before mod.
+
+But wait, when the shift is larger than 26, mod 26 would handle it, but since the key is letters, the shift is 0-25, so no problem.
+
+So, for each character in the input string, I need to:
+
+1. Determine the shift value from the key. The key repeats, so for the i-th character, the key index is i % key.Length.
+
+2. For encoding: newChar = (plaintextChar - 'a' + shift) % 26 + 'a'
+
+3. For decoding: newChar = (ciphertextChar - 'a' - shift + 26) % 26 + 'a'
+
+But wait, what about non-lowercase letters? The problem says the plaintext is a string, but the examples use lowercase. So perhaps the implementation assumes that the plaintext is all lowercase letters. Or maybe it's case-sensitive? The problem statement says the key is a series of lowercase letters, but the plaintext could have any case? Or perhaps the cipher only works with lowercase letters, and other characters are left as is.
+
+Looking back at the problem statement: the examples use lowercase letters, but the problem says the plaintext is a string. So perhaps the cipher only processes lowercase letters, and leaves other characters unchanged. Or maybe it's case-insensitive, but the problem doesn't specify. Hmm.
+
+Wait, the problem says that the key is a series of lowercase letters. So perhaps the plaintext is also expected to be lowercase. So in the code, I'll assume that the plaintext and ciphertext are lowercase letters only. Or perhaps the code should handle uppercase letters by converting them to lowercase, but the problem doesn't specify. The starter code's Encode and Decode methods take a string, but the examples show lowercase.
+
+So perhaps the code should process only lowercase letters, and leave other characters as is. Or maybe the code should convert all letters to lowercase before processing. But the problem statement isn't clear on this. Since the examples use lowercase, perhaps the code should handle only lowercase letters, and other characters are left as is.
+
+So, in the code, for each character in the input string, if it's a lowercase letter, process it. Otherwise, leave it as is.
+
+Wait, but the problem says it's a substitution cipher, which typically applies to all letters. But perhaps in this case, the cipher only applies to lowercase letters, and others are left as is.
+
+So, in the code, for each character in the plaintext or ciphertext:
+
+- If it's a lowercase letter (a-z), process it with the Vigenère cipher.
+- Else, leave it unchanged.
+
+So, in the code, for each character:
+
+Check if it's between 'a' and 'z'. If yes, process. Else, leave as is.
+
+So, in the Encode method:
+
+Loop through each character in plaintext.
+
+For each character:
+
+- If it's a lowercase letter:
+   - Find the corresponding key character (based on position, wrapping around the key)
+   - Compute shift: keyChar - 'a'
+   - Compute newChar: (currentChar - 'a' + shift) % 26 + 'a'
+- Else:
+   - Leave as is
+
+Same for Decode, but subtract the shift.
+
+Now, the key generation: in the default constructor, generate a key of at least 100 lowercase letters. So, perhaps 100 letters. How to generate random letters.
+
+In C#, I can use a Random object. So in the default constructor:
+
+Initialize a new Random instance.
+
+Generate 100 random letters between 'a' and 'z'.
+
+So, for each of 100 iterations, generate a number between 0 and 25, add to 'a' to get the character.
+
+So, the code for the default constructor would be:
+
+public SimpleCipher()
+{
+    var random = new Random();
+    var keyBuilder = new StringBuilder();
+    for (int i = 0; i < 100; i++)
+    {
+        char c = (char)('a' + random.Next(26));
+        keyBuilder.Append(c);
+    }
+    _key = keyBuilder.ToString();
+}
+
+Wait, but the key is a string, so that's correct.
+
+Now, the Key property is a getter, so the field is private.
+
+Now, the Encode method:
+
+public string Encode(string plaintext)
+{
+    if (string.IsNullOrEmpty(plaintext)) return plaintext;
+
+    var keyLength = _key.Length;
+    var result = new StringBuilder();
+
+    for (int i = 0; i < plaintext.Length; i++)
+    {
+        char c = plaintext[i];
+        if (c >= 'a' && c <= 'z')
+        {
+            int keyIndex = i % keyLength;
+            char keyChar = _key[keyIndex];
+            int shift = keyChar - 'a';
+
+            int encodedValue = (c - 'a' + shift) % 26;
+            char encodedChar = (char)('a' + encodedValue);
+            result.Append(encodedChar);
+        }
+        else
+        {
+            result.Append(c);
+        }
+    }
+
+    return result.ToString();
+}
+
+Similarly, the Decode method:
+
+public string Decode(string ciphertext)
+{
+    if (string.IsNullOrEmpty(ciphertext)) return ciphertext;
+
+    var keyLength = _key.Length;
+    var result = new StringBuilder();
+
+    for (int i = 0; i < ciphertext.Length; i++)
+    {
+        char c = ciphertext[i];
+        if (c >= 'a' && c <= 'z')
+        {
+            int keyIndex = i % keyLength;
+            char keyChar = _key[keyIndex];
+            int shift = keyChar - 'a';
+
+            int decodedValue = (c - 'a' - shift + 26) % 26;
+            char decodedChar = (char)('a' + decodedValue);
+            result.Append(decodedChar);
+        }
+        else
+        {
+            result.Append(c);
+        }
+    }
+
+    return result.ToString();
+}
+
+Wait, but what about when the shift is larger than 26? Well, since the key is a letter, shift is 0-25, so no problem.
+
+Testing the examples:
+
+Example 1: key is "abcd", plaintext is "hello".
+
+Key letters: a(0), b(1), c(2), d(3), then a(0) again.
+
+h (7) +0 =7 → h
+
+e (4) +1=5 → f
+
+l (11)+2=13 → n
+
+l (11)+3=14 → o
+
+o (14)+0=14 → o
+
+So ciphertext is "hfnoo", which matches the example.
+
+Another example: key is "a", plaintext is "iamapandabear" → ciphertext is same as plaintext.
+
+Another example: key is "dddddd" (shift 3 each time). Plaintext "iamapandabear" becomes "ldpdsdqgdehdu".
+
+Wait, let's see:
+
+i → i+3 = l
+
+a → a+3 = d
+
+m → m+3 = p
+
+a → d
+
+p → s
+
+a → d
+
+n → q
+
+d → g
+
+a → d
+
+b → e
+
+e → h
+
+a → d
+
+r → u
+
+So yes, the ciphertext is "ldpdsdqgdehdu".
+
+So the code should handle these cases.
+
+Now, what about when the key is longer than the plaintext? It should just take the first n characters, where n is the plaintext length.
+
+What about when the key is empty? Well, according to the problem statement, the key is a series of lowercase letters. So the key should not be empty. So in the constructor, when a key is provided, perhaps we need to ensure it's not empty. But the problem doesn't specify, so perhaps the code can assume that the key is non-empty.
+
+Wait, the problem says that the key is a series of lowercase letters. So in the constructor that takes a key, perhaps we should validate that the key is non-empty and consists of lowercase letters. But the starter code doesn't include any validation, so perhaps the code can assume that the key is valid.
+
+But in practice, perhaps the code should handle cases where the key is empty. But the problem says that the key is a series of lowercase letters, so perhaps it's assumed that the key is non-empty.
+
+So, in the code, perhaps we don't need to handle empty keys, but in the constructor, if a key is provided, perhaps it's stored as is.
+
+Wait, the starter code's constructor is public SimpleCipher(string key). So what if the key is null or empty? The problem says that the key is a series of lowercase letters, so perhaps the code can assume that the key is valid.
+
+But in the code, perhaps we should handle the case where the key is empty. For example, in the Encode and Decode methods, if the key is empty, perhaps throw an exception. But the problem doesn't specify, so perhaps it's better to assume that the key is non-empty.
+
+So, in the code, the constructors can take the key as is, and the Encode and Decode methods can proceed.
+
+Now, putting it all together.
+
+The class will have:
+
+- A private string _key.
+
+- The constructors:
+
+   - public SimpleCipher() generates a random key of 100 letters.
+
+   - public SimpleCipher(string key) sets _key to the provided key.
+
+- The Key property returns _key.
+
+- Encode and Decode methods as above.
+
+Wait, but in the constructor that takes a key, what if the key is null? The problem says that the key is a series of lowercase letters, but perhaps the code should handle null by treating it as an empty string, but that's unclear. Alternatively, perhaps the code should throw an ArgumentNullException if the key is null. But the starter code doesn't include that, so perhaps the code can assume that the key is non-null.
+
+So, in the constructor:
+
+public SimpleCipher(string key)
+{
+    if (string.IsNullOrEmpty(key))
+    {
+        // What to do? The problem says the key is a series of lowercase letters, so perhaps it's required.
+        // But the starter code doesn't include any validation, so perhaps the code can throw an exception.
+        throw new ArgumentException("Key cannot be null or empty.");
+    }
+    _key = key;
+}
+
+But the problem says that the key is a series of lowercase letters, but perhaps the code should not validate that, as the problem doesn't specify. So perhaps the code can proceed without validation.
+
+But in the starter code, the constructors are empty, so perhaps the code should just assign the key as is.
+
+Wait, the starter code's constructors throw NotImplementedException. So in the code, I'll have to implement them.
+
+So, in the constructor that takes a key, I'll assign _key = key; but perhaps ensure that it's lowercase. Or perhaps the code expects the key to be lowercase, as per the problem statement.
+
+Wait, the problem says that the key is a series of lowercase letters. So perhaps the code can assume that the key is lowercase. So in the constructor, perhaps we can convert the key to lowercase.
+
+But the problem says that the key is a series of lowercase letters, so perhaps the code can assume that the key is already lowercase. So no need to convert.
+
+But perhaps the code should process the key to be lowercase, in case the user provides uppercase letters. But the problem says the key is a series of lowercase letters, so perhaps it's better to leave it as is.
+
+So, in the constructor that takes a key, just assign _key = key;.
+
+So, putting it all together.
+
+Now, the code:
+
+Implement the SimpleCipher class with the required methods.
+
+Wait, but in the starter code, the Key property is a getter. So in the class, we have:
+
+public string Key
+{
+    get
+    {
+        return _key;
+    }
+}
+
+So, in the constructors, we set _key.
+
+So, in the default constructor, generate a random key of 100 letters.
+
+In the other constructor, assign the provided key.
+
+Now, the code.
+
+Wait, but in the Encode and Decode methods, what if the key is empty? For example, if the key is an empty string, then in the code, when trying to get keyLength, it would be zero, leading to division by zero in the modulo operation. So perhaps the code should handle that.
+
+But according to the problem statement, the key is a series of lowercase letters, so perhaps the key is always non-empty. So the code can proceed under that assumption.
+
+So, the code for the constructors is:
+
+public SimpleCipher()
+{
+    var random = new Random();
+    var keyBuilder = new StringBuilder();
+    for (int i = 0; i < 100; i++)
+    {
+        char c = (char)('a' + random.Next(26));
+        keyBuilder.Append(c);
+    }
+    _key = keyBuilder.ToString();
+}
+
+public SimpleCipher(string key)
+{
+    _key = key;
+}
+
+Wait, but what if the key is null? The problem says the key is a series of lowercase letters, but perhaps the code should handle null by throwing an exception. But the starter code doesn't include that, so perhaps it's better to proceed.
+
+But in C#, if the key is null, then in the Encode and Decode methods, when accessing _key.Length, it would throw a NullReferenceException. So perhaps in the constructor, we should check for null and throw an ArgumentNullException.
+
+So, in the constructor:
+
+public SimpleCipher(string key)
+{
+    if (string.IsNullOrEmpty(key))
+    {
+        throw new ArgumentException("Key cannot be null or empty.");
+    }
+    _key = key;
+}
+
+But the problem says that the key is a series of lowercase letters, so perhaps the code can assume that the key is valid.
+
+But to make the code robust, perhaps it's better to include this check.
+
+So, the code now.
+
+Now, the Encode and Decode methods.
+
+Wait, in the code, for each character in the input string, if it's a lowercase letter, process it. Else, leave as is.
+
+So, in the code, for each character:
+
+if (c >= 'a' && c <= 'z') → process.
+
+Else, append as is.
+
+So, the code for Encode:
+
+public string Encode(string plaintext)
+{
+    if (string.IsNullOrEmpty(plaintext))
+        return plaintext;
+
+    var keyLength = _key.Length;
+    var result = new StringBuilder();
+
+    for (int i = 0; i < plaintext.Length; i++)
+    {
+        char c = plaintext[i];
+        if (c >= 'a' && c <= 'z')
+        {
+            int keyIndex = i % keyLength;
+            char keyChar = _key[keyIndex];
+            int shift = keyChar - 'a';
+
+            int encodedValue = (c - 'a' + shift) % 26;
+            char encodedChar = (char)('a' + encodedValue);
+            result.Append(encodedChar);
+        }
+        else
+        {
+            result.Append(c);
+        }
+    }
+
+    return result.ToString();
+}
+
+Similarly for Decode:
+
+public string Decode(string ciphertext)
+{
+    if (string.IsNullOrEmpty(ciphertext))
+        return ciphertext;
+
+    var keyLength = _key.Length;
+    var result = new StringBuilder();
+
+    for (int i = 0; i < ciphertext.Length; i++)
+    {
+        char c = ciphertext[i];
+        if (c >= 'a' && c <= 'z')
+        {
+            int keyIndex = i % keyLength;
+            char keyChar = _key[keyIndex];
+            int shift = keyChar - 'a';
+
+            int decodedValue = (c - 'a' - shift + 26) % 26;
+            char decodedChar = (char)('a' + decodedValue);
+            result.Append(decodedChar);
+        }
+        else
+        {
+            result.Append(c);
+        }
+    }
+
+    return result.ToString();
+}
+
+Wait, but in the problem statement, the key is a series of lowercase letters. So the code can assume that the key is all lowercase letters. So in the code, the shift is correctly calculated as keyChar - 'a'.
+
+Testing the code with the examples.
+
+Another test case: key is "abcd", plaintext is "hello".
+
+h is the first character, key is 'a' (shift 0) → h remains h.
+
+e is second, key 'b' (shift 1) → e+1 = f.
+
+l is third, key 'c' (shift 2) → l+2 = n.
+
+l is fourth, key 'd' (shift 3) → l+3 = o.
+
+o is fifth, key 'a' (shift 0) → o remains o.
+
+So the ciphertext is "hfnoo", which matches the example.
+
+Another test case: key is "a", plaintext is "iamapandabear" → ciphertext is same as plaintext.
+
+Another test case: key is "dddddd", plaintext is "iamapandabear" → each letter is shifted by 3.
+
+i → l, a→d, m→p, a→d, p→s, a→d, n→q, d→g, a→d, b→e, e→h, a→d, r→u.
+
+So the ciphertext is "ldpdsdqgdehdu".
+
+So the code should handle these cases.
+
+Now, what about when the plaintext is empty? The code returns it as is.
+
+What about uppercase letters? The code leaves them as is. So if the plaintext has uppercase letters, they are not processed. So the code only processes lowercase letters.
+
+So, the code seems correct.
+
+</think>
+To solve this problem, we need to implement the Vigenère cipher, which is a method of encrypting and decrypting alphabetic text. The cipher uses a simple form of polyalphabetic substitution, where each letter in the plaintext is shifted by a number of positions determined by a corresponding letter in the key.
+
+### Approach
+1. **Key Generation**: If no key is provided, generate a random key consisting of at least 100 lowercase letters. This ensures that the encryption is secure and randomized.
+2. **Encoding**: Each character in the plaintext is shifted forward by a number of positions determined by the corresponding character in the key. The key is repeated cyclically if the plaintext is longer than the key.
+3. **Decoding**: This is the reverse of encoding. Each character in the ciphertext is shifted backward by the same number of positions determined by the corresponding character in the key.
+4. **Handling Non-Lowercase Characters**: The cipher only processes lowercase letters. Any other characters (such as uppercase letters or symbols) are left unchanged.
+
+### Solution Code
+```csharp
+using System;
+using System.Text;
+
+public class SimpleCipher
+{
+    private string _key;
+
+    public SimpleCipher()
+    {
+        var random = new Random();
+        var keyBuilder = new StringBuilder();
+        for (int i = 0; i < 100; i++)
+        {
+            char c = (char)('a' + random.Next(26));
+            keyBuilder.Append(c);
+        }
+        _key = keyBuilder.ToString();
+    }
+
+    public SimpleCipher(string key)
+    {
+        if (string.IsNullOrEmpty(key))
+        {
+            throw new ArgumentException("Key cannot be null or empty.");
+        }
+        _key = key;
+    }
+
+    public string Key
+    {
+        get
+        {
+            return _key;
+        }
+    }
+
+    public string Encode(string plaintext)
+    {
+        if (string.IsNullOrEmpty(plaintext))
+            return plaintext;
+
+        var keyLength = _key.Length;
+        var result = new StringBuilder();
+
+        for (int i = 0; i < plaintext.Length; i++)
+        {
+            char c = plaintext[i];
+            if (c >= 'a' && c <= 'z')
+            {
+                int keyIndex = i % keyLength;
+                char keyChar = _key[keyIndex];
+                int shift = keyChar - 'a';
+
+                int encodedValue = (c - 'a' + shift) % 26;
+                char encodedChar = (char)('a' + encodedValue);
+                result.Append(encodedChar);
+            }
+            else
+            {
+                result.Append(c);
+            }
+        }
+
+        return result.ToString();
+    }
+
+    public string Decode(string ciphertext)
+    {
+        if (string.IsNullOrEmpty(ciphertext))
+            return ciphertext;
+
+        var keyLength = _key.Length;
+        var result = new StringBuilder();
+
+        for (int i = 0; i < ciphertext.Length; i++)
+        {
+            char c = ciphertext[i];
+            if (c >= 'a' && c <= 'z')
+            {
+                int keyIndex = i % keyLength;
+                char keyChar = _key[keyIndex];
+                int shift = keyChar - 'a';
+
+                int decodedValue = (c - 'a' - shift + 26) % 26;
+                char decodedChar = (char)('a' + decodedValue);
+                result.Append(decodedChar);
+            }
+            else
+            {
+                result.Append(c);
+            }
+        }
+
+        return result.ToString();
+    }
+}
+```
+
+### Explanation
+- **Key Generation**: The default constructor generates a random key of 100 lowercase letters using a random number generator.
+- **Encoding**: Each character in the plaintext is shifted forward by the value determined by the corresponding character in the key. The shift wraps around using modulo 26 to ensure it stays within the bounds of the alphabet.
+- **Decoding**: Each character in the ciphertext is shifted backward by the same value used during encoding. The modulo operation ensures the result stays within the alphabet bounds.
+- **Non-Lowercase Characters**: Characters that are not lowercase letters are appended to the result without any changes, ensuring that the cipher only affects lowercase letters.
+
+This approach ensures that the Vigenère cipher is implemented efficiently and correctly, handling both encoding and decoding while maintaining the integrity of non-alphabetic characters.

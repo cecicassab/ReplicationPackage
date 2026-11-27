@@ -1,0 +1,873 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best hand(s) from a list of poker hands. The user provided a starter code in Java, and I have to implement the Poker class with the given methods. 
+
+First, I should understand the requirements. The task is to determine which poker hands are the best among a list. Each hand is a string, probably representing the five cards. So, for example, a hand might be "2H 3H 4H 5H 6H" which is a straight flush.
+
+The main challenge is to evaluate each hand, determine its strength, and then find the hand(s) with the highest strength. If multiple hands have the same highest strength, all of them should be returned.
+
+So, the steps I need to take are:
+
+1. Parse each hand into individual cards.
+2. For each hand, determine its type (like straight flush, four of a kind, etc.) and assign a rank to it.
+3. Compare the ranks of all hands to find the maximum rank.
+4. Collect all hands that have this maximum rank.
+5. Return these hands as a list.
+
+Let me think about how to represent each hand. Each card has a rank and a suit. So, for each card in the hand string, I can split it into rank and suit. For example, "2H" has rank '2' and suit 'H'.
+
+I need a way to evaluate the strength of a hand. The standard poker hand rankings are from highest to lowest: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card.
+
+Each hand can be assigned a numerical value representing its strength. For example, straight flush is 8, four of a kind is 7, etc. Then, when comparing two hands, the one with the higher numerical value is stronger. If two hands have the same value, we need to compare their kickers or the specific cards that determine the strength within that category.
+
+So, for each hand, I'll create a Hand object that contains the rank (like 8 for straight flush) and a list of tie-breaker values. For example, in a straight flush, the tie-breaker is the highest card. For four of a kind, it's the value of the four cards, followed by the kicker.
+
+Now, how to implement this in Java.
+
+First, the Poker class has a constructor that takes a list of strings (each string is a hand). The getBestHands() method returns a list of the best hands.
+
+So, in the constructor, I'll process each hand, evaluate its strength, and store the results. Then, in getBestHands(), I'll find the maximum strength and collect all hands that have that strength.
+
+Let me outline the steps in code:
+
+1. In the constructor, for each hand string in the input list:
+   a. Split the string into individual cards.
+   b. For each card, extract rank and suit.
+   c. Evaluate the hand's strength, which includes the rank (like 8 for straight flush) and the tie-breaker values.
+   d. Store each hand's strength along with the original hand string.
+
+2. Once all hands are evaluated, find the maximum rank among them.
+
+3. Collect all hands that have this maximum rank.
+
+4. Return these hands as a list.
+
+Now, the key part is evaluating the hand's strength. I'll need a helper method that takes a list of cards and returns the rank and tie-breaker values.
+
+Let me think about how to represent the cards. Each card can be represented as an object with a rank (as an integer, e.g., 2 is 2, J is 11, A is 14) and a suit. But for evaluating the hand, the suit is only important for flushes.
+
+So, for each hand, I can create a list of Card objects, each with rank and suit.
+
+Wait, but perhaps it's easier to process the hand as a list of integers for ranks and a separate list for suits.
+
+Alternatively, for each hand, I can extract the ranks as integers and the suits as characters.
+
+So, for a hand string like "2H 3H 4H 5H 6H", the ranks are [2,3,4,5,6], suits are ['H','H','H','H','H'].
+
+Then, I can process these to determine the hand's type.
+
+Let me outline the evaluation steps for a single hand:
+
+- Check for straight flush: all cards same suit, and ranks form a straight.
+- Check for four of a kind: four cards of the same rank.
+- Check for full house: three of a kind plus a pair.
+- Check for flush: all same suit, but not a straight.
+- Check for straight: five consecutive ranks.
+- Check for three of a kind.
+- Check for two pair.
+- Check for one pair.
+- Otherwise, high card.
+
+Each of these checks needs to be done in order of their rank, so that higher-ranked hands are checked first.
+
+For each check, I'll determine if the hand meets the criteria, and if so, assign the appropriate rank and tie-breakers.
+
+Let me think about how to implement each check.
+
+First, for straight flush:
+
+- All suits are the same.
+- The ranks form a straight.
+
+A straight is five consecutive ranks. But note that Ace can be low, like A-2-3-4-5 is a straight (called a wheel), but in this case, the highest card is 5.
+
+Wait, in poker, the Ace can be high or low for straights. So, for example, 10-J-Q-K-A is a straight (royal flush), and A-2-3-4-5 is also a straight.
+
+So, when checking for a straight, I need to account for this.
+
+So, the steps for checking a straight:
+
+1. Sort the ranks in ascending order.
+2. Check if the difference between the highest and lowest is 4, and all consecutive.
+   For example, 2,3,4,5,6: 6-2=4, and each consecutive.
+3. Or, check for the special case where the ranks are A,2,3,4,5. So, sorted as 2,3,4,5,14. Then, the difference is 12, which is not 4. So, in this case, we can treat this as a straight by checking if the sorted ranks are [2,3,4,5,14], and then treat it as a straight with high card 5.
+
+So, for the straight check:
+
+- Sort the ranks.
+- If the max - min ==4 and all consecutive, it's a straight.
+- Else, check if the ranks are A,2,3,4,5 (i.e., sorted as [2,3,4,5,14]). In this case, it's a straight with high card 5.
+
+So, in code, for a given list of ranks, I can do:
+
+Sort the ranks.
+
+if (max - min ==4) and all consecutive, then straight.
+
+else, check if the sorted ranks are [2,3,4,5,14]. If so, it's a straight with high card 5.
+
+So, for the straight flush, after checking for straight, also check if all suits are the same.
+
+Now, for four of a kind:
+
+We need four cards of the same rank. So, in the ranks, one rank appears four times, and the fifth is different.
+
+We can count the occurrences of each rank. For example, in [2,2,2,2,3], the counts are {2:4, 3:1}.
+
+So, if any rank has a count of 4, it's four of a kind.
+
+Similarly, for full house: three of a kind and a pair. So, counts would be {x:3, y:2}.
+
+For flush: all suits are the same, but not a straight flush. So, after checking for straight flush, if all suits are same, it's a flush.
+
+For straight: as discussed earlier.
+
+Three of a kind: three cards of same rank, others different.
+
+Two pair: two different pairs, and one kicker.
+
+One pair: one pair and three kickers.
+
+High card: none of the above.
+
+So, the evaluation function for a hand will return a HandStrength object, which contains the rank (e.g., 8 for straight flush) and a list of tie-breaker values.
+
+The tie-breakers are important for comparing hands of the same rank. For example, two straight flushes are compared by their highest card. If they have the same highest card, then perhaps the next, but in straight flush, all cards are consecutive, so the highest card determines the strength.
+
+So, for each hand, the HandStrength will have:
+
+- rank: an integer representing the hand's strength (e.g., 8 for straight flush)
+- tieBreakers: a list of integers that can be used to compare hands of the same rank.
+
+Now, how to represent the tieBreakers for each hand:
+
+For example:
+
+- Straight flush: tieBreakers is the highest card. So, for 6H 7H 8H 9H 10H, tieBreakers is [10].
+- Four of a kind: tieBreakers is the rank of the four cards, followed by the kicker. So, four 8s and a 3 would have tieBreakers [8,3].
+- Full house: tieBreakers is the rank of the three, then the pair. So, three 5s and two 8s would be [5,8].
+- Flush: tieBreakers are the ranks in descending order. So, for 2H 3H 5H 7H JH, tieBreakers are [11,7,5,3,2].
+- Straight: tieBreakers is the highest card. For A-2-3-4-5, it's 5.
+- Three of a kind: tieBreakers is the rank of the three, then the other two cards in descending order.
+- Two pair: tieBreakers are the higher pair, lower pair, then the kicker. For example, two 8s, two 5s, and a 3: tieBreakers [8,5,3].
+- One pair: tieBreakers is the pair's rank, then the other three cards in descending order.
+- High card: tieBreakers are all five ranks in descending order.
+
+So, the evaluation function needs to generate these tieBreakers correctly.
+
+Now, the plan is:
+
+For each hand string:
+
+1. Parse into individual cards, extract ranks and suits.
+
+2. Sort the ranks in ascending order.
+
+3. Check for each hand type in order of rank, starting from highest.
+
+4. Once a hand type is found, determine the tieBreakers and return the HandStrength.
+
+So, let's think about the code structure.
+
+In the Poker class, the constructor takes a list of hand strings. For each hand, we need to evaluate its strength.
+
+So, perhaps in the constructor, we can create a list of Hand objects, each containing the original hand string and its HandStrength.
+
+Then, in getBestHands(), we find the maximum rank, collect all hands with that rank, and return their original strings.
+
+So, the steps in code:
+
+In the constructor:
+
+- For each hand in the input list:
+   a. Split into individual cards.
+   b. For each card, extract rank and suit.
+   c. Convert ranks to integers (e.g., '2' is 2, 'J' is 11, 'A' is 14).
+   d. Evaluate the hand's strength, which includes rank and tieBreakers.
+   e. Store the hand string and its HandStrength in a list.
+
+Then, in getBestHands():
+
+- Find the maximum rank among all stored HandStrengths.
+- Collect all hand strings where the HandStrength's rank is equal to the maximum.
+- Return this list.
+
+So, the main challenge is implementing the evaluateHand method, which takes the ranks and suits and returns the HandStrength.
+
+Now, let's think about the evaluateHand method.
+
+Implementing this method requires several helper functions:
+
+- isStraight(ranks): returns true if the ranks form a straight.
+- isFlush(suits): returns true if all suits are the same.
+- countRanks(ranks): returns a map of rank to count, e.g., {2:4, 3:1} for four of a kind.
+- getSortedRanks(ranks): returns the ranks sorted in ascending order.
+
+Wait, but in the code, the ranks are already sorted. So, perhaps in the evaluateHand method, the first step is to sort the ranks.
+
+So, let's outline the evaluateHand method:
+
+public static HandStrength evaluateHand(List<String> hand) {
+
+   // parse the hand into ranks and suits
+   List<Integer> ranks = new ArrayList<>();
+   List<Character> suits = new ArrayList<>();
+   for (String card : hand) {
+       char suit = card.charAt(1);
+       String rankStr = card.substring(0, card.length()-1);
+       int rank = parseRank(rankStr);
+       ranks.add(rank);
+       suits.add(suit);
+   }
+
+   // sort the ranks in ascending order
+   Collections.sort(ranks);
+
+   // check for straight flush
+   if (isFlush(suits) && isStraight(ranks)) {
+       // determine if it's a straight flush
+       int highCard = ranks.get(4);
+       if (ranks.equals(Arrays.asList(2,3,4,5,14))) { // A-2-3-4-5
+           highCard = 5;
+       }
+       return new HandStrength(8, Arrays.asList(highCard));
+   }
+
+   // check for four of a kind
+   Map<Integer, Integer> rankCounts = countRanks(ranks);
+   if (rankCounts.containsValue(4)) {
+       // find the rank with 4 occurrences
+       int fourRank = -1;
+       int kicker = -1;
+       for (Map.Entry<Integer, Integer> entry : rankCounts.entrySet()) {
+           if (entry.getValue() ==4) {
+               fourRank = entry.getKey();
+           } else {
+               kicker = entry.getKey();
+           }
+       }
+       return new HandStrength(7, Arrays.asList(fourRank, kicker));
+   }
+
+   // check for full house
+   if (rankCounts.containsValue(3) && rankCounts.containsValue(2)) {
+       int threeRank = -1;
+       int pairRank = -1;
+       for (Map.Entry<Integer, Integer> entry : rankCounts.entrySet()) {
+           if (entry.getValue() ==3) {
+               threeRank = entry.getKey();
+           } else if (entry.getValue() ==2) {
+               pairRank = entry.getKey();
+           }
+       }
+       return new HandStrength(6, Arrays.asList(threeRank, pairRank));
+   }
+
+   // check for flush
+   if (isFlush(suits)) {
+       // tieBreakers are the ranks in descending order
+       List<Integer> tieBreakers = new ArrayList<>(ranks);
+       Collections.reverse(tieBreakers);
+       return new HandStrength(5, tieBreakers);
+   }
+
+   // check for straight
+   if (isStraight(ranks)) {
+       int highCard = ranks.get(4);
+       if (ranks.equals(Arrays.asList(2,3,4,5,14))) {
+           highCard =5;
+       }
+       return new HandStrength(4, Arrays.asList(highCard));
+   }
+
+   // check for three of a kind
+   if (rankCounts.containsValue(3)) {
+       int threeRank = -1;
+       List<Integer> others = new ArrayList<>();
+       for (Map.Entry<Integer, Integer> entry : rankCounts.entrySet()) {
+           if (entry.getValue() ==3) {
+               threeRank = entry.getKey();
+           } else {
+               others.add(entry.getKey());
+           }
+       }
+       // sort others in descending order
+       Collections.sort(others, Collections.reverseOrder());
+       List<Integer> tieBreakers = new ArrayList<>();
+       tieBreakers.add(threeRank);
+       tieBreakers.addAll(others);
+       return new HandStrength(3, tieBreakers);
+   }
+
+   // check for two pair
+   List<Integer> pairs = new ArrayList<>();
+   int kicker = -1;
+   for (Map.Entry<Integer, Integer> entry : rankCounts.entrySet()) {
+       if (entry.getValue() ==2) {
+           pairs.add(entry.getKey());
+       } else {
+           kicker = entry.getKey();
+       }
+   }
+   if (pairs.size() ==2) {
+       // sort pairs in descending order
+       Collections.sort(pairs, Collections.reverseOrder());
+       List<Integer> tieBreakers = new ArrayList<>();
+       tieBreakers.addAll(pairs);
+       tieBreakers.add(kicker);
+       return new HandStrength(2, tieBreakers);
+   }
+
+   // check for one pair
+   if (pairs.size() ==1) {
+       int pairRank = pairs.get(0);
+       List<Integer> others = new ArrayList<>();
+       for (Map.Entry<Integer, Integer> entry : rankCounts.entrySet()) {
+           if (entry.getKey() != pairRank) {
+               others.add(entry.getKey());
+           }
+       }
+       // sort others in descending order
+       Collections.sort(others, Collections.reverseOrder());
+       List<Integer> tieBreakers = new ArrayList<>();
+       tieBreakers.add(pairRank);
+       tieBreakers.addAll(others);
+       return new HandStrength(1, tieBreakers);
+   }
+
+   // high card
+   List<Integer> tieBreakers = new ArrayList<>(ranks);
+   Collections.reverse(tieBreakers);
+   return new HandStrength(0, tieBreakers);
+}
+
+Wait, but in the two pair case, the code above may not handle all cases correctly. For example, if there are two pairs, the code adds the two pair ranks and the kicker. But in the case where the counts are like 2,2,3,3,4, the code would collect 2 and 3 as pairs, and 4 as kicker.
+
+But in the code above, the for loop for two pair is after the three of a kind check. So, if a hand has two pairs, it will be caught here.
+
+But wait, in the code, after the three of a kind check, the code checks for two pair. So, for a hand like two pair, it will correctly return the two pair strength.
+
+Now, the helper functions:
+
+isFlush(suits): checks if all suits are the same.
+
+isStraight(ranks): checks if the ranks form a straight.
+
+countRanks(ranks): returns a map of rank to count.
+
+parseRank(rankStr): converts a string like "2", "J", "A" to integers.
+
+Let me think about the isStraight function.
+
+public static boolean isStraight(List<Integer> ranks) {
+   // Check if the ranks form a straight
+   if (ranks.size() !=5) {
+       return false;
+   }
+   // Check for normal straight
+   if (ranks.get(4) - ranks.get(0) ==4) {
+       // Check if all consecutive
+       for (int i=1; i<5; i++) {
+           if (ranks.get(i) - ranks.get(i-1) !=1) {
+               return false;
+           }
+       }
+       return true;
+   }
+   // Check for low straight (A-2-3-4-5)
+   if (ranks.equals(Arrays.asList(2,3,4,5,14))) {
+       return true;
+   }
+   return false;
+}
+
+Wait, but in the code, the ranks are sorted in ascending order. So, for the low straight, the sorted ranks are [2,3,4,5,14], which is not consecutive. So, the first condition (max - min ==4) is 14-2=12, which is not 4. So, the function correctly returns false for that case in the first condition, but then checks for the low straight.
+
+So, the function returns true for the low straight.
+
+Now, the countRanks function:
+
+public static Map<Integer, Integer> countRanks(List<Integer> ranks) {
+   Map<Integer, Integer> counts = new HashMap<>();
+   for (int rank : ranks) {
+       counts.put(rank, counts.getOrDefault(rank, 0) +1);
+   }
+   return counts;
+}
+
+And the isFlush function:
+
+public static boolean isFlush(List<Character> suits) {
+   char first = suits.get(0);
+   for (char suit : suits) {
+       if (suit != first) {
+           return false;
+       }
+   }
+   return true;
+}
+
+The parseRank function:
+
+private static int parseRank(String rankStr) {
+   if (rankStr.length() ==1) {
+       char c = rankStr.charAt(0);
+       if (Character.isDigit(c)) {
+           return Character.getNumericValue(c);
+       } else {
+           switch (c) {
+               case 'J': return 11;
+               case 'Q': return 12;
+               case 'K': return 13;
+               case 'A': return 14;
+               default: throw new IllegalArgumentException("Invalid rank: " + rankStr);
+           }
+       }
+   } else {
+       // Handle cases like '10'
+       return Integer.parseInt(rankStr);
+   }
+}
+
+Wait, but in the hand strings, each card is represented as two characters, except for 10, which is three characters. For example, "10H" is a card with rank 10 and suit H.
+
+So, in the initial parsing, for each card string, the suit is the last character. The rank is the substring before that.
+
+So, for "10H", the rankStr is "10", which is parsed as 10.
+
+So, in the parseRank function, the input is a string like "2", "J", "10", etc.
+
+So, the function can be written as:
+
+private static int parseRank(String rankStr) {
+   if (rankStr.equals("J")) {
+       return 11;
+   } else if (rankStr.equals("Q")) {
+       return 12;
+   } else if (rankStr.equals("K")) {
+       return 13;
+   } else if (rankStr.equals("A")) {
+       return 14;
+   } else {
+       return Integer.parseInt(rankStr);
+   }
+}
+
+Wait, but for "10", the rankStr is "10", which is parsed as 10.
+
+So, the function should handle that.
+
+Now, putting it all together.
+
+But wait, in the evaluateHand method, the hand is a list of strings, each representing a card. So, for each card in the hand, we extract the rank and suit.
+
+But in the starter code, the Poker class's constructor takes a List<String> hand. So, each element in the list is a hand string, like "2H 3H 4H 5H 6H".
+
+Wait, no. Wait, the starter code's constructor is:
+
+Poker(List<String> hand) {
+
+}
+
+But that's incorrect because each element in the list is a hand. Or wait, perhaps the list contains multiple hands, each represented as a string of five cards.
+
+Wait, the problem says: "Pick the best hand(s) from a list of poker hands." So, the input is a list of hands, each hand is a string of five cards.
+
+So, for example, the list could be ["2H 3H 4H 5H 6H", "KH QH JH 10H 9H"], etc.
+
+So, in the constructor, the input is a list of such strings.
+
+So, in the constructor, for each hand string in the input list, we need to split it into individual cards.
+
+So, for a hand string like "2H 3H 4H 5H 6H", splitting by spaces gives ["2H", "3H", "4H", "5H", "6H"].
+
+So, in the constructor, for each handString in the input list:
+
+List<String> cards = Arrays.asList(handString.split(" "));
+
+Then, for each card in cards, extract rank and suit.
+
+So, in the evaluateHand method, the input is a list of card strings.
+
+Wait, but in the starter code, the evaluateHand method is not part of the starter code. So, perhaps I should create a helper method within the Poker class.
+
+But perhaps it's better to process each hand in the constructor.
+
+So, in the constructor:
+
+List<HandStrength> strengths = new ArrayList<>();
+
+for (String handString : handList) {
+
+   List<String> cards = Arrays.asList(handString.split(" "));
+
+   List<Integer> ranks = new ArrayList<>();
+   List<Character> suits = new ArrayList<>();
+
+   for (String card : cards) {
+       char suit = card.charAt(card.length()-1);
+       String rankStr = card.substring(0, card.length()-1);
+       int rank = parseRank(rankStr);
+       ranks.add(rank);
+       suits.add(suit);
+   }
+
+   // sort the ranks
+   Collections.sort(ranks);
+
+   // evaluate the hand
+   HandStrength strength = evaluateHand(ranks, suits);
+
+   strengths.add(new HandInfo(handString, strength));
+}
+
+Wait, but I need to create a class to hold the hand string and its strength. Or perhaps, in the constructor, for each hand, evaluate its strength and store it along with the hand string.
+
+So, perhaps a list of objects, each containing the hand string and its HandStrength.
+
+But in Java, I can create a list of objects, perhaps a list of a custom class, but since this is a small problem, perhaps using a list of a Pair or a custom class.
+
+Alternatively, perhaps I can create a list of HandInfo objects, each containing the hand string and its HandStrength.
+
+So, in code:
+
+class HandInfo {
+   String hand;
+   HandStrength strength;
+
+   HandInfo(String hand, HandStrength strength) {
+       this.hand = hand;
+       this.strength = strength;
+   }
+}
+
+Then, in the constructor:
+
+List<HandInfo> handInfos = new ArrayList<>();
+
+for (String handString : handList) {
+
+   // process the handString into ranks and suits
+   List<String> cards = Arrays.asList(handString.split(" "));
+
+   List<Integer> ranks = new ArrayList<>();
+   List<Character> suits = new ArrayList<>();
+
+   for (String card : cards) {
+       char suit = card.charAt(card.length()-1);
+       String rankStr = card.substring(0, card.length()-1);
+       int rank = parseRank(rankStr);
+       ranks.add(rank);
+       suits.add(suit);
+   }
+
+   // sort the ranks
+   Collections.sort(ranks);
+
+   // evaluate the hand
+   HandStrength strength = evaluateHand(ranks, suits);
+
+   handInfos.add(new HandInfo(handString, strength));
+}
+
+Then, in getBestHands():
+
+- Find the maximum rank among all HandInfo's strength.
+- Collect all HandInfo where strength.rank == maxRank.
+- Extract their hand strings and return as a list.
+
+So, the getBestHands() method would:
+
+int maxRank = Integer.MIN_VALUE;
+for (HandInfo info : handInfos) {
+   if (info.strength.rank > maxRank) {
+       maxRank = info.strength.rank;
+   }
+}
+
+List<String> bestHands = new ArrayList<>();
+for (HandInfo info : handInfos) {
+   if (info.strength.rank == maxRank) {
+       bestHands.add(info.hand);
+   }
+}
+
+return bestHands;
+
+But wait, what if multiple hands have the same max rank? We need to collect all of them.
+
+Yes, that's correct.
+
+Now, the evaluateHand method needs to take the ranks and suits and return the HandStrength.
+
+So, the evaluateHand method is a helper method in the Poker class.
+
+Now, the HandStrength class needs to have a rank and a list of tieBreakers.
+
+So, in code:
+
+class HandStrength {
+   int rank;
+   List<Integer> tieBreakers;
+
+   HandStrength(int rank, List<Integer> tieBreakers) {
+       this.rank = rank;
+       this.tieBreakers = tieBreakers;
+   }
+}
+
+Now, putting it all together.
+
+But wait, in the evaluateHand method, when the hand is a straight flush, the tieBreakers are the high card. For the low straight (A-2-3-4-5), the high card is 5.
+
+So, in the evaluateHand method, after checking for straight flush, we need to determine the high card.
+
+Wait, in the code I outlined earlier, the evaluateHand method is passed the ranks and suits. So, the code would be:
+
+private HandStrength evaluateHand(List<Integer> ranks, List<Character> suits) {
+
+   // check for straight flush
+   if (isFlush(suits) && isStraight(ranks)) {
+       int highCard = ranks.get(4);
+       if (ranks.equals(Arrays.asList(2,3,4,5,14))) {
+           highCard =5;
+       }
+       return new HandStrength(8, Arrays.asList(highCard));
+   }
+
+   // ... other checks
+}
+
+Wait, but in the code, the ranks are sorted in ascending order. So, for a straight flush, the high card is the last element, except for the low straight.
+
+So, the code correctly captures that.
+
+Now, let's think about the countRanks function. It's a helper function that takes the ranks and returns a map of rank to count.
+
+So, in the evaluateHand method, after checking for straight flush, we check for four of a kind.
+
+So, in code:
+
+Map<Integer, Integer> rankCounts = countRanks(ranks);
+
+if (rankCounts.containsValue(4)) {
+   // process four of a kind
+}
+
+Similarly for other checks.
+
+Now, the countRanks function is:
+
+private Map<Integer, Integer> countRanks(List<Integer> ranks) {
+   Map<Integer, Integer> counts = new HashMap<>();
+   for (int rank : ranks) {
+       counts.put(rank, counts.getOrDefault(rank, 0) +1);
+   }
+   return counts;
+}
+
+Now, the isStraight function:
+
+private boolean isStraight(List<Integer> ranks) {
+   if (ranks.size() !=5) {
+       return false;
+   }
+   // Check for normal straight
+   if (ranks.get(4) - ranks.get(0) ==4) {
+       for (int i=1; i<5; i++) {
+           if (ranks.get(i) - ranks.get(i-1) !=1) {
+               return false;
+           }
+       }
+       return true;
+   }
+   // Check for low straight (A-2-3-4-5)
+   if (ranks.equals(Arrays.asList(2,3,4,5,14))) {
+       return true;
+   }
+   return false;
+}
+
+Wait, but in the code, the ranks are sorted in ascending order. So, for the low straight, the sorted ranks are [2,3,4,5,14], which is not consecutive. So, the first condition (max - min ==4) is 14-2=12, which is not 4. So, the function correctly returns false for that case in the first condition, but then checks for the low straight.
+
+So, the function returns true for the low straight.
+
+Now, the isFlush function:
+
+private boolean isFlush(List<Character> suits) {
+   char first = suits.get(0);
+   for (char suit : suits) {
+       if (suit != first) {
+           return false;
+       }
+   }
+   return true;
+}
+
+Now, the parseRank function is a helper function that converts a string like "2", "J", "10", etc., into an integer.
+
+private int parseRank(String rankStr) {
+   if (rankStr.equals("J")) {
+       return 11;
+   } else if (rankStr.equals("Q")) {
+       return 12;
+   } else if (rankStr.equals("K")) {
+       return 13;
+   } else if (rankStr.equals("A")) {
+       return 14;
+   } else {
+       return Integer.parseInt(rankStr);
+   }
+}
+
+Wait, but for "10", the rankStr is "10", which is parsed as 10.
+
+Yes.
+
+Now, putting all this together.
+
+But wait, in the evaluateHand method, after checking for four of a kind, the code checks for full house.
+
+But what if a hand has four of a kind and a full house? Well, four of a kind is a higher rank than full house, so the code correctly handles it.
+
+Now, the code for two pair:
+
+In the evaluateHand method, after checking for three of a kind, the code checks for two pair.
+
+But in the code, the two pair check is done by looking for two ranks with count 2.
+
+But in the code, the two pair check is done by:
+
+List<Integer> pairs = new ArrayList<>();
+int kicker = -1;
+for (Map.Entry<Integer, Integer> entry : rankCounts.entrySet()) {
+   if (entry.getValue() ==2) {
+       pairs.add(entry.getKey());
+   } else {
+       kicker = entry.getKey();
+   }
+}
+if (pairs.size() ==2) {
+   // process two pair
+}
+
+But what if there are three pairs? Well, in a five-card hand, that's impossible. So, the maximum number of pairs is two.
+
+So, the code correctly captures two pair.
+
+Now, the code for one pair:
+
+if (pairs.size() ==1) {
+   // process one pair
+}
+
+Now, the high card case is handled last.
+
+So, the evaluateHand method seems to cover all cases.
+
+Now, the HandInfo class is needed to store the hand string and its strength.
+
+But in Java, since the Poker class is in the same file, I can define the HandInfo and HandStrength as inner classes.
+
+So, in the Poker class:
+
+private static class HandStrength {
+   int rank;
+   List<Integer> tieBreakers;
+
+   HandStrength(int rank, List<Integer> tieBreakers) {
+       this.rank = rank;
+       this.tieBreakers = tieBreakers;
+   }
+}
+
+private static class HandInfo {
+   String hand;
+   HandStrength strength;
+
+   HandInfo(String hand, HandStrength strength) {
+       this.hand = hand;
+       this.strength = strength;
+   }
+}
+
+But wait, the evaluateHand method is called for each hand, and the HandInfo is stored in a list.
+
+Now, in the constructor of Poker, the code processes each hand string into a HandInfo and stores it.
+
+Then, in getBestHands(), it finds the maximum rank and collects all hands with that rank.
+
+But wait, what if two hands have the same rank but different tieBreakers? For example, two straight flushes with different high cards.
+
+In that case, the code would collect both, but according to the problem statement, we need to pick the best hand(s). So, if two hands have the same rank, but one is stronger than the other, only the stronger one should be considered.
+
+Wait, no. The problem says to pick the best hand(s). So, if two hands are tied for the best, both are returned.
+
+Wait, the problem says: "Pick the best hand(s) from a list of poker hands."
+
+So, if multiple hands are tied for the highest rank, all are considered best and should be returned.
+
+So, in the code, the getBestHands() method correctly collects all hands with the maximum rank.
+
+But wait, what if two hands have the same rank but different tieBreakers, but one is stronger than the other? For example, two four of a kinds: one with four 8s and a 3, and another with four 9s and a 2. The four 9s is stronger, so only that hand should be considered the best.
+
+So, in this case, the code as written would collect all hands with the maximum rank, but if the maximum rank is four of a kind, and there are two such hands, but one is stronger than the other, then the code would incorrectly include both.
+
+Wait, no. Because the maximum rank is four of a kind, but among those, the one with higher four of a kind is the best. So, the code as written would collect all four of a kinds, but in reality, only the strongest four of a kind should be considered the best.
+
+So, the current approach is incorrect because it only considers the rank, not the tieBreakers.
+
+Ah, this is a problem. So, the initial approach is flawed.
+
+Because, for example, if two hands have the same rank (e.g., four of a kind), but one is stronger than the other, the code would include both in the bestHands list, which is incorrect.
+
+So, the correct approach is to find the maximum HandStrength, considering both the rank and the tieBreakers.
+
+So, the problem is that the initial approach only considers the rank, not the tieBreakers, when determining the best hands.
+
+So, the code needs to compare the HandStrength objects, not just their ranks.
+
+Thus, the getBestHands() method needs to find the maximum HandStrength, considering both the rank and the tieBreakers.
+
+So, the approach needs to be modified.
+
+So, the steps are:
+
+1. For each hand, evaluate its HandStrength.
+
+2. Find the maximum HandStrength among all hands.
+
+3. Collect all hands whose HandStrength is equal to the maximum.
+
+But comparing HandStrength objects requires a way to determine which is stronger.
+
+So, the HandStrength class needs to implement a way to compare two instances.
+
+In Java, this can be done by implementing the Comparable interface.
+
+So, the HandStrength class can implement Comparable<HandStrength>, and the compare method would first compare the ranks. If the ranks are equal, it would compare the tieBreakers lexicographically.
+
+So, in code:
+
+class HandStrength implements Comparable<HandStrength> {
+   int rank;
+   List<Integer> tieBreakers;
+
+   HandStrength(int rank, List<Integer> tieBreakers) {
+       this.rank = rank;
+       this.tieBreakers = tieBreakers;
+   }
+
+   @Override
+   public int compareTo(HandStrength other) {
+       if (this.rank != other.rank) {
+           return Integer.compare(other.rank, this.rank); // higher rank comes first
+       } else {
+           // compare tieBreakers lexicographically
+           for (int i=0; i<Math.min(this.tieBreakers.size(), other.tieBreakers.size()); i++) {
+               int diff = Integer.compare(other.tieBreakers.get(i), this.tieBreakers.get(i));
+               if (diff !=0) {
+                   return diff;
+               }
+           }
+           // if all tieBreakers are equal up to the shorter length
+</think>

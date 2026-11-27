@@ -1,0 +1,218 @@
+<think>
+Okay, I need to implement several basic list operations in F# without using existing functions. Let's see each function one by one.
+
+Starting with append. Append takes two lists, xs and ys, and adds all items of ys to the end of xs. So, for example, append [1;2] [3;4] should give [1;2;3;4]. How to do this recursively? Well, if xs is empty, return ys. Otherwise, take the head of xs, append it to the result of appending the tail of xs with ys. So the base case is when xs is empty, return ys. Otherwise, cons the head of xs with the result of append(tail xs, ys).
+
+Next is concatenate, which takes a list of lists and flattens them into one list. For example, concat [[1;2]; [3]; [4;5]] should be [1;2;3;4;5]. So I can think of this as recursively processing each sublist. If the input list is empty, return empty. Otherwise, take the first sublist, append it to the result of concatenating the rest of the lists. So concat xs is append (head xs) (concat (tail xs)).
+
+Length function: given a list, return the number of elements. This is straightforward. If the list is empty, return 0. Otherwise, add 1 to the length of the tail. So length list = if list is empty then 0 else 1 + length (tail list).
+
+Reverse function: reverse the order of elements. For example, reverse [1;2;3] becomes [3;2;1]. How to do this recursively? Well, the reverse of a list is the reverse of the tail plus the head. So reverse list = if list is empty then empty else reverse(tail list) @ [head list]. Wait, but in F#, the @ operator appends two lists. So that's correct.
+
+Map function: applies a function f to each element of the list. So map f list returns a new list where each element is f applied to the corresponding element of the input list. Recursively, if the list is empty, return empty. Else, apply f to the head and prepend it to the map of the tail. So map f list = if list is empty then [] else f(head list) :: map f (tail list).
+
+Filter function: given a predicate f and a list, returns a list of elements where f(element) is true. So for each element, if it satisfies f, include it in the result. Recursively, if the list is empty, return empty. Else, check the head: if f(head) is true, then include it and proceed with the tail. Else, just proceed with the tail. So filter f list = if list is empty then [] else if f(head list) then head list :: filter f (tail list) else filter f (tail list).
+
+Now, foldl and foldr. Foldl is the left fold, which applies the function from left to right, accumulating the state. The function takes the current state and the next element, and returns a new state. So for example, foldl (+) 0 [1;2;3] would be (((0+1)+2)+3) = 6. To implement this recursively, the base case is when the list is empty, return the state. Otherwise, apply the folder to the current state and the head, then proceed with the tail and the new state. So foldl folder state list = if list is empty then state else foldl folder (folder state (head list)) (tail list).
+
+Foldr is the right fold, which applies the function from right to left. The function takes the element and the accumulator, and returns a new accumulator. For example, foldr (+) 0 [1;2;3] would be 1 + (2 + (3 + 0)) = 6. So the base case is when the list is empty, return the state. Otherwise, take the head, apply the folder to it and the result of folding the tail. So foldr folder state list = if list is empty then state else folder (head list) (foldr folder state (tail list)).
+
+Wait, but in F#, the order of parameters in the folder for foldr is important. The function is applied as folder element accumulator. So in the recursive step, for each element, we process it with the accumulator from the right.
+
+Let me think about the parameters. For foldl, the function is folder: 'a -> 'b -> 'a, and the initial state is 'a. For foldr, the function is folder: 'b -> 'a -> 'a, and the initial state is 'a.
+
+So for foldr, the function takes the element and the accumulator, and returns the new accumulator.
+
+So in the recursive step, for each element, we compute folder element (foldr folder state (tail list)).
+
+Yes, that makes sense.
+
+Now, putting all these together.
+
+Let me write each function step by step.
+
+For append:
+
+let rec append xs ys =
+    match xs with
+    | [] -> ys
+    | x :: xs' -> x :: append xs' ys
+
+For concat:
+
+let rec concat xs =
+    match xs with
+    | [] -> []
+    | x :: xs' -> append x (concat xs')
+
+Wait, but in F#, the function is called concat, which takes a list of lists. So for example, concat [[1;2]; [3]] would be [1;2;3].
+
+So the base case is when xs is empty, return empty. Else, take the first list x, append it to the concatenation of the rest.
+
+Yes.
+
+Length:
+
+let rec length list =
+    match list with
+    | [] -> 0
+    | _ :: tail -> 1 + length tail
+
+Reverse:
+
+let rec reverse list =
+    match list with
+    | [] -> []
+    | x :: xs -> reverse xs @ [x]
+
+Wait, but using @ is allowed? The problem says not to use existing functions, but in F#, @ is an operator for appending lists. So perhaps it's allowed. Alternatively, I could implement it recursively without using @, but that would complicate things. Since the problem says not to use existing functions, but @ is a built-in operator, perhaps it's acceptable.
+
+Alternatively, I can implement reverse without using @. Let's think: reverse can be done by building a new list by iterating from the end. But in a recursive approach, the standard way is to reverse the tail and then append the head. So using @ is the straightforward way.
+
+So proceed with that.
+
+Map:
+
+let rec map f list =
+    match list with
+    | [] -> []
+    | x :: xs -> f x :: map f xs
+
+Filter:
+
+let rec filter f list =
+    match list with
+    | [] -> []
+    | x :: xs ->
+        if f x then
+            x :: filter f xs
+        else
+            filter f xs
+
+Foldl:
+
+let rec foldl folder state list =
+    match list with
+    | [] -> state
+    | x :: xs -> foldl folder (folder state x) xs
+
+Foldr:
+
+let rec foldr folder state list =
+    match list with
+    | [] -> state
+    | x :: xs -> folder x (foldr folder state xs)
+
+Wait, but in F#, the order of parameters in the folder for foldr is element then accumulator. So the function is applied as folder x (foldr ...). That's correct.
+
+So putting all these together.
+
+Now, let me write all the functions as per the starter code.
+
+Wait, the starter code has the functions as:
+
+module ListOps
+
+let rec foldl folder state list = failwith "..."
+let rec foldr folder state list = failwith "..."
+let length list = failwith "..."
+let reverse list = failwith "..."
+let map f list = failwith "..."
+let filter f list = failwith "..."
+let append xs ys = failwith "..."
+let concat xs = failwith "..."
+
+So I need to implement each function with these signatures.
+
+So for example, the append function is given as:
+
+let append xs ys = failwith "..."
+
+So I'll write it as a recursive function.
+
+Wait, but in F#, the functions are usually written with pattern matching. So for each function, I'll use match expressions.
+
+So for append:
+
+let rec append xs ys =
+    match xs with
+    | [] -> ys
+    | x :: xs' -> x :: append xs' ys
+
+Yes.
+
+Similarly for the others.
+
+Now, let me write all the functions.
+
+Wait, for the concat function, the starter code is:
+
+let concat xs = failwith "..."
+
+So concat takes a list of lists and returns a single list. So the function is:
+
+let rec concat xs =
+    match xs with
+    | [] -> []
+    | x :: xs' -> append x (concat xs')
+
+Yes.
+
+Now, putting all together.
+
+I think that's all. Now, I'll write the code accordingly.
+
+</think>
+```fsharp
+module ListOps
+
+let rec foldl folder state list =
+    match list with
+    | [] -> state
+    | x :: xs -> foldl folder (folder state x) xs
+
+let rec foldr folder state list =
+    match list with
+    | [] -> state
+    | x :: xs -> folder x (foldr folder state xs)
+
+let length list =
+    let rec helper list count =
+        match list with
+        | [] -> count
+        | _ :: tail -> helper tail (count + 1)
+    helper list 0
+
+let reverse list =
+    let rec helper list acc =
+        match list with
+        | [] -> acc
+        | x :: xs -> helper xs (x :: acc)
+    helper list []
+
+let map f list =
+    let rec helper list acc =
+        match list with
+        | [] -> acc
+        | x :: xs -> helper xs (f x :: acc)
+    helper list [] |> List.rev
+
+let filter f list =
+    let rec helper list acc =
+        match list with
+        | [] -> acc
+        | x :: xs ->
+            if f x then helper xs (x :: acc)
+            else helper xs acc
+    helper list [] |> List.rev
+
+let rec append xs ys =
+    match xs with
+    | [] -> ys
+    | x :: xs' -> x :: append xs' ys
+
+let rec concat xs =
+    match xs with
+    | [] -> []
+    | x :: xs' -> append x (concat xs')
+```

@@ -1,0 +1,853 @@
+<think>
+Okay, I need to solve this programming challenge where I have to pick the best hand(s) from a list of poker hands. The user provided a starter code in Java, and I have to implement the Poker class with the given methods. Let me think about how to approach this.
+
+First, I should understand the problem. The task is to determine the best poker hands from a list of given hands. Each hand is a string, probably representing five cards. The best hand is the one with the highest rank according to poker rules. If multiple hands have the same highest rank, all of them should be returned.
+
+So, the steps I need to take are:
+
+1. Parse each hand string into individual cards.
+2. For each hand, determine its rank (like straight flush, four of a kind, etc.).
+3. Compare all the hands to find which ones have the highest rank.
+4. Return all hands that are tied for the highest rank.
+
+Let me break this down.
+
+First, parsing the hand. Each hand string is something like "2H 3H 4H 5H 6H" which is a straight flush. I'll need to split this string into individual cards. Each card has a rank and a suit. The rank can be 2-10, J, Q, K, A. The suit is H, D, C, S.
+
+So, for each card in the hand, I'll extract the rank and suit. Then, I can represent each card as an object or perhaps just keep track of the ranks and suits in separate lists or arrays.
+
+Next, determining the rank of each hand. I need to implement functions that check for each possible poker hand in order of their rank. The order from highest to lowest is:
+
+- Royal flush (a type of straight flush)
+- Straight flush
+- Four of a kind
+- Full house
+- Flush
+- Straight
+- Three of a kind
+- Two pair
+- One pair
+- High card
+
+Wait, but royal flush is just a type of straight flush, so perhaps I can treat it as a straight flush with the highest possible cards. So, in the evaluation, a straight flush can be either royal or not, but the rank is the same as a straight flush.
+
+So, the plan is to, for each hand, determine which category it falls into, assign a numerical rank (like 0 for high card, 1 for one pair, up to 8 for straight flush), and then compare these ranks.
+
+But wait, for comparing two hands of the same rank, I need to have a way to determine which is higher. For example, two flushes: the one with the higher cards wins. So, each hand's evaluation should not only give a rank but also a tiebreaker value or values that can be used to compare against other hands of the same rank.
+
+So, for each hand, I'll compute a tuple (rank, tiebreaker1, tiebreaker2, ...) such that when comparing two hands, the tuple can be compared lexicographically to determine which is better.
+
+Let me think about how to represent this. For example, a four of a kind would have a rank of 7 (assuming 0 is high card, 1 one pair, etc.), and the tiebreakers would be the value of the four of a kind, then the kicker card.
+
+So, for each hand, I'll generate a list of integers that represent its strength. Then, when comparing two hands, I can compare these lists element by element.
+
+So, the first step is to write a method that takes a hand (list of 5 cards) and returns this list of integers representing its strength.
+
+Let me outline the steps for evaluating a hand:
+
+1. Extract the ranks and suits from the hand.
+2. Count the occurrences of each rank to determine pairs, three of a kind, etc.
+3. Check for flush: all suits are the same.
+4. Check for straight: five consecutive ranks. Note that Ace can be low (e.g., A-2-3-4-5 is a straight).
+5. Based on these checks, determine the hand's rank and the tiebreakers.
+
+Let me think about the data structures. For each hand, I can have:
+
+- An array of the ranks, sorted in descending order. But wait, for evaluating straights, the order might matter. Alternatively, I can have the ranks sorted, but also check for the possibility of Ace-low straights.
+
+Wait, perhaps it's better to represent the ranks as numerical values. So, '2' is 2, '3' is 3, ..., '10' is 10, 'J' is 11, 'Q' is 12, 'K' is 13, 'A' is 14. But for Ace-low straights (like A-2-3-4-5), the Ace is treated as 1.
+
+So, when checking for a straight, I can have two possible sets of ranks: one where Ace is high (14) and one where it's low (1). Then, see if either set forms a straight.
+
+Wait, but that might complicate things. Alternatively, when checking for a straight, I can generate a sorted list of ranks, and then check if the difference between the highest and lowest is 4 (for a normal straight) or, if the sorted list is A,2,3,4,5, then it's a straight as well.
+
+So, for example, the ranks [2,3,4,5,14] would not be a straight, but [14,2,3,4,5] when sorted as [2,3,4,5,14] would not be a straight. Wait, no, that's not a straight. Wait, no, in that case, the difference is 12, which is more than 4. So, perhaps the way to handle this is to check if the sorted ranks are consecutive, or if it's a low straight (A-2-3-4-5).
+
+So, the steps for checking a straight:
+
+- Sort the ranks in ascending order.
+- Check if the max - min == 4. If yes, it's a straight.
+- Else, check if the ranks are A,2,3,4,5. That is, the sorted ranks are [2,3,4,5,14], but when treated as Ace-low, it's [1,2,3,4,5], which is a straight.
+
+Wait, no. Wait, in the case of A-2-3-4-5, the ranks are 14,2,3,4,5. When sorted, they are 2,3,4,5,14. The max is 14, min is 2. 14-2=12, which is not 4. So, the first condition fails. So, I need a separate check for this case.
+
+So, the approach is:
+
+- Create a set of the ranks. If the size is 5, then all ranks are unique.
+- Check if the max - min ==4. If yes, straight.
+- Else, check if the ranks are A,2,3,4,5. How? Well, the ranks would be 14,2,3,4,5. So, the sorted list is [2,3,4,5,14]. So, the condition is: if the sorted ranks are [2,3,4,5,14], then it's a straight.
+
+Alternatively, I can create a modified list where Ace is treated as 1, and then check if that's a straight.
+
+So, perhaps the steps are:
+
+1. Extract the ranks as integers, with A=14.
+2. Sort them in ascending order.
+3. Check if the max - min ==4. If yes, straight.
+4. Else, check if the ranks are [2,3,4,5,14]. If yes, it's a straight (Ace-low).
+5. If either condition is true, it's a straight.
+
+But wait, what about other cases where the Ace is low? Like 10, J, Q, K, A? No, that's a straight flush (royal flush), which is a straight with high card Ace.
+
+Wait, no. 10, J, Q, K, A is a straight flush, which is a straight with high card Ace. So, in that case, the max is 14, min is 10. 14-10=4, so it's a straight.
+
+So, the initial condition would catch that.
+
+So, the code for checking straight is:
+
+- Sort the ranks.
+- If max - min ==4, straight.
+- Else, if the ranks are [2,3,4,5,14], straight.
+
+Wait, but in the case of [14,2,3,4,5], the sorted list is [2,3,4,5,14], which is not a straight because 14-2=12. So, the code would miss that unless we have the second condition.
+
+So, the code should first check if the max - min is 4. If not, then check if the ranks are [2,3,4,5,14], which would be a straight.
+
+So, that's the way to handle it.
+
+Now, for each hand, I need to determine its rank and the tiebreakers.
+
+Let me outline the evaluation process:
+
+For a given hand:
+
+1. Check for flush: all suits are the same.
+2. Check for straight: as above.
+3. If both, then it's a straight flush. If the high card is Ace, it's a royal flush, but in terms of ranking, it's the same as a straight flush. So, the rank is 8 (assuming 8 is the highest, but I need to decide the ranking order).
+
+Wait, the ranking order from highest to lowest is:
+
+- Straight flush (including royal)
+- Four of a kind
+- Full house
+- Flush
+- Straight
+- Three of a kind
+- Two pair
+- One pair
+- High card
+
+So, the ranks can be assigned as follows:
+
+- High card: 0
+- One pair: 1
+- Two pair: 2
+- Three of a kind: 3
+- Straight:4
+- Flush:5
+- Full house:6
+- Four of a kind:7
+- Straight flush:8
+
+Wait, no. Wait, according to standard poker rankings, the order is:
+
+1. Straight flush (including royal)
+2. Four of a kind
+3. Full house
+4. Flush
+5. Straight
+6. Three of a kind
+7. Two pair
+8. One pair
+9. High card
+
+Wait, no, I think I have the order wrong. Let me check:
+
+From Wikipedia, the order is:
+
+1. Royal flush (a type of straight flush)
+2. Straight flush
+3. Four of a kind
+4. Full house
+5. Flush
+6. Straight
+7. Three of a kind
+8. Two pair
+9. One pair
+10. High card
+
+Wait, no. Wait, the standard order is:
+
+- Royal flush is the highest, but it's just a type of straight flush. So, in terms of ranking, a straight flush is higher than four of a kind.
+
+So, the order is:
+
+1. Straight flush (including royal)
+2. Four of a kind
+3. Full house
+4. Flush
+5. Straight
+6. Three of a kind
+7. Two pair
+8. One pair
+9. High card
+
+So, the ranks would be assigned as:
+
+- Straight flush: 8
+- Four of a kind:7
+- Full house:6
+- Flush:5
+- Straight:4
+- Three of a kind:3
+- Two pair:2
+- One pair:1
+- High card:0
+
+Wait, no. Wait, the higher the rank number, the better the hand. So, straight flush is the highest, so it should have the highest rank number. So, perhaps assign 8 to straight flush, 7 to four of a kind, etc.
+
+Wait, perhaps the correct way is to assign higher numerical values to higher-ranked hands. So:
+
+- Straight flush: 8
+- Four of a kind:7
+- Full house:6
+- Flush:5
+- Straight:4
+- Three of a kind:3
+- Two pair:2
+- One pair:1
+- High card:0
+
+Yes, that makes sense.
+
+So, for each hand, I need to determine which category it falls into and assign the corresponding rank.
+
+Now, for each category, I need to determine the tiebreakers.
+
+For example:
+
+- High card: the ranks of the cards in descending order.
+- One pair: the rank of the pair, then the other cards in descending order.
+- Two pair: the higher pair, then the lower pair, then the kicker.
+- Three of a kind: the triplet's rank, then the other cards.
+- Straight: the highest card.
+- Flush: all cards in descending order.
+- Full house: the triplet's rank, then the pair's rank.
+- Four of a kind: the quadruple's rank, then the kicker.
+- Straight flush: the highest card.
+
+So, for each hand, the evaluation function will return a list of integers that can be used to compare the hands.
+
+Now, the plan is:
+
+1. For each hand in the input list, evaluate its strength as a list of integers.
+2. Find the maximum strength (the highest rank, and in case of ties, the tiebreakers are considered).
+3. Collect all hands that have this maximum strength.
+
+So, the steps in code:
+
+- Read the list of hands.
+- For each hand, parse into individual cards.
+- For each card, extract rank and suit, convert rank to numerical value.
+- Evaluate the hand's strength as a list of integers.
+- Compare all strengths to find the maximum.
+- Collect all hands whose strength equals the maximum.
+
+Now, the challenge is to implement the evaluation function correctly.
+
+Let me think about how to represent the cards. Each card can be represented as a string, like "2H", "AS", etc. So, for each card in the hand string, split by spaces, then for each card, extract the rank part and the suit.
+
+For example, "2H" has rank '2' and suit 'H'. "AS" has rank 'A' and suit 'S'.
+
+So, in code, for each hand string, split into an array of 5 strings. For each string, extract the first part as rank (could be 1-2 characters, like '10'), and the last character as suit.
+
+Wait, no. Wait, the hand strings are like "2H 3H 4H 5H 6H". So, each card is two characters, except for '10', which is three characters. So, for example, "10H" is a card with rank '10' and suit 'H'.
+
+So, in code, for each card string, the suit is the last character. The rank is the substring before that.
+
+So, for "10H", the rank is "10", suit is 'H'. For "AS", rank is 'A', suit is 'S'.
+
+So, in Java, for each card string, I can do:
+
+String suit = card.substring(card.length() - 1);
+String rankStr = card.substring(0, card.length() - 1);
+
+Then, convert rankStr to an integer. For '2'-'9', it's straightforward. For '10', it's 10. For 'J', 11; 'Q',12; 'K',13; 'A',14.
+
+So, I can create a helper function to convert the rank string to an integer.
+
+Once I have the ranks and suits, I can proceed.
+
+Now, the evaluation function.
+
+Let me outline the steps for evaluating a hand:
+
+1. Extract the ranks and suits.
+2. Convert ranks to numerical values.
+3. Sort the ranks in descending order for easier processing.
+4. Check for flush: all suits are the same.
+5. Check for straight: as discussed earlier.
+6. Count the occurrences of each rank to determine pairs, three of a kind, etc.
+
+So, for counting occurrences, I can create a frequency map. For example, for a four of a kind, one rank occurs four times, another occurs once.
+
+So, the frequency map will have the rank as key and the count as value.
+
+Once I have the frequency map, I can determine the hand's category.
+
+Let me think about the order in which to check the categories. It's important to check higher categories first, as a hand can fit into multiple categories (e.g., a flush is also a high card, but we need to assign it the higher rank).
+
+So, the order of checking should be from highest to lowest.
+
+So, the steps:
+
+- Check if it's a straight flush (including royal).
+- Else, check four of a kind.
+- Else, check full house.
+- Else, check flush.
+- Else, check straight.
+- Else, check three of a kind.
+- Else, check two pair.
+- Else, check one pair.
+- Else, high card.
+
+Wait, but the order is important. For example, a straight flush is a straight and a flush, so we need to check for straight flush before checking for straight or flush.
+
+So, the evaluation function should first check for the highest possible categories.
+
+So, the evaluation steps:
+
+1. Check for straight flush:
+   a. Check if all suits are the same (flush).
+   b. Check if the ranks form a straight.
+   c. If both, it's a straight flush. The rank is 8. The tiebreaker is the highest card.
+
+2. Else, check for four of a kind:
+   a. Look for a rank that occurs four times.
+   b. If found, the rank is 7. The tiebreaker is the four-of-a-kind rank, then the kicker.
+
+3. Else, check for full house:
+   a. Check if there's a three of a kind and a pair.
+   b. If yes, rank is 6. Tiebreakers: triplet rank, then pair rank.
+
+4. Else, check for flush:
+   a. All suits same.
+   b. Rank is 5. Tiebreakers: all cards in descending order.
+
+5. Else, check for straight:
+   a. Ranks form a straight.
+   b. Rank is 4. Tiebreaker: highest card.
+
+6. Else, check for three of a kind:
+   a. Any rank occurs three times.
+   b. Rank is 3. Tiebreakers: triplet rank, then other cards in descending order.
+
+7. Else, check for two pair:
+   a. Two different ranks each occurring twice.
+   b. Rank is 2. Tiebreakers: higher pair, lower pair, then kicker.
+
+8. Else, check for one pair:
+   a. One rank occurs twice.
+   b. Rank is 1. Tiebreakers: pair rank, then other cards in descending order.
+
+9. Else, high card:
+   a. Rank is 0. Tiebreakers: all cards in descending order.
+
+So, the evaluation function needs to perform these checks in order.
+
+Now, let's think about how to implement each check.
+
+First, for straight flush:
+
+- Check if all suits are the same. How? For all cards, the suit must be equal to the first card's suit.
+
+- Then, check if the ranks form a straight.
+
+If both are true, then it's a straight flush. The tiebreaker is the highest rank.
+
+But wait, in the case of a straight flush, the highest card determines the strength. So, for example, 6H 7H 8H 9H 10H is a straight flush with high card 10. 10H JH QH KH AH is a royal flush, which is a straight flush with high card Ace (14).
+
+So, the tiebreaker is the highest card.
+
+So, the strength list for a straight flush would be [8, high_card].
+
+Next, four of a kind:
+
+- Find if any rank occurs four times.
+
+- Once found, the four of a kind's rank is the one with four occurrences. The kicker is the remaining card.
+
+So, the strength list is [7, four_rank, kicker_rank].
+
+Wait, but the kicker is the fifth card. So, for example, four 8s and a 3 would have strength [7,8,3].
+
+Full house:
+
+- Check if there's a triplet and a pair.
+
+- So, the frequency map should have one rank with count 3 and another with count 2.
+
+- The strength is [6, triplet_rank, pair_rank].
+
+Flush:
+
+- All suits same.
+
+- The strength is [5, followed by the ranks in descending order. So, for example, if the ranks are 10,7,5,3,2, the strength is [5,10,7,5,3,2].
+
+Wait, but in the case of a flush, all five cards are considered in descending order. So, the strength list is [5, r1, r2, r3, r4, r5], where r1 >= r2 >= ... >= r5.
+
+Straight:
+
+- Ranks form a straight.
+
+- The strength is [4, high_card].
+
+Three of a kind:
+
+- One rank occurs three times.
+
+- The strength is [3, triplet_rank, followed by the other two cards in descending order.
+
+Two pair:
+
+- Two different ranks each occur twice.
+
+- The strength is [2, higher_pair_rank, lower_pair_rank, kicker_rank].
+
+One pair:
+
+- One rank occurs twice.
+
+- The strength is [1, pair_rank, followed by the other three cards in descending order.
+
+High card:
+
+- All other cases.
+
+- The strength is [0, followed by all ranks in descending order.
+
+So, the evaluation function needs to generate this list of integers for each hand.
+
+Now, let's think about how to implement this in Java.
+
+First, the Poker class has a constructor that takes a List<String> of hands. Then, the getBestHands() method returns a List<String> of the best hands.
+
+So, the plan is:
+
+In the constructor, process each hand, evaluate its strength, and store the strengths along with the original hand strings.
+
+Then, in getBestHands(), find the maximum strength, and collect all hands that have this strength.
+
+So, the steps in code:
+
+1. Read the list of hands.
+
+2. For each hand:
+
+   a. Split into individual cards.
+
+   b. For each card, extract rank and suit.
+
+   c. Convert ranks to integers.
+
+   d. Evaluate the hand's strength as a list of integers.
+
+3. For all hands, find the maximum strength.
+
+4. Collect all hands whose strength equals the maximum.
+
+5. Return these hands as a list.
+
+So, the main challenge is implementing the evaluation function correctly.
+
+Now, let's think about the helper functions needed.
+
+First, a function to convert a rank string to an integer.
+
+private int getRankValue(String rankStr) {
+    if (rankStr.equals("J")) return 11;
+    else if (rankStr.equals("Q")) return 12;
+    else if (rankStr.equals("K")) return 13;
+    else if (rankStr.equals("A")) return 14;
+    else return Integer.parseInt(rankStr);
+}
+
+Wait, but for "10", it's parsed as 10.
+
+Yes.
+
+Next, for each hand, extract the ranks and suits.
+
+List<String> hand = Arrays.asList(handStr.split(" "));
+List<Integer> ranks = new ArrayList<>();
+List<Character> suits = new ArrayList<>();
+for (String card : hand) {
+    String suit = card.substring(card.length() - 1);
+    String rankStr = card.substring(0, card.length() - 1);
+    int rank = getRankValue(rankStr);
+    ranks.add(rank);
+    suits.add(suit.charAt(0));
+}
+
+Then, sort the ranks in descending order for easier processing.
+
+Collections.sort(ranks, Collections.reverseOrder());
+
+Wait, but for some checks, like straight, we need the ranks in ascending order. So, perhaps it's better to have a sorted copy in ascending order as well.
+
+So, perhaps:
+
+List<Integer> sortedRanks = new ArrayList<>(ranks);
+Collections.sort(sortedRanks);
+
+Then, for straight checks, use the sortedRanks.
+
+Wait, but for the straight check, we need to consider the possibility of Ace-low straights.
+
+So, perhaps create a modified list where Ace is treated as 1, then check for straight in that list.
+
+Alternatively, create a copy of the sortedRanks where any Ace (14) is replaced with 1, then check if that forms a straight.
+
+Wait, but that might not be the best approach. Let me think.
+
+Another approach is:
+
+- Create a set of the ranks.
+
+- Check if the size is 5 (all unique).
+
+- Then, check if the max - min ==4.
+
+- Else, check if the ranks are [2,3,4,5,14], which would be a straight when Ace is low.
+
+So, in code:
+
+boolean isStraight = false;
+if (new HashSet<>(sortedRanks).size() == 5) {
+    int max = Collections.max(sortedRanks);
+    int min = Collections.min(sortedRanks);
+    if (max - min == 4) {
+        isStraight = true;
+    } else if (sortedRanks.equals(Arrays.asList(2,3,4,5,14))) {
+        isStraight = true;
+    }
+}
+
+Wait, but sortedRanks is in ascending order. So, for the case of A-2-3-4-5, the sortedRanks would be [2,3,4,5,14], which is not a straight because 14-2=12. So, the first condition fails. Then, we check if the sortedRanks is [2,3,4,5,14], which is true, so isStraight becomes true.
+
+Yes.
+
+So, that's how to check for a straight.
+
+Now, for flush:
+
+boolean isFlush = suits.stream().allMatch(s -> s.equals(suits.get(0)));
+
+So, all suits are the same.
+
+Now, for four of a kind, full house, etc., we need to count the occurrences of each rank.
+
+We can create a frequency map:
+
+Map<Integer, Integer> frequency = new HashMap<>();
+for (int rank : ranks) {
+    frequency.put(rank, frequency.getOrDefault(rank, 0) + 1);
+}
+
+Then, extract the entries and sort them in descending order of frequency, then by rank.
+
+List<Map.Entry<Integer, Integer>> entries = new ArrayList<>(frequency.entrySet());
+entries.sort((a, b) -> {
+    int cmp = Integer.compare(b.getValue(), a.getValue());
+    if (cmp == 0) {
+        return Integer.compare(b.getKey(), a.getKey());
+    }
+    return cmp;
+});
+
+So, this list will have the ranks sorted first by their frequency (count) in descending order, then by rank in descending order.
+
+So, for four of a kind, the first entry will have a count of 4.
+
+For full house, the first entry has count 3, the second has count 2.
+
+For two pair, the first two entries have count 2, and the third has count 1.
+
+So, using this frequency list, we can determine the hand's category.
+
+Now, let's outline the evaluation function.
+
+The function will return a list of integers representing the strength.
+
+List<Integer> evaluateHand(List<Integer> ranks, List<Character> suits) {
+
+    // ... code ...
+
+}
+
+So, the steps inside evaluateHand:
+
+1. Check for straight flush.
+
+   a. Check if isFlush and isStraight.
+
+   b. If yes, return [8, high_card].
+
+   c. The high card is the max in sortedRanks, unless it's a low straight (A-2-3-4-5), in which case the high card is 5.
+
+   Wait, no. For a straight flush, the high card is the highest in the straight. So, for A-2-3-4-5, the high card is 5.
+
+   So, in code:
+
+   if (isStraight && isFlush) {
+       int highCard;
+       if (sortedRanks.equals(Arrays.asList(2,3,4,5,14))) {
+           highCard = 5;
+       } else {
+           highCard = sortedRanks.get(4); // since sorted in ascending order, last element is max
+       }
+       return Arrays.asList(8, highCard);
+   }
+
+Wait, no. Because sortedRanks is in ascending order. So, for a normal straight, the max is sortedRanks.get(4). For the low straight, the max is 5.
+
+So, in code:
+
+if (isStraight && isFlush) {
+    int highCard;
+    if (sortedRanks.get(0) == 2 && sortedRanks.get(4) == 14) {
+        highCard = 5;
+    } else {
+        highCard = sortedRanks.get(4);
+    }
+    return Arrays.asList(8, highCard);
+}
+
+Yes.
+
+2. Else, check for four of a kind.
+
+   a. Check if the first entry in the frequency list has count 4.
+
+   b. If yes, the four of a kind is the rank of that entry. The kicker is the remaining card.
+
+   So, the strength is [7, four_rank, kicker].
+
+   How to find the kicker? The kicker is the rank that's not part of the four of a kind.
+
+   So, in the frequency list, the first entry is four of a kind, the second is the kicker.
+
+   So, four_rank = entries.get(0).getKey();
+
+   kicker = entries.get(1).getKey();
+
+   So, return [7, four_rank, kicker].
+
+3. Else, check for full house.
+
+   a. Check if the first entry has count 3 and the second has count 2.
+
+   b. If yes, return [6, triplet_rank, pair_rank].
+
+   triplet_rank = entries.get(0).getKey();
+
+   pair_rank = entries.get(1).getKey();
+
+4. Else, check for flush.
+
+   a. If isFlush, then the strength is [5, followed by the ranks in descending order].
+
+   So, the ranks are sorted in descending order, so we can take them as is.
+
+   So, return a list starting with 5, followed by the ranks in descending order.
+
+5. Else, check for straight.
+
+   a. If isStraight, return [4, high_card].
+
+   high_card is determined as before.
+
+6. Else, check for three of a kind.
+
+   a. Check if the first entry has count 3.
+
+   b. Then, the strength is [3, triplet_rank, followed by the other two ranks in descending order.
+
+   So, the other two ranks are the next two in the frequency list, but we need to make sure they are in descending order.
+
+   Wait, the frequency list is sorted by count then rank. So, after the triplet, the next entries are the kickers, but their order may not be correct.
+
+   For example, in a hand like 3,3,3,5,2: the frequency list would have 3 (count 3), 5 (count 1), 2 (count 1). So, the kickers are 5 and 2.
+
+   So, the strength would be [3,3,5,2].
+
+   So, in code:
+
+   List<Integer> strength = new ArrayList<>();
+   strength.add(3);
+   strength.add(entries.get(0).getKey());
+   // then add the other two ranks in descending order.
+
+   Wait, but the other two ranks may not be in order. So, perhaps collect all the ranks except the triplet, sort them in descending order, and add them.
+
+   So, for the triplet case:
+
+   List<Integer> kickers = new ArrayList<>();
+   for (int rank : ranks) {
+       if (rank != triplet_rank) {
+           kickers.add(rank);
+       }
+   }
+   Collections.sort(kickers, Collections.reverseOrder());
+   strength.addAll(kickers);
+
+   So, the strength list becomes [3, triplet_rank, kicker1, kicker2].
+
+7. Else, check for two pair.
+
+   a. Check if the first two entries have count 2.
+
+   b. So, entries.get(0).getValue() == 2 and entries.get(1).getValue() == 2.
+
+   c. Then, the strength is [2, higher_pair_rank, lower_pair_rank, kicker].
+
+   So, higher_pair_rank is entries.get(0).getKey(), lower_pair_rank is entries.get(1).getKey(). The kicker is the remaining card.
+
+   So, collect all ranks, remove the two pairs, and the remaining is the kicker.
+
+   So, in code:
+
+   List<Integer> kickers = new ArrayList<>();
+   int pair1 = entries.get(0).getKey();
+   int pair2 = entries.get(1).getKey();
+   for (int rank : ranks) {
+       if (rank != pair1 && rank != pair2) {
+           kickers.add(rank);
+       }
+   }
+   // since there's only one kicker, add it.
+   strength.add(pair1);
+   strength.add(pair2);
+   strength.add(kickers.get(0));
+
+   Wait, but the two pairs may not be in order. For example, if the pairs are 5 and 8, then higher_pair is 8, lower is 5.
+
+   So, the code above correctly adds them in the order of the frequency list, which is sorted by count then rank. So, higher_pair comes first.
+
+8. Else, check for one pair.
+
+   a. Check if the first entry has count 2.
+
+   b. Then, the strength is [1, pair_rank, followed by the other three ranks in descending order.
+
+   So, collect the other three ranks, sort them in descending order, and add.
+
+9. Else, high card.
+
+   a. The strength is [0, followed by all ranks in descending order.
+
+So, putting all this together, the evaluateHand function will return the appropriate strength list.
+
+Now, in code, I'll need to implement all these checks.
+
+But wait, in Java, the evaluateHand function will need to return a List<Integer> representing the strength.
+
+So, in the code, for each hand, I'll create a list of integers that represents its strength.
+
+Once all hands are evaluated, I need to find the maximum strength.
+
+But comparing lists of integers can be done by comparing each element in order.
+
+So, for two strength lists a and b:
+
+- Compare a.get(0) and b.get(0). If a's is higher, a is stronger. If equal, proceed to the next element.
+
+- Continue until a difference is found.
+
+So, the maximum strength is the one that is lexicographically greatest.
+
+Now, in Java, to find the maximum, I can iterate through all the strengths and keep track of the maximum.
+
+Once the maximum is found, collect all hands whose strength equals the maximum.
+
+Now, let's think about the data structures.
+
+In the Poker class, perhaps I can store each hand along with its strength.
+
+So, in the constructor:
+
+List<String> hands = handList; // the input list.
+
+List<List<Integer>> strengths = new ArrayList<>();
+
+for (String h : hands) {
+    List<String> cards = Arrays.asList(h.split(" "));
+    List<Integer> ranks = new ArrayList<>();
+    List<Character> suits = new ArrayList<>();
+    for (String card : cards) {
+        String suit = card.substring(card.length() - 1);
+        String rankStr = card.substring(0, card.length() - 1);
+        int rank = getRankValue(rankStr);
+        ranks.add(rank);
+        suits.add(suit.charAt(0));
+    }
+    // sort the ranks in ascending order for straight check
+    List<Integer> sortedRanks = new ArrayList<>(ranks);
+    Collections.sort(sortedRanks);
+    // evaluate the hand
+    List<Integer> strength = evaluateHand(sortedRanks, suits, ranks);
+    strengths.add(strength);
+}
+
+Wait, but the evaluateHand function needs the original ranks (unsorted) for some checks, like flush.
+
+Wait, no. The evaluateHand function needs the sorted ranks for straight checks, but also the original ranks for other checks, like flush.
+
+Wait, perhaps the evaluateHand function should take the sortedRanks (ascending) and the original ranks (unsorted) as parameters.
+
+Alternatively, perhaps the evaluateHand function can take the original ranks and suits, and compute the necessary sortedRanks and other variables.
+
+So, perhaps the evaluateHand function should be passed the original ranks and suits.
+
+So, in code:
+
+List<Integer> evaluateHand(List<Integer> originalRanks, List<Character> suits) {
+
+    // create a copy of originalRanks and sort in ascending order
+    List<Integer> sortedRanks = new ArrayList<>(originalRanks);
+    Collections.sort(sortedRanks);
+
+    // ... rest of the code ...
+
+}
+
+Yes, that makes sense.
+
+So, in the evaluateHand function, I can compute the sortedRanks as a copy of the original ranks, sorted in ascending order.
+
+Now, the code for evaluateHand:
+
+private List<Integer> evaluateHand(List<Integer> originalRanks, List<Character> suits) {
+
+    List<Integer> sortedRanks = new ArrayList<>(originalRanks);
+    Collections.sort(sortedRanks);
+
+    // Check for straight
+    boolean isStraight = false;
+    if (new HashSet<>(sortedRanks).size() == 5) { // all unique
+        int max = sortedRanks.get(4);
+        int min = sortedRanks.get(0);
+        if (max - min == 4) {
+            isStraight = true;
+        } else if (sortedRanks.equals(Arrays.asList(2,3,4,5,14))) {
+            isStraight = true;
+        }
+    }
+
+    // Check for flush
+    boolean isFlush = suits.stream().allMatch(s -> s.equals(suits.get(0)));
+
+    // Check for straight flush
+    if (isStraight && isFlush) {
+        int highCard;
+        if (sortedRanks.equals(Arrays.asList(2,3,4,5,14))) {
+            highCard = 5;
+        } else {
+            highCard = sortedRanks.get(4);
+        }
+        return Arrays.asList(8, highCard);
+    }
+
+    // Create
+</think>

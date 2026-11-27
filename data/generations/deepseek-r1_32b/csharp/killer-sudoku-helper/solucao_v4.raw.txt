@@ -1,0 +1,945 @@
+<think>
+Okay, I need to solve this problem where I have to find all valid combinations of digits for a Killer Sudoku cage. The function is called Combinations and takes sum, size, and exclude as parameters. Let's think about how to approach this.
+
+First, the problem says that each cage has a certain sum, a size (number of digits), and some excluded digits that can't be used. The combinations must be unique, no repeating digits, and each combination must add up exactly to the sum.
+
+So, the steps I need to take are:
+
+1. Generate all possible combinations of 'size' distinct digits that add up to 'sum'.
+2. Exclude any digits that are in the 'exclude' array.
+3. Ensure that each combination is sorted and that all possible valid combinations are returned in a sorted list.
+
+Wait, but the exclude array is the digits that are already present in the column or row, so any digit in the combination can't be in exclude.
+
+Let me think about the constraints:
+
+- Each digit in the combination must be between 1 and 9, inclusive.
+- All digits must be unique in the combination.
+- The sum of the combination must equal the given sum.
+- None of the digits can be in the exclude array.
+
+So, how do I generate all possible combinations that meet these criteria?
+
+Hmm, this sounds like a combinatorial problem. I need to generate all possible combinations of 'size' unique digits, each not in 'exclude', that sum to 'sum'.
+
+I think a recursive approach might work here. For each position in the combination, I can try all possible digits that are allowed, ensuring that each is unique and not in exclude, and that the sum doesn't exceed the target.
+
+Alternatively, I can use backtracking to build combinations step by step.
+
+Let me outline the steps:
+
+1. Check if the sum is possible with the given size. For example, the minimum sum for size n is 1+2+...+n = n(n+1)/2. The maximum sum is 9+8+...+(10-n). So, if the sum is outside this range, return an empty list.
+
+Wait, that's a good point. For example, if size is 3 and sum is 27, the maximum possible is 9+8+7=24, so it's impossible. So first, I should check if the sum is within the possible range.
+
+So, calculate the minimum and maximum possible sums for the given size. If the given sum is less than min or greater than max, return empty.
+
+That's a good optimization step.
+
+So, first, compute min_sum = 1+2+...+size = size*(size+1)/2.
+
+max_sum = (9 - size +1) + ... +9. Wait, for size=3, it's 7+8+9=24. So the formula is (9 - size +1) * size + (size*(size-1))/2. Or perhaps a better way is to compute it as (9 + (9 - size +1)) * size / 2. So, for size=3: (9+7)*3/2 = 16*3/2=24.
+
+So, if sum is less than min_sum or greater than max_sum, return empty.
+
+That's the first check.
+
+Next, for generating the combinations:
+
+We can generate all possible combinations of 'size' digits, each from 1-9, unique, not in exclude, and sum to the target.
+
+But generating all possible combinations and then filtering them might be inefficient, especially for larger sizes. So, a backtracking approach that builds combinations step by step, adding digits that don't violate the constraints, would be more efficient.
+
+So, the plan is:
+
+- Check if sum is possible. If not, return empty.
+- Generate all combinations of 'size' unique digits, not in exclude, that sum to 'sum'.
+- Each combination must be sorted in ascending order.
+- The output list of combinations must be sorted.
+
+Wait, but the output needs to be a list of int arrays, each array representing a combination, and the list of arrays must be sorted. Also, each combination must be sorted in ascending order.
+
+So, for example, in the 2-digit sum 10 case, the combinations are [1,9], [2,8], [3,7], [4,6]. Each is sorted, and the list is in order.
+
+So, the algorithm needs to generate combinations in a way that each combination is in order, and the overall list is sorted.
+
+So, how to approach the backtracking:
+
+We can build the combination step by step, ensuring that each next digit is larger than the previous to avoid duplicates and ensure the combination is in order.
+
+For example, for size=2, the first digit is less than the second.
+
+This way, each combination is generated in a sorted manner, and we avoid duplicates.
+
+So, the steps for backtracking:
+
+- Start with an empty combination.
+- At each step, choose the next digit to add, which is larger than the last digit in the current combination.
+- Ensure that the digit is not in exclude.
+- Ensure that adding this digit doesn't make the sum exceed the target.
+- Continue until the combination has 'size' digits, and the sum is exactly the target.
+
+Wait, but the sum needs to be exactly the target. So, at each step, the sum of the current combination plus the remaining possible digits must be at least the target.
+
+Wait, perhaps it's better to track the current sum and the current combination. For each step, we choose the next digit, ensuring it's larger than the last, not in exclude, and that the sum so far plus the next digit plus the minimum possible sum of the remaining digits is <= target, and the sum so far plus the next digit plus the maximum possible sum of the remaining digits is >= target.
+
+Wait, maybe that's getting too complicated. Alternatively, for each step, we can choose a digit that is larger than the last digit in the combination, not in exclude, and such that the sum of the current combination plus the digit plus the minimum possible sum of the remaining digits is <= target, and the sum plus the digit plus the maximum possible sum of the remaining digits is >= target.
+
+Wait, perhaps that's overcomplicating. Maybe it's better to proceed step by step, adding digits and checking if the sum is possible.
+
+So, the backtracking function could be something like:
+
+void Backtrack(int start, int currentSum, List<int> currentCombination, List<int> exclude, int size, int target, List<int[]> results)
+
+Where 'start' is the minimum digit we can choose next (to ensure digits are in order), 'currentSum' is the sum so far, 'currentCombination' is the current combination being built, 'exclude' is the list of digits to exclude, 'size' is the required size, 'target' is the target sum, and 'results' is the list to collect valid combinations.
+
+So, the base case is when the currentCombination has size elements. Then, if currentSum equals target, add it to results.
+
+Else, for each possible next digit d starting from 'start' to 9:
+
+- d must not be in exclude.
+- d must not be in currentCombination (but since we're building in order, and each step adds a larger digit, this is already ensured).
+- Adding d to the combination must not make the sum exceed target, considering the remaining digits.
+
+Wait, but for the remaining digits, we have (size - currentCombination.Count - 1) digits left. The minimum sum for the remaining digits is (d+1) + (d+2) + ... + (d + (remaining-1)).
+
+Wait, no. Because the next digits must be larger than d. So, for the remaining k digits, the minimum sum is d+1 + d+2 + ... + d+k = k*d + (k*(k+1))/2.
+
+Similarly, the maximum sum is (9 - (k-1)) + ... +9 = sum from (9 -k +1) to 9.
+
+Wait, perhaps for each step, after adding d, we can check if the remaining sum is possible.
+
+So, for each candidate d:
+
+- currentSum + d + min_remaining <= target <= currentSum + d + max_remaining.
+
+Where min_remaining is the minimum possible sum for the remaining (size - currentCombination.Count - 1) digits, which is (d+1) + (d+2) + ... + (d + (remaining)).
+
+Wait, no. Because the next digits must be larger than d, so the minimum possible sum for the remaining digits is (d+1) + (d+2) + ... + (d + (remaining)).
+
+Wait, for example, if we have to choose 2 more digits after d, the minimum sum is (d+1) + (d+2) = 2d +3.
+
+The maximum sum is (9) + (8) = 17, but that's only if d is small enough.
+
+Wait, perhaps it's better to compute the min and max possible sum for the remaining digits.
+
+So, for the remaining k digits, the min sum is (d+1) + (d+2) + ... + (d +k) = k*d + (k*(k+1))/2.
+
+The max sum is (9 - (k-1)) + ... +9 = sum from (9 -k +1) to 9. Which is (9 + (9 -k +1)) *k /2 = (19 -k) *k /2.
+
+So, for each candidate d, after adding it, the current sum plus d plus the min_remaining must be <= target, and current sum plus d plus max_remaining must be >= target.
+
+If this condition is not met, we can skip this d.
+
+So, in the backtracking function, for each d from start to 9:
+
+- if d is in exclude, skip.
+- compute the remaining digits needed: k = size - currentCombination.Count -1.
+- compute min_remaining = (d+1) + (d+2) + ... + (d +k) = k*(d+1 + d +k)/2 = k*(2d +k +1)/2.
+Wait, no: the sum of consecutive integers from a to b is (b -a +1)*(a + b)/2. So, for a = d+1, b = d +k. The number of terms is k.
+
+So, min_remaining = (d+1 + d +k) * k / 2 = (2d +k +1) *k /2.
+
+Similarly, max_remaining is the sum of the k largest possible digits, which is 9 + 8 + ... + (9 -k +1) = (9 + (9 -k +1)) *k /2 = (19 -k)*k/2.
+
+So, for the current step:
+
+currentSum + d + min_remaining <= target <= currentSum + d + max_remaining.
+
+If this is not true, we can skip this d.
+
+Otherwise, proceed to add d to the combination and continue.
+
+This will help prune the search space and make the backtracking more efficient.
+
+So, putting this together, the backtracking function will:
+
+- For each possible d starting from 'start' (to ensure digits are in order)
+- Check if d is in exclude. If yes, skip.
+- Compute the remaining digits needed: k = size - currentCombination.Count -1.
+- Compute min_remaining and max_remaining as above.
+- Check if currentSum + d + min_remaining > target: if yes, skip (since even the smallest possible sum after adding d is larger than target)
+- Check if currentSum + d + max_remaining < target: if yes, skip (since even the largest possible sum after adding d is smaller than target)
+- Else, add d to the combination, and proceed to the next step with start = d+1, currentSum +=d, and currentCombination updated.
+
+This should efficiently generate all valid combinations.
+
+Now, let's think about the initial call.
+
+The initial combination is empty, currentSum is 0, and start is 1.
+
+Wait, no. Because the first digit can be as low as 1, but in the first step, the start is 1.
+
+Wait, in the first call, the combination is empty, so the next digit can be from 1 to 9, but not in exclude.
+
+But wait, in the first step, the start is 1, but in the next steps, it's d+1.
+
+So, the initial call would be:
+
+Backtrack(1, 0, new List<int>(), exclude, size, target, results);
+
+Wait, but in the initial call, the combination is empty, so the first digit can be any allowed digit, starting from 1.
+
+But in the next steps, each digit must be larger than the previous.
+
+So, the backtracking function will generate combinations in strictly increasing order, ensuring that each combination is unique and sorted.
+
+Now, let's think about the code structure.
+
+We need to implement this in C#.
+
+The function is a static method in the KillerSudokuHelper class.
+
+So, the steps in code:
+
+1. Check if the sum is possible.
+
+Compute min_sum = size*(size+1)/2.
+
+Compute max_sum = (9 + (9 - size +1)) * size / 2.
+
+If sum < min_sum or sum > max_sum, return empty list.
+
+2. Else, proceed to generate combinations.
+
+3. Use backtracking to generate all valid combinations.
+
+Implement a helper function that does the backtracking.
+
+But since C# doesn't allow nested functions in a static method, perhaps we can implement the backtracking as a separate method, or use a loop-based approach.
+
+Alternatively, we can implement the backtracking within the method using loops.
+
+But recursion is easier to implement.
+
+So, perhaps the code will look like this:
+
+public static class KillerSudokuHelper
+{
+    public static IEnumerable<int[]> Combinations(int sum, int size, int[] exclude)
+    {
+        // Check if sum is possible
+        int minSum = size * (size + 1) / 2;
+        int maxSum = (9 + (9 - size + 1)) * size / 2;
+        if (sum < minSum || sum > maxSum)
+        {
+            return new List<int[]>();
+        }
+
+        List<int[]> results = new List<int[]>();
+        Backtrack(1, 0, new List<int>(), exclude, size, sum, results);
+        return results;
+    }
+
+    private static void Backtrack(int start, int currentSum, List<int> currentCombination, int[] exclude, int size, int target, List<int[]> results)
+    {
+        if (currentCombination.Count == size)
+        {
+            if (currentSum == target)
+            {
+                results.Add(currentCombination.ToArray());
+            }
+            return;
+        }
+
+        int remaining = size - currentCombination.Count - 1;
+        for (int d = start; d <= 9; d++)
+        {
+            // Check if d is excluded
+            if (exclude.Contains(d))
+            {
+                continue;
+            }
+
+            // Check if adding d is possible
+            int newSum = currentSum + d;
+            int minRemaining = 0;
+            int maxRemaining = 0;
+
+            if (remaining > 0)
+            {
+                // Calculate min remaining sum
+                int a = d + 1;
+                int b = d + remaining;
+                minRemaining = (a + b) * remaining / 2;
+
+                // Calculate max remaining sum
+                a = 9 - remaining + 1;
+                b = 9;
+                maxRemaining = (a + b) * remaining / 2;
+            }
+
+            // Check if possible to reach target
+            if (newSum + minRemaining > target)
+            {
+                continue;
+            }
+            if (newSum + maxRemaining < target)
+            {
+                continue;
+            }
+
+            // Proceed with this digit
+            currentCombination.Add(d);
+            Backtrack(d + 1, newSum, currentCombination, exclude, size, target, results);
+            currentCombination.RemoveAt(currentCombination.Count - 1);
+        }
+    }
+}
+
+Wait, but in the Backtrack function, the 'exclude' is an array. Checking 'exclude.Contains(d)' each time could be inefficient, especially for large exclude arrays. So, perhaps it's better to convert exclude into a HashSet for O(1) lookups.
+
+So, in the Combinations method, before calling Backtrack, create a HashSet<int> excludeSet = new HashSet<int>(exclude);
+
+Then, in Backtrack, check if excludeSet.Contains(d).
+
+Yes, that's better.
+
+So, modifying the code:
+
+In Combinations:
+
+var excludeSet = new HashSet<int>(exclude);
+
+Then, in Backtrack, replace exclude.Contains(d) with excludeSet.Contains(d).
+
+Also, in the Backtrack function, the parameters are passed as excludeSet.
+
+Wait, but in the current code, the Backtrack function is called with exclude as an array. So, perhaps it's better to pass excludeSet instead.
+
+So, the Combinations method would create excludeSet, and then call Backtrack with excludeSet.
+
+So, the code becomes:
+
+public static class KillerSudokuHelper
+{
+    public static IEnumerable<int[]> Combinations(int sum, int size, int[] exclude)
+    {
+        // Check if sum is possible
+        int minSum = size * (size + 1) / 2;
+        int maxSum = (9 + (9 - size + 1)) * size / 2;
+        if (sum < minSum || sum > maxSum)
+        {
+            return new List<int[]>();
+        }
+
+        var excludeSet = new HashSet<int>(exclude);
+        List<int[]> results = new List<int[]>();
+        Backtrack(1, 0, new List<int>(), excludeSet, size, sum, results);
+        return results;
+    }
+
+    private static void Backtrack(int start, int currentSum, List<int> currentCombination, HashSet<int> excludeSet, int size, int target, List<int[]> results)
+    {
+        if (currentCombination.Count == size)
+        {
+            if (currentSum == target)
+            {
+                results.Add(currentCombination.ToArray());
+            }
+            return;
+        }
+
+        int remaining = size - currentCombination.Count - 1;
+        for (int d = start; d <= 9; d++)
+        {
+            // Check if d is excluded
+            if (excludeSet.Contains(d))
+            {
+                continue;
+            }
+
+            // Check if adding d is possible
+            int newSum = currentSum + d;
+            int minRemaining = 0;
+            int maxRemaining = 0;
+
+            if (remaining > 0)
+            {
+                // Calculate min remaining sum
+                int a = d + 1;
+                int b = d + remaining;
+                minRemaining = (a + b) * remaining / 2;
+
+                // Calculate max remaining sum
+                a = 9 - remaining + 1;
+                b = 9;
+                maxRemaining = (a + b) * remaining / 2;
+            }
+
+            // Check if possible to reach target
+            if (newSum + minRemaining > target)
+            {
+                continue;
+            }
+            if (newSum + maxRemaining < target)
+            {
+                continue;
+            }
+
+            // Proceed with this digit
+            currentCombination.Add(d);
+            Backtrack(d + 1, newSum, currentCombination, excludeSet, size, target, results);
+            currentCombination.RemoveAt(currentCombination.Count - 1);
+        }
+    }
+}
+
+Wait, but in the Backtrack function, the 'excludeSet' is a parameter. So, each recursive call passes the same excludeSet, which is fine.
+
+Testing this code with the examples:
+
+Example 1: sum=7, size=3, exclude empty.
+
+Possible combinations: 1,2,4.
+
+Let's see:
+
+minSum = 3*4/2=6, maxSum= (9+7)*3/2=24. 7 is within.
+
+In Backtrack:
+
+start=1, currentSum=0, currentCombination is empty.
+
+Loop d from 1 to 9.
+
+d=1: not excluded.
+
+remaining=2.
+
+minRemaining: a=2, b=3. sum is (2+3)*2/2=5.
+
+maxRemaining: a=8, b=9. sum is (8+9)*2/2=17.
+
+newSum=1. Check 1 +5 <=7 <=1+17 → 6 <=7 <=18 → yes.
+
+So, proceed.
+
+Add 1 to combination. currentSum=1.
+
+Next, start=2.
+
+In next step, currentCombination has 1 element.
+
+Loop d from 2 to 9.
+
+d=2: not excluded.
+
+remaining=1.
+
+minRemaining: a=3, b=3 → sum=3.
+
+maxRemaining: a=9, b=9 → sum=9.
+
+newSum=1+2=3.
+
+Check 3+3 <=7 <=3+9 → 6 <=7 <=12 → yes.
+
+Proceed.
+
+Add 2. currentSum=3.
+
+Next, start=3.
+
+currentCombination has 2 elements.
+
+Loop d from 3 to 9.
+
+d=3: newSum=3+3=6. remaining=0.
+
+Check if 6 ==7? No. So, no addition.
+
+d=4: newSum=3+4=7. remaining=0. So, currentSum is 7, which equals target. So, add [1,2,4] to results.
+
+d=5: newSum=3+5=8>7. So, no.
+
+So, only [1,2,4] is added.
+
+Which is correct.
+
+Another example: sum=10, size=2, exclude empty.
+
+Possible combinations: [1,9], [2,8], [3,7], [4,6].
+
+Let's see:
+
+minSum=3, maxSum=17. 10 is within.
+
+In Backtrack:
+
+start=1, currentSum=0.
+
+Loop d=1 to 9.
+
+d=1: not excluded.
+
+remaining=1.
+
+minRemaining: a=2, b=2 → sum=2.
+
+maxRemaining: a=9, b=9 → sum=9.
+
+newSum=1. Check 1+2 <=10 <=1+9 → 3 <=10 <=10 → yes.
+
+Proceed.
+
+Add 1. currentSum=1.
+
+Next, start=2.
+
+Loop d=2 to 9.
+
+d=9: newSum=1+9=10. remaining=0. So, add [1,9].
+
+d=8: newSum=1+8=9. remaining=0. Not equal to 10.
+
+Wait, no. Because in this case, the combination is [1,8], sum is 9, which is less than 10. So, it's not added.
+
+Wait, perhaps I made a mistake in the logic.
+
+Wait, in the Backtrack function, when remaining is 0, it's the last digit. So, in the second step, when currentCombination has size 1, and we're adding the second digit.
+
+So, for d=9:
+
+newSum = 1+9=10. Since remaining is 0, currentCombination.Count becomes 2, which equals size. So, it's added.
+
+Similarly, for d=8: newSum=1+8=9. Not equal to 10. So, not added.
+
+So, the function correctly adds [1,9].
+
+Then, in the loop, d=2:
+
+newSum=1+2=3. remaining=0? No, because size is 2, currentCombination has 1 element, so remaining is 1.
+
+Wait, no. Wait, in the second step, currentCombination has 1 element. So, remaining is 2-1-1=0.
+
+Wait, no: size is 2, currentCombination.Count is 1. So, remaining is 2 -1 -1=0.
+
+So, for d=2, newSum=1+2=3. Since remaining is 0, we check if 3 ==10? No. So, not added.
+
+Wait, but in the example, [2,8] is a valid combination. So, perhaps the code is not generating it.
+
+Wait, perhaps I made a mistake in the code.
+
+Wait, in the first step, d=1 is added. Then, in the next step, d can be 2, but when d=2 is added, the sum is 3, which is less than 10. So, it's not added.
+
+But [2,8] is a valid combination. So, how does the code generate that?
+
+Ah, because in the first step, d can be 2 as well.
+
+Wait, no. Because in the first step, the loop is from start=1. So, d=1 is considered first.
+
+But in the next step, after adding d=1, the next step starts at d=2.
+
+Wait, but in the initial call, the start is 1. So, in the first step, d can be 1, 2, 3, etc.
+
+Wait, no. Because in the initial call, the combination is empty, so the first digit can be any from 1 to 9.
+
+Wait, no. Because in the initial call, the start is 1. So, the first digit is 1, then 2, etc.
+
+Wait, no. Because in the initial call, the combination is empty, so the first digit can be 1, 2, 3, etc., as long as it's not excluded.
+
+So, for the example where sum=10, size=2, exclude is empty.
+
+The code should generate all possible pairs where the two digits are in increasing order, sum to 10, and not in exclude.
+
+So, the code should generate [1,9], [2,8], [3,7], [4,6].
+
+Let's see how the code handles this.
+
+In the initial call, start=1.
+
+Loop d=1 to 9.
+
+d=1: not excluded.
+
+remaining=1.
+
+minRemaining: a=2, b=2 → sum=2.
+
+maxRemaining: a=9, b=9 → sum=9.
+
+newSum=1. Check 1+2 <=10 <=1+9 → 3 <=10 <=10 → yes.
+
+So, add 1 to combination. currentSum=1.
+
+Next, start=2.
+
+Loop d=2 to 9.
+
+d=9: newSum=1+9=10. remaining=0. So, add [1,9].
+
+d=8: newSum=1+8=9. Not equal to 10. So, not added.
+
+d=7: newSum=1+7=8. Not equal.
+
+d=6: 1+6=7. No.
+
+d=5: 1+5=6. No.
+
+d=4: 1+4=5. No.
+
+d=3: 1+3=4. No.
+
+d=2: 1+2=3. No.
+
+So, only [1,9] is added in this branch.
+
+Then, the code backtracks and tries d=2 in the initial step.
+
+d=2: not excluded.
+
+remaining=1.
+
+minRemaining: a=3, b=3 → sum=3.
+
+maxRemaining: a=9, b=9 → sum=9.
+
+newSum=2. Check 2+3 <=10 <=2+9 → 5 <=10 <=11 → yes.
+
+Add 2 to combination. currentSum=2.
+
+Next, start=3.
+
+Loop d=3 to 9.
+
+d=8: 2+8=10. So, add [2,8].
+
+d=7: 2+7=9. No.
+
+d=6: 2+6=8. No.
+
+d=5: 2+5=7. No.
+
+d=4: 2+4=6. No.
+
+d=3: 2+3=5. No.
+
+So, [2,8] is added.
+
+Then, the code backtracks and tries d=3 in the initial step.
+
+d=3: not excluded.
+
+remaining=1.
+
+minRemaining: a=4, b=4 → sum=4.
+
+maxRemaining: a=9, b=9 → sum=9.
+
+newSum=3. Check 3+4 <=10 <=3+9 → 7 <=10 <=12 → yes.
+
+Add 3. currentSum=3.
+
+Next, start=4.
+
+Loop d=4 to 9.
+
+d=7: 3+7=10 → add [3,7].
+
+d=6: 3+6=9 → no.
+
+d=5: 3+5=8 → no.
+
+d=4: 3+4=7 → no.
+
+So, [3,7] is added.
+
+Then, backtracking, d=4 in initial step.
+
+d=4: not excluded.
+
+remaining=1.
+
+minRemaining: a=5, b=5 → sum=5.
+
+maxRemaining: a=9, b=9 → sum=9.
+
+newSum=4. Check 4+5 <=10 <=4+9 → 9 <=10 <=13 → yes.
+
+Add 4. currentSum=4.
+
+Next, start=5.
+
+Loop d=5 to 9.
+
+d=6: 4+6=10 → add [4,6].
+
+d=5: 4+5=9 → no.
+
+d=7: 4+7=11>10 → no.
+
+So, [4,6] is added.
+
+Then, backtracking, d=5 in initial step.
+
+d=5: newSum=5.
+
+remaining=1.
+
+minRemaining: a=6, b=6 → sum=6.
+
+maxRemaining: a=9, b=9 → sum=9.
+
+Check 5+6 <=10 <=5+9 → 11 <=10 → no. So, condition fails.
+
+So, the loop for d=5 in initial step skips.
+
+Similarly, d=6: newSum=6.
+
+minRemaining=7 → 6+7=13>10 → condition fails.
+
+So, no further combinations.
+
+Thus, the code correctly generates all four combinations.
+
+Another test case: sum=10, size=2, exclude={1,4}.
+
+So, the possible combinations are [2,8], [3,7].
+
+Let's see.
+
+In the initial call, excludeSet contains 1 and 4.
+
+d=1 is excluded, so skipped.
+
+d=2: not excluded.
+
+remaining=1.
+
+minRemaining=3, maxRemaining=9.
+
+newSum=2. 2+3=5 <=10 <=2+9=11 → yes.
+
+Add 2. currentSum=2.
+
+Next, start=3.
+
+Loop d=3 to 9.
+
+d=8: 2+8=10 → add [2,8].
+
+d=7: 2+7=9 → no.
+
+d=6: 2+6=8 → no.
+
+d=5: 2+5=7 → no.
+
+d=3: 2+3=5 → no.
+
+d=4: excluded.
+
+d=9: 2+9=11>10 → no.
+
+So, [2,8] is added.
+
+Then, backtracking, d=3 in initial step.
+
+d=3: not excluded.
+
+remaining=1.
+
+minRemaining=4, maxRemaining=9.
+
+newSum=3. 3+4=7 <=10 <=3+9=12 → yes.
+
+Add 3. currentSum=3.
+
+Next, start=4.
+
+d=4 is excluded.
+
+d=5: 3+5=8 → no.
+
+d=6: 3+6=9 → no.
+
+d=7: 3+7=10 → add [3,7].
+
+d=8: 3+8=11>10 → no.
+
+So, [3,7] is added.
+
+Then, d=4 is excluded.
+
+d=5: newSum=5.
+
+minRemaining=6 → 5+6=11>10 → condition fails.
+
+So, no further combinations.
+
+Thus, the code correctly returns [2,8] and [3,7].
+
+So, the code seems to handle the examples correctly.
+
+Another test case: sum=6, size=3, exclude empty.
+
+Possible combinations: [1,2,3].
+
+Let's see.
+
+minSum=6, maxSum=24. 6 is within.
+
+In Backtrack:
+
+d=1: not excluded.
+
+remaining=2.
+
+minRemaining: a=2, b=3 → sum=5.
+
+maxRemaining: a=8, b=9 → sum=17.
+
+newSum=1. 1+5=6 <=6 <=1+17=18 → yes.
+
+Add 1. currentSum=1.
+
+Next, start=2.
+
+Loop d=2.
+
+remaining=1.
+
+minRemaining: a=3, b=3 → sum=3.
+
+maxRemaining: a=9, b=9 → sum=9.
+
+newSum=1+2=3. Check 3+3=6 <=6 <=3+9=12 → yes.
+
+Add 2. currentSum=3.
+
+Next, start=3.
+
+Loop d=3.
+
+newSum=3+3=6. remaining=0.
+
+So, add [1,2,3].
+
+d=4: newSum=3+4=7>6 → no.
+
+So, only [1,2,3] is added.
+
+Thus, the code works.
+
+Another test case: sum=15, size=3, exclude empty.
+
+Possible combinations: [3,5,7], [3,6,6] (but digits must be increasing, so [3,6,6] is invalid), [4,5,6], etc.
+
+Wait, let's think.
+
+Possible combinations in increasing order:
+
+1,5,9 → sum=15.
+
+1,6,8 → sum=15.
+
+2,4,9 → sum=15.
+
+2,5,8 → sum=15.
+
+2,6,7 → sum=15.
+
+3,4,8 → sum=15.
+
+3,5,7 → sum=15.
+
+4,5,6 → sum=15.
+
+So, the code should generate all these.
+
+But let's see.
+
+In the initial call, d=1.
+
+remaining=2.
+
+minRemaining: a=2, b=3 → sum=5.
+
+maxRemaining: a=8, b=9 → sum=17.
+
+newSum=1. 1+5=6 <=15 <=1+17=18 → yes.
+
+Add 1. currentSum=1.
+
+Next, start=2.
+
+Loop d=2.
+
+remaining=1.
+
+minRemaining: a=3, b=3 → sum=3.
+
+maxRemaining: a=9, b=9 → sum=9.
+
+newSum=1+2=3. 3+3=6 <=15 <=3+9=12 → yes.
+
+Add 2. currentSum=3.
+
+Next, start=3.
+
+Loop d=3 to 9.
+
+d=3: newSum=3+3=6. remaining=0. 6 !=15 → no.
+
+d=4: 3+4=7 → no.
+
+d=5: 3+5=8 → no.
+
+d=6: 3+6=9 → no.
+
+d=7: 3+7=10 → no.
+
+d=8: 3+8=11 → no.
+
+d=9: 3+9=12 → no.
+
+So, no combination added in this branch.
+
+Wait, that's a problem. Because [1,2,12] is not possible, but [1,5,9] is a valid combination.
+
+Wait, perhaps the code is not generating all possible combinations.
+
+Wait, perhaps I made a mistake in the code's logic.
+
+Wait, in the initial call, d=1 is added. Then, in the next step, d=2 is added, but then in the next step, the code is looking for d=3 to 9, but the sum is 3+ d = 15 -1 -2 =12.
+
+Wait, no. Because currentSum is 3, and target is 15. So, in the third step, the code is looking for d such that 3 + d =15 - currentSum (which is 3) → 15 -3=12. So, d must be 12, which is impossible.
+
+Wait, that's a problem.
+
+Wait, perhaps the code is not correctly calculating the required sum.
+
+Wait, in the Backtrack function, when currentCombination has two elements, the remaining is 0. So, the code expects the third digit to be such that currentSum + d == target.
+
+But in the case where currentSum is 3, the third digit must be 12, which is impossible.
+
+So, the code correctly doesn't add any combination in this branch.
+
+But [1,5,9] is a valid combination. So, how does the code generate it?
+
+Because in the initial step, d=1 is added. Then, in the next step, d=5 is considered.
+
+Wait, no. Because in the second step, the start is 2. So, d can be 2,3,4,5, etc.
+
+Wait, let's see.
+
+In the initial call, d=1 is added. currentSum=1.
+
+Next, start=2.
+
+Loop d=2 to 9.
+
+d=2: added, currentSum=3.
+
+Then, in the third step, d must be 12, which is invalid.
+
+So, no combination.
+
+Then, backtracking, the code tries d=3 in the second step.
+
+d=3: newSum=1+3=4.
+
+remaining=1.
+
+minRemaining: a=4, b=4 → sum=4
+</think>

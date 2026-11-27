@@ -1,0 +1,765 @@
+<think>
+Okay, I need to solve this diamond problem in Elixir. Let's see what the requirements are.
+
+So, the diamond is built with letters starting from 'A' and goes up to the given letter. The diamond has a square shape, meaning the width equals the height. Each row has a certain number of letters and spaces arranged in a specific way.
+
+Let me think about the structure. For example, when the input is 'C', the diamond looks like this:
+
+··A··
+·B·B·
+C···C
+·B·B·
+··A··
+
+Hmm, so each row has a certain pattern. The top half is ascending letters, and the bottom is descending. The middle row is the widest, which is the given letter.
+
+First, I need to determine the size of the diamond. The size is determined by the position of the given letter in the alphabet. For 'A', it's 1 row. For 'C', it's 5 rows. Wait, no, looking at the examples, 'C' has 5 rows. So the size is 2n - 1, where n is the position of the letter. For 'A' (1st), 2*1-1=1. For 'C' (3rd), 2*3-1=5. So the size is 2*(letter_pos) -1.
+
+Wait, no. Wait, 'C' is the third letter. The diamond for 'C' has 5 rows. So yes, 2n-1 where n is the position. So for 'E', which is the 5th letter, the diamond has 9 rows.
+
+So the first step is to find the position of the given letter. For example, 'A' is 1, 'B' is 2, up to 'Z' as 26.
+
+Once I have the size, I can figure out each row.
+
+Each row has a certain number of leading spaces, then some letters, then some trailing spaces. Wait, but the problem says that all rows have as many trailing spaces as leading spaces. So the total length is 2*(size-1) +1? Or wait, no. Let's see.
+
+Wait, for 'C', the diamond is 5 rows. Each row's length is 5 characters? Or is it 5*2 -1? Wait, looking at the example for 'C', each row is 5 characters. Like the first row is 'A' with two dots on each side, making 5 characters. So the width is 2n -1, where n is the position of the letter. So for 'C', n=3, width is 5.
+
+So each row is of length 2n -1, where n is the position of the given letter.
+
+So for each row, I need to calculate the leading spaces, then the letters, then the trailing spaces. But wait, the trailing spaces are equal to the leading spaces. So the total length is 2*(leading spaces) + letters part.
+
+Wait, but the letters part can be one or two letters. For example, in the 'C' example, the first row is 'A' with two dots on each side. So the letters part is just 'A', and leading and trailing spaces are two each.
+
+Wait, no. Wait, the first row is 'A' in the center. So for 'C', the first row is 'A' in the middle of 5 characters. So leading spaces are 2, then 'A', then trailing spaces 2. So the row is '  A  ' (but with dots as spaces in the example).
+
+So for each row, the number of leading spaces depends on the row's position.
+
+Let me think about how to model each row.
+
+The diamond is symmetric both vertically and horizontally. So for each row i (starting from 0), there's a corresponding row from the bottom.
+
+The middle row is the widest, which is the given letter. So for 'C', the middle row is the third row (0-based index 2), which is 'C···C' (but in the example, it's 'C···C' which is 5 characters, but wait, no, in the example for 'C', the middle row is 'C···C' which is 5 characters? Wait, no, the example shows 'C···C' as the third row, which is 5 characters. So the letters are 'C' and 'C', with three spaces in between.
+
+Wait, no. Let's look at the example for 'C':
+
+Row 0: ··A·· → 5 characters
+Row 1: ·B·B· → 5
+Row 2: C···C → 5
+Row 3: ·B·B· → 5
+Row 4: ··A·· →5
+
+So each row is 5 characters long. So for a given letter, the width is 2n -1, where n is the position of the letter. So for 'C', n=3, width is 5.
+
+So for each row, I need to calculate the leading spaces, then the letters, then the trailing spaces.
+
+The letters in each row depend on the row's distance from the top. For the top half, the letters increase, and for the bottom, they decrease.
+
+Let me model the rows.
+
+The diamond has a height of 2n -1 rows. For each row i in 0..(2n-2), I need to determine the letters and the spaces.
+
+Wait, no. Wait, for 'C', the height is 5 rows, which is 2*3 -1 =5. So for each row i from 0 to 4.
+
+The middle row is at i = n-1. For 'C', n=3, middle row is i=2.
+
+For each row i, the distance from the middle is d = abs(i - (n-1)).
+
+Wait, perhaps another approach: for each row, the level is determined by how far it is from the top. For the top half, the letters increase, and for the bottom, they decrease.
+
+Wait, perhaps for each row, the current level is the minimum of (i, 2n-2 -i). Because the diamond is symmetric.
+
+Wait, maybe not. Let's think differently.
+
+The diamond is built in such a way that each row has a certain number of letters. The top row has one 'A', the next row has two 'B's, and so on until the middle row has two 'C's (for 'C' case). Wait, no: in the 'C' example, the middle row is 'C···C' which is two 'C's. So for each row, the number of letters is 2*(current level) +1? Or perhaps not.
+
+Wait, perhaps the number of letters per row is 2k +1, where k is the level. Or maybe not. Let's see.
+
+Wait, for 'C', the rows are:
+
+Row 0: A → 1 letter
+Row 1: B B → 2 letters
+Row 2: C C → 2 letters
+Wait, no, in the example, row 2 is 'C···C' which is two 'C's separated by three spaces. So the letters are two, but the row is 5 characters.
+
+Hmm, perhaps each row has two letters except the first and last. Wait, the first and last rows have one letter each. All other rows have two letters.
+
+Wait, looking at the examples:
+
+For 'C', the first row is 'A' (one letter), then 'B·B' (two letters), then 'C···C' (two letters), then again 'B·B', then 'A'. So yes, except the first and last rows, all have two letters.
+
+So for each row, except the first and last, the letters are two identical letters.
+
+So the approach is:
+
+- For each row i (0-based), determine the current letter.
+
+- Determine the number of leading spaces.
+
+- Then, the letters part: if it's the first or last row, one letter. Else, two letters.
+
+- Then, the trailing spaces equal to leading spaces.
+
+So, how to find the current letter for each row.
+
+The top half (rows 0 to n-2) have letters increasing from 'A' to the given letter. The middle row is the given letter. The bottom half (rows n to 2n-2) have letters decreasing back to 'A'.
+
+Wait, for 'C' (n=3), rows 0,1,2,3,4.
+
+Middle row is 2.
+
+Rows 0: 'A' → level 0.
+
+Row 1: 'B' → level 1.
+
+Row 2: 'C' → level 2.
+
+Row 3: 'B' → level 1.
+
+Row 4: 'A' → level 0.
+
+So for row i, the level is min(i, 2n-2 -i). Because for i=0, level is 0. For i=1, level is 1. For i=2, level is 2. For i=3, level is 1 (since 2n-2 -i is 4-3=1). For i=4, level is 0.
+
+So the current letter is 'A' + level.
+
+So for each row i, the current letter is 'A' + level, where level is min(i, (2n-2) -i).
+
+Wait, but for 'C', n=3, 2n-2=4. So for i=3, (2n-2 -i) is 4-3=1. So level is 1.
+
+Yes.
+
+So the current letter is 'A' + level.
+
+So for each row, the current letter is determined by level.
+
+Now, the number of leading spaces.
+
+Looking at the 'C' example:
+
+Row 0: two leading spaces, then 'A', then two trailing.
+
+Row 1: one leading space, then 'B', then a space, then 'B', then one trailing.
+
+Wait, no. Wait, the row is ·B·B·. So leading spaces are one, then 'B', then a space, then 'B', then one trailing space. So the letters part is 'B·B', which is three characters, but wait, no. The row is 5 characters. So leading spaces are 1, letters are 'B·B' (three characters?), but that would make 1 + 3 +1 =5. Wait, no, because 1 + 3 is 4, plus 1 is 5. So the letters part is three characters.
+
+Wait, but in the 'C' example, the row is ·B·B·. So the letters are 'B' and 'B' with a space in between. So the letters part is 'B·B', which is three characters.
+
+Wait, but for the middle row, it's 'C···C' which is five characters. So the letters are 'C' and 'C' with three spaces in between. So the letters part is five characters.
+
+Wait, no. Wait, the row is 'C···C' which is 5 characters. So the letters are 'C' and 'C' with three spaces in between. So the letters part is 5 characters.
+
+Wait, but that's the middle row. So for the middle row, the letters are two letters with (2n -3) spaces between them. Because for 'C', 2n-3 is 3, which is the number of spaces between the two 'C's.
+
+Wait, perhaps the number of spaces between the two letters is 2*(n - level -1) -1.
+
+Wait, let's think for 'C' (n=3):
+
+Row 0: level 0. Letters: 'A' → one letter. So leading spaces are (n - level -1) = 3-0-1=2. So leading spaces are 2.
+
+Row 1: level 1. Letters: 'B' and 'B'. The number of spaces between them is 2*(n - level -1) -1 = 2*(3-1-1) -1 = 2*(1) -1=1. So the letters part is 'B' + ' ' *1 + 'B' → 'B B' (but in the example, it's 'B·B·' but wait, the row is ·B·B·, which is 5 characters. So leading spaces are 1, letters are 'B·B', which is 3 characters, trailing spaces 1. So the letters part is 3.
+
+Wait, perhaps the letters part is 2*level +1.
+
+Wait, for row 0, level 0: 2*0 +1=1 → correct.
+
+Row 1, level 1: 2*1 +1=3 → correct.
+
+Row 2, level 2: 2*2 +1=5 → correct.
+
+So the letters part is 2*level +1 characters.
+
+But wait, for the middle row, level is 2, letters part is 5. So for 'C', the letters part is 'C···C', which is 5 characters. So yes, 2*level +1.
+
+So the letters part is constructed as follows:
+
+If it's the first or last row (level 0), then it's a single letter.
+
+Else, it's two letters with (2*(n - level -1) -1) spaces between them.
+
+Wait, let's see for 'C' row 1:
+
+n=3, level=1.
+
+spaces between letters: 2*(3 -1 -1) -1 = 2*(1) -1=1. So letters are 'B' + ' ' *1 + 'B' → 'B B'.
+
+But in the example, the row is ·B·B·, which is 5 characters. So leading spaces are 1, letters part is 3, trailing spaces 1.
+
+So the letters part is 'B·B' (3 characters), which is correct.
+
+So the letters part is:
+
+if level == 0 → single letter.
+
+else → two letters with (2*(n - level -1) -1) spaces between.
+
+So for each row, the letters part is built as:
+
+if level == 0 → String of current_letter.
+
+else → current_letter + spaces + current_letter.
+
+Where spaces is a string of (2*(n - level -1) -1) spaces.
+
+Wait, but for the middle row (level = n-1), the spaces between letters would be 2*(n - (n-1) -1) -1 = 2*(0) -1= -1. That can't be right.
+
+Wait, for the middle row, level is n-1. So for 'C', n=3, level=2.
+
+So 2*(3 -2 -1) -1 = 2*(0) -1= -1. That's a problem.
+
+Hmm, perhaps I made a mistake in the formula.
+
+Wait, perhaps the number of spaces between the two letters is (2*(n - level -1) -1). But for the middle row, level is n-1, so n - level -1 is 0. So 2*0 -1= -1. That's negative, which is wrong.
+
+So perhaps the formula is different.
+
+Wait, let's think about the middle row. For 'C', the middle row is 'C···C' which is 5 characters. So the two 'C's are separated by three spaces. So the number of spaces is 3.
+
+Which is 2*(n - level -1) +1? For 'C', n=3, level=2.
+
+2*(3-2-1) +1 = 2*(0) +1=1. No, that's not 3.
+
+Wait, perhaps the number of spaces is 2*(n - level -1) -1.
+
+Wait, for 'C' middle row: 2*(3-2-1) -1= 2*(0) -1= -1. No.
+
+Hmm, maybe I should approach this differently.
+
+Looking at the 'C' example:
+
+Row 0: level 0 → 1 letter, leading spaces 2.
+
+Row 1: level 1 → 2 letters, leading spaces 1.
+
+Row 2: level 2 → 2 letters, leading spaces 0.
+
+Wait, no. Wait, for row 2, the leading spaces are 0. So the letters are 'C···C' which is 5 characters.
+
+So the letters part is 5 characters, which is 2*level +1 = 5.
+
+So the letters part is correct.
+
+But how to get the spaces between the letters.
+
+In row 2, the letters are 'C' and 'C', with three spaces between. So the letters part is 'C' + '   ' + 'C' → 'C   C'.
+
+So the number of spaces is 3.
+
+Which is 2*(n - level -1) +1.
+
+Wait, for n=3, level=2: 2*(3-2-1) +1= 2*(0) +1=1. No, that's not 3.
+
+Hmm.
+
+Wait, perhaps the number of spaces between the two letters is 2*(n - level -1) -1.
+
+Wait, for row 2, n=3, level=2: 2*(3-2-1) -1= 2*(0) -1= -1. No.
+
+Alternatively, perhaps the number of spaces is 2*(n - level -1) +1.
+
+Wait, for row 2: 2*(3-2-1) +1= 2*(0) +1=1. No.
+
+Hmm, perhaps I'm approaching this wrong. Let's think about the letters part.
+
+For a given level, the letters part is 2*level +1 characters.
+
+In the middle row, level is n-1, so letters part is 2*(n-1)+1 = 2n-1. Which is the same as the width of the diamond. So the letters part is the entire row, which is correct.
+
+Wait, but in the middle row, the letters are two letters with (2n-3) spaces between them. Because for 'C', 2n-3=3, which is correct.
+
+So for the middle row, the letters part is current_letter + (2n-3) spaces + current_letter.
+
+So for general case, the number of spaces between the two letters is 2*(n - level -1) -1.
+
+Wait, let's test for 'C' middle row:
+
+n=3, level=2.
+
+2*(3-2-1) -1= 2*(0) -1= -1. No.
+
+Hmm, perhaps the formula is 2*(n - level -1) -1.
+
+Wait, that's not working for the middle row.
+
+Alternatively, perhaps the number of spaces is 2*(n - level -1) -1.
+
+Wait, for row 1 in 'C' example:
+
+n=3, level=1.
+
+2*(3-1-1) -1= 2*(1) -1=1. So spaces between letters is 1. Which is correct, as the letters are 'B·B'.
+
+Yes, that works.
+
+For row 2 (middle row):
+
+n=3, level=2.
+
+2*(3-2-1) -1= 2*(0) -1= -1. That's a problem.
+
+Wait, perhaps the formula is 2*(n - level -1) -1, but only when level < n-1.
+
+Wait, but for the middle row, level is n-1, so n - level -1 is 0. So 2*0 -1= -1. That's not correct.
+
+Hmm, perhaps the formula for the spaces between letters is 2*(n - level -1) -1, but only when level >0 and level <n-1.
+
+Wait, but for the middle row, level is n-1, so the letters part is two letters with (2n-3) spaces between them.
+
+So perhaps the formula is:
+
+if level ==0 → single letter.
+
+else if level ==n-1 → two letters with (2n-3) spaces between.
+
+else → two letters with (2*(n - level -1) -1) spaces between.
+
+Wait, but that's adding more conditions.
+
+Alternatively, perhaps the number of spaces between letters is 2*(n - level -1) -1, but for the middle row, this would be 2*(n - (n-1) -1) -1= 2*(0) -1= -1. So perhaps we need to handle the middle row differently.
+
+Alternatively, perhaps the number of spaces between letters is 2*(n - level -1) -1, but when level is n-1, it's 2n-3.
+
+Wait, 2n-3 is equal to 2*(n - (n-1) -1) -1 → 2*(0) -1= -1. No.
+
+Hmm, perhaps I'm overcomplicating this.
+
+Let me think about the letters part for each row.
+
+For row i, the level is min(i, 2n-2 -i).
+
+The letters part is:
+
+if level ==0 → single letter.
+
+else if level ==n-1 → two letters with (2n-3) spaces between.
+
+else → two letters with (2*(n - level -1) -1) spaces between.
+
+Wait, for 'C' (n=3):
+
+Row 0: level 0 → single 'A'.
+
+Row 1: level 1 → two 'B's with 2*(3-1-1) -1= 2*1-1=1 space between.
+
+Row 2: level 2 → two 'C's with 2n-3=3 spaces between.
+
+Row 3: level 1 → same as row 1.
+
+Row 4: level 0 → same as row 0.
+
+Yes, that seems to fit.
+
+So the formula for the spaces between letters is:
+
+if level ==0 → no.
+
+else if level ==n-1 → 2n-3.
+
+else → 2*(n - level -1) -1.
+
+So that's the approach.
+
+Now, the leading spaces for each row.
+
+Looking at the 'C' example:
+
+Row 0: level 0 → leading spaces 2.
+
+Row 1: level 1 → leading spaces 1.
+
+Row 2: level 2 → leading spaces 0.
+
+Row 3: level 1 → leading spaces 1.
+
+Row 4: level 0 → leading spaces 2.
+
+So the leading spaces for a row is (n - level -1).
+
+Because for row 0, level 0: 3-0-1=2.
+
+Row 1, level 1: 3-1-1=1.
+
+Row 2, level 2: 3-2-1=0.
+
+Yes, that works.
+
+So leading_spaces = n - level -1.
+
+So for each row, leading_spaces = n - level -1.
+
+So now, putting it all together.
+
+The steps for each row are:
+
+1. Determine the level: level = min(i, 2n-2 -i).
+
+2. Determine the current_letter: 'A' + level.
+
+3. Determine leading_spaces: n - level -1.
+
+4. Determine the letters part:
+
+   a. if level ==0 → current_letter.
+
+   b. else if level ==n-1 → current_letter + ' '*(2n-3) + current_letter.
+
+   c. else → current_letter + ' '*(2*(n - level -1) -1) + current_letter.
+
+5. The row is leading_spaces * ' ' + letters_part + leading_spaces * ' '.
+
+Wait, but wait: the row should have leading_spaces, then letters_part, then leading_spaces. So the total length is 2*leading_spaces + length of letters_part.
+
+But the letters_part for level 0 is 1 character, for level 1 is 3, for level 2 is 5, etc.
+
+Wait, for 'C' row 1: letters_part is 'B·B' (3 characters), leading_spaces is 1. So the row is ' ' + 'B·B' + ' ' → ' B·B ', which is 5 characters.
+
+Yes.
+
+So the row is constructed as:
+
+String.duplicate(" ", leading_spaces) <> letters_part <> String.duplicate(" ", leading_spaces).
+
+Now, the letters_part is built as per the conditions.
+
+So now, the plan is:
+
+- Calculate n as the position of the given letter in the alphabet (e.g., 'A' is 1, 'B' is 2, etc.)
+
+- The diamond has 2n-1 rows.
+
+- For each row i in 0..(2n-2):
+
+   a. level = min(i, (2n-2) -i).
+
+   b. current_letter = 'A' + level.
+
+   c. leading_spaces = n - level -1.
+
+   d. if level ==0:
+
+      letters_part = current_letter.
+
+   e. else if level ==n-1:
+
+      letters_part = current_letter + String.duplicate(" ", 2n-3) + current_letter.
+
+   f. else:
+
+      spaces_between = 2*(n - level -1) -1.
+
+      letters_part = current_letter + String.duplicate(" ", spaces_between) + current_letter.
+
+   g. row = String.duplicate(" ", leading_spaces) <> letters_part <> String.duplicate(" ", leading_spaces).
+
+   h. add this row to the result.
+
+- Join all rows with newlines.
+
+Now, in Elixir, how to implement this.
+
+First, find the position of the given letter.
+
+letter is given as a char, e.g., 'C'.
+
+In Elixir, to get the position, we can convert it to its ASCII value.
+
+For example, 'A' is 65, 'B' is 66, etc.
+
+So n = letter - 'A' +1.
+
+Wait, 'A' is 65, so 65 -65 +1=1. Correct.
+
+So in Elixir:
+
+n = letter - ?A + 1.
+
+Then, the number of rows is 2n -1.
+
+For each row i in 0..(2n-2):
+
+level = min(i, (2n-2) -i).
+
+current_letter = ?A + level.
+
+leading_spaces = n - level -1.
+
+Then, build the letters_part.
+
+So in Elixir:
+
+letters_part = case level do
+  0 -> <<current_letter>>
+  n-1 -> <<current_letter>> <> String.duplicate(" ", 2*n -3) <> <<current_letter>>
+  _ -> <<current_letter>> <> String.duplicate(" ", 2*(n - level -1) -1) <> <<current_letter>>
+end
+
+Wait, but in Elixir, strings are handled as binaries, so using <<>> is more efficient.
+
+But perhaps it's easier to build the letters_part as a string.
+
+Wait, but for the case when level is 0, it's a single character.
+
+So perhaps:
+
+letters_part = if level == 0 do
+  <<current_letter>>
+else if level == n-1 do
+  <<current_letter>> <> String.duplicate(" ", 2*n -3) <> <<current_letter>>
+else
+  <<current_letter>> <> String.duplicate(" ", 2*(n - level -1) -1) <> <<current_letter>>
+end
+
+Wait, but in Elixir, the syntax is:
+
+letters_part = case level do
+  0 -> <<current_letter>>
+  ^n_minus_1 -> <<current_letter>> <> String.duplicate(" ", 2*n -3) <> <<current_letter>>
+  _ -> <<current_letter>> <> String.duplicate(" ", 2*(n - level -1) -1) <> <<current_letter>>
+end
+
+Wait, but n_minus_1 is n-1, which is a variable. So perhaps:
+
+n_minus_1 = n -1
+
+letters_part = case level do
+  0 -> <<current_letter>>
+  ^n_minus_1 -> <<current_letter>> <> String.duplicate(" ", 2*n -3) <> <<current_letter>>
+  _ -> <<current_letter>> <> String.duplicate(" ", 2*(n - level -1) -1) <> <<current_letter>>
+end
+
+Yes.
+
+Now, the leading_spaces is n - level -1.
+
+So the row is:
+
+row = String.duplicate(" ", leading_spaces) <> letters_part <> String.duplicate(" ", leading_spaces)
+
+But wait, in the 'C' example, row 1 is ·B·B·, which is 5 characters.
+
+So leading_spaces is 1, letters_part is 'B·B' (3 characters). So 1 +3 +1=5.
+
+Yes.
+
+So the row is built correctly.
+
+Now, putting it all together.
+
+So the function build_shape(letter) will:
+
+1. Calculate n = letter - ?A +1.
+
+2. If n is 1, return "A\n".
+
+3. Else, for each i from 0 to 2n-2:
+
+   a. level = min(i, (2n-2) -i).
+
+   b. current_letter = ?A + level.
+
+   c. leading_spaces = n - level -1.
+
+   d. build letters_part as per the case.
+
+   e. build row as leading_spaces spaces + letters_part + leading_spaces spaces.
+
+4. Join all rows with newlines.
+
+But wait, in the examples, the rows are separated by newlines, but in the function, the output is a single string with newlines.
+
+So in Elixir, the function will collect all the rows into a list, then join with "\n".
+
+Now, let's think about the code.
+
+Implementing this in Elixir.
+
+First, get n:
+
+n = letter - ?A + 1
+
+Then, the number of rows is 2n -1.
+
+Then, for each i in 0..(2n-2):
+
+level = min(i, (2n-2) -i)
+
+current_letter = ?A + level
+
+leading_spaces = n - level -1
+
+Then, build letters_part.
+
+So in code:
+
+def build_shape(letter) do
+  n = letter - ?A + 1
+  rows = []
+  n_minus_1 = n -1
+  (0..(2*n -2)) |> Enum.each do |i|
+    level = min(i, (2*n -2) -i)
+    current_letter = ?A + level
+    leading_spaces = n - level -1
+    letters_part = case level do
+      0 -> <<current_letter>>
+      ^n_minus_1 -> <<current_letter>> <> String.duplicate(" ", 2*n -3) <> <<current_letter>>
+      _ -> <<current_letter>> <> String.duplicate(" ", 2*(n - level -1) -1) <> <<current_letter>>
+    end
+    row = String.duplicate(" ", leading_spaces) <> letters_part <> String.duplicate(" ", leading_spaces)
+    rows = [row | rows]
+  end
+  rows = Enum.reverse(rows)
+  Enum.join(rows, "\n")
+end
+
+Wait, no. Because in the code above, for each i, we are adding the row to the rows list, but in the order of i=0,1,2,3,4 for 'C' case. So the rows list is built in order, but then we reverse it. Wait, no, because in the code above, rows = [row | rows], which prepends each row to the list. So for i=0, rows becomes [row0]. For i=1, rows becomes [row1, row0]. So when we reverse, it becomes [row0, row1, ...], which is correct.
+
+Wait, no. Because when i increases, the rows are added in reverse order. So for i=0, the row is added first, then i=1, row is added before, etc. So the list is built in reverse order. So when we reverse it, it's correct.
+
+Wait, let's see for 'C' case:
+
+i=0: row0 is '  A  ' (but in the example, it's ··A··, which is 5 characters). So row0 is '  A  '.
+
+rows after i=0: [row0]
+
+i=1: row1 is ' B·B '.
+
+rows becomes [row1, row0]
+
+i=2: row2 is 'C···C'.
+
+rows becomes [row2, row1, row0]
+
+i=3: row3 is ' B·B '.
+
+rows becomes [row3, row2, row1, row0]
+
+i=4: row4 is '  A  '.
+
+rows becomes [row4, row3, row2, row1, row0]
+
+Then, we reverse the rows list, which becomes [row0, row1, row2, row3, row4].
+
+Which is the correct order.
+
+Yes.
+
+So the code seems correct.
+
+Testing for 'A' case:
+
+n=1.
+
+rows = for i in 0..0:
+
+i=0:
+
+level = min(0, 0) =0.
+
+current_letter = 65 +0=65 → 'A'.
+
+leading_spaces =1-0-1=0.
+
+letters_part: level 0 → 'A'.
+
+row: 0 spaces + 'A' + 0 spaces → 'A'.
+
+rows = [row0]
+
+Then, rows is reversed → [row0].
+
+joined with newlines → "A".
+
+Which is correct.
+
+Another test case: 'E' (n=5).
+
+The middle row is level 4.
+
+letters_part: 'E' + 2*5-3=7 spaces + 'E' → 'E' followed by 7 spaces and 'E' → 'E       E' (9 characters).
+
+Yes.
+
+So the code should handle this.
+
+Now, in Elixir, the function is written as:
+
+def build_shape(letter) do
+  n = letter - ?A + 1
+  rows = []
+  n_minus_1 = n - 1
+  (0..(2 * n - 2)) |> Enum.each do |i|
+    level = min(i, (2 * n - 2) - i)
+    current_letter = ?A + level
+    leading_spaces = n - level - 1
+    letters_part = case level do
+      0 -> <<current_letter>>
+      ^n_minus_1 -> <<current_letter>> <> String.duplicate(" ", 2 * n - 3) <> <<current_letter>>
+      _ -> <<current_letter>> <> String.duplicate(" ", 2 * (n - level - 1) - 1) <> <<current_letter>>
+    end
+    row = String.duplicate(" ", leading_spaces) <> letters_part <> String.duplicate(" ", leading_spaces)
+    rows = [row | rows]
+  end
+  rows = Enum.reverse(rows)
+  Enum.join(rows, "\n")
+end
+
+Wait, but in Elixir, the syntax is a bit different. The Enum.each is a function that takes a function as an argument. So perhaps the code should be written as:
+
+Enum.each(0..(2 * n - 2), fn i -> ... end)
+
+But in the code above, it's written as (0..(2n-2)) |> Enum.each do |i| ... end.
+
+Which is correct.
+
+But in Elixir, the syntax for the case statement is a bit different. Also, the way to create a string from a character is using <<>>.
+
+Wait, in Elixir, <<current_letter>> is a binary, but in the code, letters_part is built as a binary, and then row is built as a string.
+
+Wait, but in Elixir, String.duplicate expects a string, and <<current_letter>> is a binary. So perhaps it's better to convert current_letter to a string.
+
+Wait, current_letter is an integer representing the ASCII code. So in Elixir, to get the string, we can use <<current_letter>> which is a binary, but when we concatenate with other strings, it's better to convert it to a string.
+
+Alternatively, perhaps it's better to build the letters_part as a string.
+
+So, current_letter_str = <<current_letter>>.
+
+But in Elixir, <<current_letter>> is a binary of length 1.
+
+So, for example, current_letter = 66, <<current_letter>> is "B".
+
+So, in the code, <<current_letter>> is a binary, and String.duplicate(" ", ...) is a string.
+
+Wait, but in Elixir, you can't concatenate binaries and strings directly. So perhaps it's better to convert <<current_letter>> to a string.
+
+Alternatively, perhaps it's better to build the letters_part as a binary.
+
+But perhaps it's easier to build the letters_part as a string.
+
+So, perhaps:
+
+current_letter_str = <<current_letter>> |> String.from_charlist()
+
+But wait, in Elixir, <<current_letter>> is a binary, and String.from_charlist() converts a list of integers to a string. So perhaps it's better to use:
+
+current_letter_str = <<current_letter>> |> String.new()
+
+Wait, no, String.new/1 takes a binary and returns a string.
+
+So, current_letter_str = String.new(<<current_letter>>)
+
+But perhaps it's easier to use:
+
+current_letter_str = <<current_letter>> |> to_string()
+
+But in Elixir, to_string/1 converts a binary to a string.
+
+So, current_letter_str = to_string(<<current_letter>>)
+
+But perhaps it's easier to build the letters_part as a string.
+
+Alternatively, perhaps the code can be written as:
+
+letters_part = case level do
+  0 -> to_string(<<current_letter>>)
+  ^n_minus_1 -> to_string(<<current_letter>>) <> String.duplicate(" ", 2*n -3) <> to_string(<<current_letter>>)
+  _ -> to_string(<<current_letter>>) <> String.duplicate(" ", 
+</think>

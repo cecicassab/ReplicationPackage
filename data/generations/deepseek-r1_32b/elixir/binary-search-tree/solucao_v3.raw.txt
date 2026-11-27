@@ -1,0 +1,380 @@
+<think>
+Okay, I need to solve this problem where I have to implement a Binary Search Tree in Elixir. The functions I need to write are new, insert, and in_order. Let me think about each of them step by step.
+
+First, the new function. It's supposed to create a new BST with the root's value as the given data. So, the new function should return a map with keys :data, :left, and :right. The left and right should be nil initially. So, for example, new(4) would return %{data: 4, left: nil, right: nil}.
+
+Next, the insert function. This function takes a tree and data, and inserts a new node into the correct position in the BST. The BST property is that for any node, all nodes in the left subtree have data less than or equal to the current node's data, and all nodes in the right subtree have data greater than the current node's data.
+
+So, the insert function needs to traverse the tree starting from the root. For each node, compare the data to be inserted with the current node's data. If the new data is less than or equal to the current node's data, we go to the left child. If it's greater, we go to the right child. We continue this until we find a spot where the left or right is nil, and then we create a new node there.
+
+Wait, but what about when the tree is empty? Oh, wait, the insert function is called on a tree, which is a node. So the initial tree is created with new, so it's not empty. So in the insert function, we can assume that the tree is a valid node.
+
+So, the insert function can be implemented recursively. Let's think about the steps:
+
+1. If the tree is nil, create a new node with the data and return it. But wait, in our case, the insert function is called on an existing tree, so maybe this case isn't necessary. Or perhaps, the function is called with a nil tree, but according to the starter code, the first argument is a bst_node, which is a map, so it can't be nil. So perhaps the insert function is always called on a non-nil tree.
+
+Wait, looking back at the starter code, the insert function's first argument is a bst_node, which is a map. So the function is always given a non-nil tree. So the initial tree is not nil.
+
+So, in the insert function, we start with the given tree. We compare the data to the current node's data.
+
+If the data is less than or equal to the current node's data, we check if the left child is nil. If it is, we create a new node there. If not, we recursively call insert on the left subtree.
+
+Similarly, if the data is greater than the current node's data, we check the right child. If it's nil, create a new node. Otherwise, recursively call insert on the right subtree.
+
+So, the function can be written as:
+
+def insert(tree, data) do
+  if data <= tree.data do
+    if tree.left == nil do
+      %{tree | left: new(data)}
+    else
+      insert(tree.left, data)
+    end
+  else
+    if tree.right == nil do
+      %{tree | right: new(data)}
+    else
+      insert(tree.right, data)
+    end
+  end
+end
+
+Wait, but in Elixir, when you modify a map, you use the %{map | key: value} syntax. So, when we create a new node, we can't just assign it to tree.left. Instead, we need to create a new map where the left is updated.
+
+Wait, but in the insert function, when we're at a node and decide to insert to the left, we check if the left is nil. If it is, we create a new node and set it as the left child. So, for example, if the current node's left is nil, we replace it with a new node.
+
+But in Elixir, since maps are immutable, we can't modify the tree in place. So, each time we insert, we create a new map that's a copy of the current tree, but with the left or right updated.
+
+Wait, but in the insert function, when we're at a node and decide to insert to the left, we check if the left is nil. If it is, we create a new node and set it as the left. So, for example, if the current node's left is nil, we replace it with a new node.
+
+But in the code above, when we do insert(tree.left, data), that's a recursive call. So, the function will traverse down the left subtree until it finds a spot to insert.
+
+Wait, but in the code above, when the current node's left is not nil, we call insert on the left subtree. But the insert function returns a new node, which is the updated subtree. So, we need to update the current node's left with the returned value.
+
+Wait, no. Because in the code above, when we call insert on tree.left, it returns the updated subtree. So, for example, if the left subtree was nil, we create a new node and return it. But in the case where the left subtree is not nil, we recursively call insert on it, which will modify that subtree and return the new root of that subtree.
+
+So, in the code above, the function is correct because when we call insert on the left, it returns the new left subtree, which we can then assign to the current node's left.
+
+Wait, but in the code I wrote earlier, when data <= tree.data, and tree.left is nil, we create a new node and return it. But wait, no. Because in that case, the function would return the new node, which is the left child. But the current node's left is being set to that new node.
+
+Wait, no. Let me think again. The function is called on the current tree. If the data is <= current data, and the left is nil, then we create a new node and set it as the left child. So, the function returns the current tree with the left updated.
+
+Wait, no. Because in the code I wrote, when data <= tree.data and tree.left is nil, I return a new map where the left is set to new(data). So, the function returns the updated tree. So, in the case where the left was nil, the function returns the current tree with left set to the new node.
+
+But when the left is not nil, the function calls insert on the left subtree. That function call returns the updated left subtree. So, the current tree's left is updated to this new subtree.
+
+Wait, but in the code I wrote earlier, I didn't capture that. Let me see:
+
+In the code:
+
+if data <= tree.data do
+  if tree.left == nil do
+    %{tree | left: new(data)}
+  else
+    insert(tree.left, data)
+  end
+else
+  ...
+end
+
+Wait, but in the else clause, when tree.left is not nil, we call insert on tree.left, which returns the updated left subtree. But the current tree's left is not updated. So, the function would return the result of insert on the left subtree, which is the updated left subtree, but the current node's left is not updated.
+
+Wait, that's a problem. Because the function is supposed to return the updated tree. So, in the case where the data is <= current node's data and the left is not nil, we need to insert into the left subtree, which returns the updated left subtree. Then, the current node's left should be set to this updated subtree.
+
+So, the code should be:
+
+if data <= tree.data do
+  if tree.left == nil do
+    %{tree | left: new(data)}
+  else
+    left = insert(tree.left, data)
+    %{tree | left: left}
+  end
+else
+  if tree.right == nil do
+    %{tree | right: new(data)}
+  else
+    right = insert(tree.right, data)
+    %{tree | right: right}
+  end
+end
+
+Ah, right. Because when the left is not nil, we recursively insert into the left subtree, which returns the updated left subtree. Then, we need to create a new tree where the left is updated to this new subtree.
+
+So, in the code, after inserting into the left, we have to update the current node's left.
+
+So, the code should be adjusted to capture that.
+
+So, the insert function would look like this:
+
+def insert(tree, data) do
+  if data <= tree.data do
+    if tree.left == nil do
+      %{tree | left: new(data)}
+    else
+      left = insert(tree.left, data)
+      %{tree | left: left}
+    end
+  else
+    if tree.right == nil do
+      %{tree | right: new(data)}
+    else
+      right = insert(tree.right, data)
+      %{tree | right: right}
+    end
+  end
+end
+
+Yes, that makes sense.
+
+Now, the in_order function. It needs to traverse the tree in-order and return a list of each node's data.
+
+In-order traversal is: left subtree, current node, right subtree.
+
+So, the function can be implemented recursively as:
+
+def in_order(tree) do
+  in_order(tree.left) ++ [tree.data] ++ in_order(tree.right)
+end
+
+But wait, what if the tree is nil? Because in the in_order function, if the tree is nil, it should return an empty list.
+
+Wait, looking at the starter code, the in_order function's argument is a bst_node, which is a map. So, the function is called on a non-nil tree. So, perhaps the function doesn't need to handle nil.
+
+But wait, what about when the tree is empty? No, because the in_order function is called on a tree, which is a node. So, the function can assume that the tree is a valid node.
+
+Wait, no. Because in the in_order function, when it's called on a node, it will recursively call on the left and right children, which could be nil. So, the function needs to handle the case where the tree is nil.
+
+Wait, but according to the starter code, the in_order function's argument is a bst_node, which is a map. So, the function is called on a non-nil tree. But when it's traversing, the left or right could be nil.
+
+So, perhaps the in_order function should handle the case where the tree is nil by returning an empty list.
+
+So, the function can be written as:
+
+def in_order(nil) do
+  []
+end
+
+def in_order(tree) do
+  in_order(tree.left) ++ [tree.data] ++ in_order(tree.right)
+end
+
+But in Elixir, functions are defined with specific patterns. So, the first clause would match when the argument is nil, and the second when it's a map.
+
+But in the starter code, the in_order function is defined as taking a bst_node, which is a map. So, perhaps the function is only called with a non-nil tree. But during traversal, the left and right could be nil, so the function needs to handle that.
+
+Wait, but in Elixir, when you call a function with a nil, it will look for a clause that matches nil. So, in the in_order function, we can have two clauses: one for nil, which returns an empty list, and another for the tree.
+
+So, the in_order function would be:
+
+def in_order(nil) do
+  []
+end
+
+def in_order(tree) do
+  in_order(tree.left) ++ [tree.data] ++ in_order(tree.right)
+end
+
+Yes, that should work.
+
+So, putting it all together:
+
+The new function returns a map with data, left, and right as nil.
+
+The insert function recursively finds the correct spot to insert the new node, updating the left or right as needed.
+
+The in_order function traverses the tree in-order, collecting the data into a list.
+
+Now, let me think about possible test cases.
+
+For example, inserting 4, then 2, then 6, then 3, then 1, 5, 7.
+
+The in_order traversal should return [1,2,3,4,5,6,7].
+
+Let me see:
+
+After inserting 4, the tree is just 4.
+
+Insert 2: left of 4 is 2.
+
+Insert 6: right of 4 is 6.
+
+Insert 3: right of 2 is 3.
+
+Insert 1: left of 2 is 1.
+
+Insert 5: left of 6 is 5.
+
+Insert 7: right of 6 is 7.
+
+In_order traversal would be 1, 2, 3, 4, 5, 6, 7.
+
+Yes.
+
+Another test case: inserting in a different order.
+
+What about inserting 5, then 3, then 7, then 2, then 4, then 6, then 8.
+
+In_order should be [2,3,4,5,6,7,8].
+
+Yes.
+
+Now, what about inserting duplicates? For example, inserting 4 again.
+
+Since the condition is data <= current.data, the new 4 would be inserted to the left of the existing 4.
+
+But wait, in the BST, the left subtree can have data <= current node's data. So, inserting another 4 would go to the left.
+
+So, the in_order traversal would include the new 4 after the existing 4's left subtree.
+
+Wait, no. Because in the in_order traversal, it's left, current, right. So, if the new 4 is inserted as the left child of the existing 4, then in_order would process the new 4 before the existing 4.
+
+Wait, no. Because the existing 4's left is now the new 4. So, in_order would first process the new 4's left (nil), then the new 4's data, then the new 4's right (nil). Then, it would process the existing 4's data, and then the right subtree.
+
+So, the in_order list would have the new 4 before the existing 4.
+
+But according to the problem statement, the left subtree contains data less than or equal to the current node's data. So, inserting another 4 is allowed.
+
+So, the code should handle that.
+
+I think the code handles that correctly.
+
+Another edge case: inserting a single node, then in_order returns a list with that node's data.
+
+Yes.
+
+Another case: inserting all nodes to the left, e.g., 5,4,3,2,1. In_order would be [1,2,3,4,5].
+
+Yes.
+
+So, the code seems to handle these cases.
+
+Now, let me think about the Elixir implementation.
+
+In the new function, it's straightforward:
+
+def new(data) do
+  %{data: data, left: nil, right: nil}
+end
+
+Yes.
+
+In the insert function, as discussed earlier.
+
+In the in_order function, as discussed.
+
+Wait, but in Elixir, when you have a function with multiple clauses, the order matters. So, the in_order function should have the nil clause first, otherwise, the second clause (which expects a map) would match the nil and cause an error.
+
+Wait, no. Because in Elixir, the function clauses are matched in order. So, if the first clause is def in_order(nil), then when the function is called with nil, it will match that clause. Otherwise, it will match the second clause.
+
+So, the in_order function should be written as:
+
+def in_order(nil) do
+  []
+end
+
+def in_order(tree) do
+  in_order(tree.left) ++ [tree.data] ++ in_order(tree.right)
+end
+
+Yes.
+
+So, putting it all together, the code should be:
+
+defmodule BinarySearchTree do
+  @type bst_node :: %{data: any, left: bst_node | nil, right: bst_node | nil}
+
+  def new(data) do
+    %{data: data, left: nil, right: nil}
+  end
+
+  def insert(tree, data) do
+    if data <= tree.data do
+      if tree.left == nil do
+        %{tree | left: new(data)}
+      else
+        left = insert(tree.left, data)
+        %{tree | left: left}
+      end
+    else
+      if tree.right == nil do
+        %{tree | right: new(data)}
+      else
+        right = insert(tree.right, data)
+        %{tree | right: right}
+      end
+    end
+  end
+
+  def in_order(nil) do
+    []
+  end
+
+  def in_order(tree) do
+    in_order(tree.left) ++ [tree.data] ++ in_order(tree.right)
+  end
+end
+
+Wait, but in the insert function, when the tree is nil, but according to the starter code, the insert function is called with a non-nil tree. So, the function doesn't need to handle the nil case. But in our code, it's not necessary because the function is called on a non-nil tree.
+
+Wait, but in the insert function, the first argument is a non-nil tree. So, the function can assume that tree is not nil.
+
+So, the code is correct.
+
+I think this should solve the problem.
+
+</think>
+To solve this problem, we need to implement a Binary Search Tree (BST) in Elixir. The BST will support inserting nodes and traversing the tree in-order to return a sorted list of the node values.
+
+### Approach
+1. **Binary Search Tree (BST) Structure**: Each node in the BST contains a value, a left child, and a right child. The left subtree of a node contains only nodes with values less than or equal to the node's value, and the right subtree contains only nodes with values greater than the node's value.
+
+2. **Insertion**: To insert a new node into the BST, we start at the root and traverse the tree according to the BST properties. If the new value is less than or equal to the current node's value, we move to the left child; otherwise, we move to the right child. This process continues until we find a spot where the left or right child is `nil`, at which point we insert the new node.
+
+3. **In-order Traversal**: This traversal visits nodes in the left subtree, then the root, and finally the right subtree. This results in a sorted list of the node values.
+
+### Solution Code
+```elixir
+defmodule BinarySearchTree do
+  @type bst_node :: %{data: any, left: bst_node | nil, right: bst_node | nil}
+
+  def new(data) do
+    %{data: data, left: nil, right: nil}
+  end
+
+  def insert(tree, data) do
+    if data <= tree.data do
+      if tree.left == nil do
+        %{tree | left: new(data)}
+      else
+        left = insert(tree.left, data)
+        %{tree | left: left}
+      end
+    else
+      if tree.right == nil do
+        %{tree | right: new(data)}
+      else
+        right = insert(tree.right, data)
+        %{tree | right: right}
+      end
+    end
+  end
+
+  def in_order(nil) do
+    []
+  end
+
+  def in_order(tree) do
+    in_order(tree.left) ++ [tree.data] ++ in_order(tree.right)
+  end
+end
+```
+
+### Explanation
+1. **new/1 Function**: This function initializes a new BST node with the given data and sets both left and right children to `nil`.
+
+2. **insert/2 Function**: This function inserts a new node into the BST. It recursively traverses the tree to find the correct position for the new node based on the BST properties. If the new value is less than or equal to the current node's value, it moves to the left subtree; otherwise, it moves to the right subtree. When a `nil` child is found, the new node is inserted there.
+
+3. **in_order/1 Function**: This function performs an in-order traversal of the BST. It recursively visits the left subtree, then the current node, and finally the right subtree. The result is a list of node values in ascending order.
+
+This approach ensures that the BST maintains its properties efficiently, allowing for quick insertions and in-order traversals to retrieve sorted data.

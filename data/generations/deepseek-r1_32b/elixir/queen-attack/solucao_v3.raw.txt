@@ -1,0 +1,302 @@
+<think>
+Okay, I need to solve this problem where I have to determine if two queens on a chessboard can attack each other. Let's think about how to approach this.
+
+First, I remember that a queen can attack in the same row, same column, or same diagonal. So, for two queens to attack each other, at least one of these conditions must be true.
+
+The chessboard is 8x8, and the positions are given as coordinates. For example, c5 is column 2, row 3 (since it's zero-indexed). So, each queen's position is a tuple of two integers: {column, row}.
+
+The problem is to write an Elixir module called Queens. It has functions to create a new set of queens, to_string, and can_attack?.
+
+Let's start with the new function. The function takes a keyword list as options. So, the options should specify the positions of the white and black queens. For example, new([white: {2,3}, black: {5,6}]).
+
+In the new function, I need to create a struct Queens with the white and black positions. So, the struct is defined with those two fields. So, the new function will extract the white and black options from the keyword list. If they are not provided, perhaps default to some positions, but the problem says the function takes a keyword list, so maybe it's better to require both to be present. Or perhaps the function can have default values if not provided. Wait, looking at the starter code, the new function has a default of an empty list. So, perhaps if the options don't include white or black, the struct will have nil for those fields. But that might cause issues later. Hmm, but the problem says that the function is called with the positions, so perhaps the function expects that both are provided.
+
+So, in the new function, I'll extract the white and black positions from the options. So, something like:
+
+white_pos = Keyword.get(opts, :white, default)
+black_pos = Keyword.get(opts, :black, default)
+
+But what's the default? Maybe the problem expects that the function is called with both, so perhaps we can assume that the options include both. Or perhaps the function should raise an error if they are not provided. But the starter code doesn't specify that, so perhaps it's better to proceed under the assumption that the function is called correctly.
+
+Next, the to_string function. It needs to return a string representation of the board with the queens' positions. Hmm, how to represent the board. Each row is a string of 8 characters, with 'W' for white queen, 'B' for black queen, and '.' otherwise.
+
+Wait, but the board is 8x8, with rows 0 to 7. So, for each row, we need to create a string of 8 characters. For each cell, check if it's the white queen's position, black queen's, or empty.
+
+So, for each row in 0..7, create a string. For each column in 0..7, check if (column, row) is white's position, then 'W'; else if it's black's, then 'B'; else '.'.
+
+But wait, the rows in the chessboard are usually represented from top to bottom as 8 to 1, but in the problem, the positions are zero-indexed. So, for example, c5 is row 3 (since 5 is the fifth rank, but zero-indexed, so 4 would be row 4, but wait, maybe I'm getting confused. Wait, the problem says c5 is zero-indexed at column 2, row 3. So, the rows are 0 to 7, with 0 being the first row (like rank 1 in chess notation), and 7 being rank 8.
+
+So, when building the string, the first row in the output is row 0, which is the top of the board. So, for each row from 0 to 7, we create a line.
+
+So, the to_string function can loop through each row, then each column, and build the string accordingly.
+
+Now, the can_attack? function is the main part. We need to check if the two queens are in the same row, same column, or same diagonal.
+
+So, let's get the positions of the two queens. Let's say white is at (w_col, w_row), black is at (b_col, b_row).
+
+Same row: w_row == b_row.
+
+Same column: w_col == b_col.
+
+Same diagonal: the absolute difference between the columns equals the absolute difference between the rows. Because on a diagonal, the steps in columns and rows are equal.
+
+So, if (abs(w_col - b_col) == abs(w_row - b_row)), then they are on the same diagonal.
+
+So, if any of these three conditions is true, return true; else, false.
+
+So, putting it all together.
+
+Now, let's think about the functions.
+
+For the new function, the struct is created with the white and black positions. So, in the new function, we can extract the white and black from the opts. So, in Elixir, we can do:
+
+white = Keyword.get(opts, :white)
+black = Keyword.get(opts, :black)
+
+But what if they are not provided? The starter code's new function has a default of an empty list. So, if the function is called without any options, the struct will have nil for white and black. But that's probably not intended. So, perhaps the function should require that both are provided. But the starter code doesn't specify that, so perhaps it's better to proceed as per the starter code.
+
+Wait, the problem says that the function is called with the positions, so perhaps the function is always called with both :white and :black in the opts. So, in the new function, we can safely extract them.
+
+So, in the new function:
+
+def new(opts \\ []) do
+  white = Keyword.get(opts, :white)
+  black = Keyword.get(opts, :black)
+  %Queens{white: white, black: black}
+end
+
+Wait, but if the opts don't have :white or :black, then white and black will be nil. That might cause issues in other functions. So, perhaps the function should raise an error if either is missing. But the problem doesn't specify that, so perhaps it's better to proceed as per the starter code.
+
+Now, the to_string function.
+
+We need to generate a string that represents the board. Each row is a string of 8 characters, with 'W' for white, 'B' for black, and '.' otherwise.
+
+So, for each row in 0..7:
+
+row_str = Enum.map(0..7, fn col ->
+  if {col, row} == queens.white, do: 'W',
+  else if {col, row} == queens.black, do: 'B',
+  else: '.'
+end) |> Enum.join
+
+Then, collect all these row_str into a list, and join with newlines.
+
+Wait, but in the chessboard, the top row is row 0, which is the first line in the output. So, the order is correct.
+
+So, in code:
+
+def to_string(queens) do
+  board = Enum.map(0..7, fn row ->
+    Enum.map(0..7, fn col ->
+      if {col, row} == queens.white do
+        'W'
+      else if {col, row} == queens.black do
+        'B'
+      else
+        '.'
+      end
+    end) |> Enum.join
+  end) |> Enum.join("\n")
+  board
+end
+
+Wait, but what if the queens are on the same position? Then, both 'W' and 'B' would be in the same cell, but that's impossible in chess. So, perhaps the function should handle that, but the problem says that the function is given two queens, so perhaps it's assumed that they are on different positions.
+
+Now, the can_attack? function.
+
+We need to get the positions of the two queens.
+
+def can_attack?(queens) do
+  {w_col, w_row} = queens.white
+  {b_col, b_row} = queens.black
+
+  same_row = w_row == b_row
+  same_col = w_col == b_col
+  same_diagonal = abs(w_col - b_col) == abs(w_row - b_row)
+
+  same_row or same_col or same_diagonal
+end
+
+Wait, but what if the queens are on the same position? Then, same_row, same_col, same_diagonal would all be true. But in chess, two queens can't be on the same square, so perhaps the function is only called with valid positions. So, the function can proceed as is.
+
+Putting it all together.
+
+Wait, but in the new function, if the white or black positions are not provided, then the struct will have nil for those fields. So, in the can_attack? function, when trying to access queens.white, it would be nil, leading to a nil error. So, perhaps the new function should require that both are provided. But the starter code doesn't specify that, so perhaps it's better to proceed as per the starter code.
+
+Wait, but the problem says that the function is given the positions, so perhaps the function is always called with both :white and :black in the opts.
+
+So, the code should be correct.
+
+Testing the example given in the problem:
+
+White queen at c5 (column 2, row 3) and black at f2 (column 5, row 6).
+
+So, white is {2,3}, black is {5,6}.
+
+Check same row: 3 !=6 → no.
+
+Same column: 2 !=5 → no.
+
+Same diagonal: |2-5| =3, |3-6|=3 → yes. So, can_attack? returns true.
+
+Another test case: same row.
+
+White at {0,0}, black at {1,0} → same row → can attack.
+
+Another test case: same column.
+
+White at {0,0}, black at {0,1} → same column → can attack.
+
+Another test case: different row, column, and not on diagonal.
+
+White at {0,0}, black at {1,2} → |0-1|=1, |0-2|=2 → not same diagonal. So, can't attack.
+
+So, the function should return false.
+
+So, the code seems correct.
+
+Now, let's write the code.
+
+The new function:
+
+def new(opts \\ []) do
+  white = Keyword.get(opts, :white)
+  black = Keyword.get(opts, :black)
+  %Queens{white: white, black: black}
+end
+
+Wait, but if the opts don't have :white or :black, then white and black will be nil. So, in the can_attack? function, when we try to get the tuple, it will crash. So, perhaps the new function should require that both are provided. But the starter code doesn't specify that, so perhaps it's beyond the scope of this problem.
+
+So, proceed as per the starter code.
+
+Now, the to_string function.
+
+Wait, in the code I wrote earlier, for each row in 0..7, and for each column in 0..7, check if the position matches white or black.
+
+But in Elixir, the code would be:
+
+def to_string(queens) do
+  rows = Enum.map(0..7, fn row ->
+    Enum.map(0..7, fn col ->
+      if {col, row} == queens.white do
+        'W'
+      else
+        if {col, row} == queens.black do
+          'B'
+        else
+          '.'
+        end
+      end
+    end) |> Enum.join
+  end)
+  Enum.join(rows, "\n")
+end
+
+Wait, but in Elixir, the if-else can be written with else if. So, perhaps:
+
+if condition do
+  ...
+else if condition do
+  ...
+else
+  ...
+end
+
+So, the code is correct.
+
+Now, the can_attack? function.
+
+def can_attack?(queens) do
+  {w_col, w_row} = queens.white
+  {b_col, b_row} = queens.black
+
+  same_row = w_row == b_row
+  same_col = w_col == b_col
+  same_diagonal = abs(w_col - b_col) == abs(w_row - b_row)
+
+  same_row || same_col || same_diagonal
+end
+
+Yes.
+
+So, putting it all together.
+
+Wait, but in the new function, if the white or black positions are not provided, the struct will have nil, which will cause an error when can_attack? is called. So, perhaps the new function should raise an error if either is nil. But the problem doesn't specify that, so perhaps it's beyond the scope.
+
+So, the code is as above.
+
+</think>
+To solve this problem, we need to determine if two queens on a chessboard can attack each other. A queen can attack another piece if they are on the same row, column, or diagonal. 
+
+### Approach
+1. **Problem Analysis**: The problem requires checking if two queens are positioned such that they can attack each other. This involves checking three conditions:
+   - Same row
+   - Same column
+   - Same diagonal (where the absolute difference between their columns equals the absolute difference between their rows)
+
+2. **Data Structures**: We use a struct to represent the positions of the two queens. The struct `Queens` contains the positions of the white and black queens.
+
+3. **Functions**:
+   - `new/1`: Creates a new instance of `Queens` with the given positions.
+   - `to_string/1`: Generates a string representation of the chessboard with the queens' positions.
+   - `can_attack?/1`: Checks if the two queens can attack each other based on their positions.
+
+### Solution Code
+```elixir
+defmodule Queens do
+  @type t :: %Queens{black: {integer, integer}, white: {integer, integer}}
+  defstruct [:white, :black]
+
+  @doc """
+  Creates a new set of Queens
+  """
+  @spec new(Keyword.t()) :: Queens.t()
+  def new(opts \\ []) do
+    white = Keyword.get(opts, :white)
+    black = Keyword.get(opts, :black)
+    %Queens{white: white, black: black}
+  end
+
+  @doc """
+  Gives a string representation of the board with
+  white and black queen locations shown
+  """
+  @spec to_string(Queens.t()) :: String.t()
+  def to_string(queens) do
+    rows = Enum.map(0..7, fn row ->
+      Enum.map(0..7, fn col ->
+        if {col, row} == queens.white do
+          'W'
+        else if {col, row} == queens.black do
+          'B'
+        else
+          '.'
+        end
+      end) |> Enum.join
+    end)
+    Enum.join(rows, "\n")
+  end
+
+  @doc """
+  Checks if the queens can attack each other
+  """
+  @spec can_attack?(Queens.t()) :: boolean
+  def can_attack?(queens) do
+    {w_col, w_row} = queens.white
+    {b_col, b_row} = queens.black
+
+    same_row = w_row == b_row
+    same_col = w_col == b_col
+    same_diagonal = abs(w_col - b_col) == abs(w_row - b_row)
+
+    same_row || same_col || same_diagonal
+  end
+end
+```
+
+### Explanation
+- **new/1**: This function initializes the `Queens` struct with the given positions of the white and black queens. It extracts these positions from the provided keyword list.
+- **to_string/1**: This function generates a string representation of the chessboard. Each row is constructed by checking each column to see if it contains the white or black queen, and then joining these characters into a string. All rows are then joined with newline characters to form the complete board.
+- **can_attack?/1**: This function checks if the two queens can attack each other by evaluating three conditions: same row, same column, or same diagonal. If any of these conditions are true, the function returns `true`, indicating that the queens can attack each other. Otherwise, it returns `false`.
+
+This approach efficiently checks the necessary conditions using simple arithmetic and comparisons, ensuring that the solution is both correct and optimal.

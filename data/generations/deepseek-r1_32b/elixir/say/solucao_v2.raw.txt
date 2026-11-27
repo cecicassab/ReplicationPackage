@@ -1,0 +1,635 @@
+<think>
+Okay, I need to solve this problem where I have to convert a given number into its English word representation. The number can be as big as 999,999,999,999, so I need to handle up to trillions. Hmm, let's think about how to approach this.
+
+First, I remember that numbers can be broken down into chunks. Like, every three digits can be processed separately. For example, 123456789 can be split into 123, 456, 789. Each chunk represents hundreds, thousands, millions, etc.
+
+So, I'll need a helper function that converts a three-digit number into words. Let's call it convert_three_digits. This function will handle numbers from 0 to 999.
+
+Wait, but what about numbers less than 100? The same function should handle them as well. So, the helper function should first check if the number is zero. If it is, return an empty string or something, but maybe we'll handle that later.
+
+Let's outline the helper function:
+
+1. If the number is zero, return an empty string.
+2. Extract the hundreds digit. If it's non-zero, add the corresponding word and "hundred".
+3. Then handle the last two digits. For numbers less than 20, we have unique names like eleven, twelve, etc. For 20 and above, we have tens like twenty, thirty, and then the ones place.
+
+So, for the two-digit part:
+- If the number is less than 20, look it up in a predefined list.
+- Else, get the tens part and the ones part. For example, 45 is forty-five.
+
+Now, I'll need some lookup tables. Let's create a list for numbers 0-19, another for the tens (20,30,...90), and another for hundreds.
+
+Wait, but in Elixir, I can define these as maps or lists. Maybe lists where the index corresponds to the number. For example, ones = ["", "one", "two", ..., "nineteen"], tens = ["", "ten", "twenty", ..., "ninety"].
+
+So, in the helper function, for a number like 123:
+- 1 is in the hundreds place, so "one hundred".
+- Then 23: since it's 23, which is >=20, we take tens[2] which is "twenty" and ones[3] which is "three", so "twenty-three".
+
+But wait, for numbers like 100, the helper function should return "one hundred", not "one hundred zero". So, the helper function needs to handle cases where the last two digits are zero.
+
+So, the helper function will return a string that may be empty if the entire three-digit number is zero. But in the main function, we'll have to handle cases where a chunk is zero, so we don't add unnecessary words like "thousand" when there's nothing before it.
+
+Now, the main function needs to split the number into chunks of three digits, starting from the right. Each chunk is processed, and then the appropriate scale word (like thousand, million, etc.) is added.
+
+Let's think about the scales. The chunks are as follows:
+- Units (1-999)
+- Thousands (1,000 - 999,999)
+- Millions (1,000,000 - 999,999,999)
+- Billions (1,000,000,000 - 999,999,999,999)
+Wait, but 999,999,999,999 is 999 billion, 999 million, etc. So the scales are: ["", "thousand", "million", "billion"].
+
+So, the main function will loop through each three-digit chunk, convert it to words, and then append the scale word if the chunk is non-zero.
+
+But wait, what about numbers like 1,000,000? The first chunk is 000 (units), then 000 (thousands), then 1 (million). So, the helper function for 000 returns empty, so we don't add anything for those chunks.
+
+So, the steps for the main function:
+1. Split the number into chunks of three digits, starting from the right. For example, 123456789 becomes [123, 456, 789].
+Wait, no. Wait, 123456789 is 123,456,789. So when split into three digits from the right, it's 789, 456, 123. So the chunks are [789, 456, 123], and the scales are ["", "thousand", "million"].
+
+Wait, no. Wait, the first chunk is the units (1-999), then thousands (10^3), then millions (10^6), then billions (10^9). So for 1,234,567,890, the chunks are 890 (units), 567 (thousand), 234 (million), 1 (billion). So the scales for each chunk are ["", "thousand", "million", "billion"].
+
+So, the main function will process each chunk, and for each, if the converted string is not empty, append the scale word.
+
+So, the main function will look something like this:
+- Initialize a list to hold the parts.
+- Split the number into chunks, starting from the right, each of three digits.
+- For each chunk, convert it to words using the helper function.
+- If the result is not empty, append the scale word (like thousand, million) based on the chunk's position.
+- Collect all non-empty parts and join them with spaces.
+
+Wait, but how do I split the number into chunks? Let's think about it.
+
+For example, number = 123456789
+We can get the chunks by repeatedly taking mod 1000 and then dividing by 1000.
+
+So, in Elixir, something like:
+
+chunks = []
+n = number
+while n > 0 do
+  chunk = rem(n, 1000)
+  chunks = [chunk | chunks]
+  n = div(n, 1000)
+end
+
+Wait, but this will give the chunks in reverse order. For example, 123456789 would be split into 789, 456, 123. So when processing, the first chunk is 789 (units), then 456 (thousand), then 123 (million). So the scales for each chunk are ["", "thousand", "million"].
+
+Wait, no. Wait, the first chunk is 789, which is units, scale is "".
+Second chunk is 456, scale is "thousand".
+Third chunk is 123, scale is "million".
+
+So, the scales list is ["", "thousand", "million", "billion"], etc., depending on how many chunks there are.
+
+So, for each chunk, we process it, and if the converted string is not empty, we add the scale word.
+
+Now, the helper function for three digits:
+
+defp convert_three_digits(n) when n >= 0 and n <= 999 do
+  # handle hundreds place
+  hundreds = div(n, 100)
+  remainder = rem(n, 100)
+  res = []
+  if hundreds > 0 do
+    res = [get_word(hundreds, :hundreds) | res]
+  end
+  # handle remainder
+  if remainder > 0 do
+    res = [convert_two_digits(remainder) | res]
+  end
+  Enum.join(res, " ")
+end
+
+Wait, but what about when hundreds is non-zero and remainder is zero? Like 500. Then it should be "five hundred".
+
+But in the helper function, if the remainder is zero, the two-digit part returns an empty string, so the result is just "five hundred".
+
+Wait, but the two-digit function should return an empty string when the input is zero. So, for 500, the helper function returns "five hundred".
+
+Wait, but for 0, the helper function should return an empty string.
+
+So, the helper function for three digits:
+
+If n is zero, return empty string.
+
+Else, process hundreds and the remainder.
+
+Now, the two-digit function:
+
+defp convert_two_digits(n) when n >= 0 and n <= 99 do
+  if n == 0 do
+    ""
+  else
+    if n < 20 do
+      get_word(n, :ones)
+    else
+      tens_digit = div(n, 10)
+      ones_digit = rem(n, 10)
+      tens_word = get_word(tens_digit, :tens)
+      ones_word = if ones_digit == 0, do: "", else: get_word(ones_digit, :ones)
+      if ones_word == "" do
+        tens_word
+      else
+        "#{tens_word}-#{ones_word}"
+      end
+    end
+  end
+end
+
+Wait, but for n=30, it's "thirty". For n=35, it's "thirty-five".
+
+So, the get_word function needs to have different maps for ones, tens, and hundreds.
+
+Wait, but for hundreds, it's the same as ones. Like 100 is "one hundred", 200 is "two hundred", etc.
+
+So, perhaps the get_word function can take a type parameter, like :hundreds, :tens, :ones.
+
+Wait, but in the helper function, when hundreds is 5, it's "five hundred".
+
+So, the get_word function can be a helper that returns the word for a given number and type.
+
+So, let's define the word lists:
+
+ones = ["", "one", "two", "three", ..., "nineteen"]
+tens = ["", "ten", "twenty", "thirty", ..., "ninety"]
+scales = ["", "thousand", "million", "billion"]
+
+Wait, but in Elixir, I can't have variables in the function, but I can define them as private functions or use a map.
+
+Alternatively, I can create a function that returns the word based on the number and type.
+
+So, perhaps:
+
+defp get_word(number, type) do
+  case type do
+    :hundreds ->
+      if number == 0, do: "", else: "#{get_word(number, :ones)} hundred"
+    :tens ->
+      tens = ["", "ten", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+      tens[number]
+    :ones ->
+      ones = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+      ones[number]
+  end
+end
+
+Wait, but for :ones, the index goes up to 19. So, for numbers 0-19, it's handled.
+
+So, in the helper function for two digits, when n is less than 20, we get the word from :ones.
+
+So, putting it all together.
+
+Now, let's think about the main function.
+
+The main function in_english takes a number and returns a tuple with :ok and the string.
+
+Wait, the starter code says @spec in_english(integer) :: {atom, String.t()}. So, it returns a tuple like {:ok, "one thousand"}.
+
+So, the function should handle numbers from 0 up to 999,999,999,999.
+
+But what about numbers beyond that? The problem says up to 999,999,999,999, which is 999 billion.
+
+So, the scales list is ["", "thousand", "million", "billion"].
+
+So, the main function:
+
+def in_english(number) do
+  if number == 0 do
+    {:ok, "zero"}
+  else
+    chunks = split_into_chunks(number)
+    parts = []
+    Enum.each(chunks, fn chunk, index ->
+      chunk_str = convert_three_digits(chunk)
+      if chunk_str != "" do
+        scale = scales[index]
+        parts = [chunk_str <> " " <> scale | parts]
+      end
+    end)
+    # Wait, no, because the chunks are processed in reverse order. So, the first chunk is units, then thousand, million, etc.
+    # So, for each chunk, the scale is scales[index], where index starts at 0 for units, 1 for thousand, etc.
+    # So, the parts should be built in the order of the chunks, but when joined, they should be in the correct order.
+
+    # Wait, perhaps I should process the chunks in reverse order. Let me think.
+
+    # For example, number = 1,234,567,890
+    # chunks = [890, 567, 234, 1]
+    # scales = ["", "thousand", "million", "billion"]
+    # So, for each chunk, index 0: 890, scale ""
+    # index 1: 567, scale "thousand"
+    # index 2: 234, scale "million"
+    # index 3: 1, scale "billion"
+
+    # So, the parts for each chunk are:
+    # 890 -> "eight hundred ninety"
+    # 567 -> "five hundred sixty-seven thousand"
+    # 234 -> "two hundred thirty-four million"
+    # 1 -> "one billion"
+
+    # So, the parts list would be ["one billion", "two hundred thirty-four million", "five hundred sixty-seven thousand", "eight hundred ninety"]
+
+    # Then, when joined with spaces, it's "one billion two hundred thirty-four million five hundred sixty-seven thousand eight hundred ninety"
+
+    # So, the main function should process each chunk, prepend the scale, and collect the parts in the correct order.
+
+    # So, perhaps the code is:
+
+    chunks = split_into_chunks(number)
+    scales = ["", "thousand", "million", "billion"]
+    parts = []
+    Enum.each(chunks, fn chunk, index ->
+      chunk_str = convert_three_digits(chunk)
+      if chunk_str != "" do
+        scale = scales[index]
+        part = if scale != "", do: "#{chunk_str} #{scale}", else: chunk_str
+        parts = [part | parts]
+      end
+    end)
+    final_str = Enum.join(parts, " ")
+    {:ok, final_str}
+  end
+end
+
+Wait, but in the code above, the parts are being built in reverse order. Because the chunks are [890, 567, 234, 1], and for each, we add to the front of the parts list. So, the first chunk is 890, which is added as the first element, then 567 is added before it, etc. So, the parts list becomes ["one billion", "two hundred thirty-four million", "five hundred sixty-seven thousand", "eight hundred ninety"], which when joined is correct.
+
+Wait, no. Because when you process each chunk in the order [890, 567, 234, 1], and for each, you prepend the part to the parts list, the order becomes:
+
+After 890: parts = ["eight hundred ninety"]
+After 567: parts = ["five hundred sixty-seven thousand", "eight hundred ninety"]
+After 234: parts = ["two hundred thirty-four million", "five hundred sixty-seven thousand", "eight hundred ninety"]
+After 1: parts = ["one billion", "two hundred thirty-four million", "five hundred sixty-seven thousand", "eight hundred ninety"]
+
+Which is correct.
+
+But wait, in the code, the index is 0 for the first chunk (890), which is units. So, scale is scales[0] = "".
+
+So, for 890, chunk_str is "eight hundred ninety", scale is "", so part is "eight hundred ninety".
+
+Then, for 567, index is 1, scale is "thousand", so part is "five hundred sixty-seven thousand".
+
+So, the parts list is built correctly.
+
+But wait, in the code, the index is passed as the second argument to the function. But in Elixir, when using Enum.each, the function is called with the element and the index. So, the code should be:
+
+Enum.each(chunks, fn chunk, index ->
+  # process
+end)
+
+Wait, but in Elixir, the Enum.each function passes the element and the index. So, the function will receive the chunk and the index.
+
+So, the code is correct.
+
+But wait, what about when the number is zero? The function returns "zero".
+
+What about when the number is 1000? The chunks are [0, 1]. So, the first chunk is 0, which returns empty string, so nothing is added. The second chunk is 1, which is "one thousand". So, the final string is "one thousand".
+
+Another test case: 123456 → 123,456 → chunks [456, 123]. So, 456 is "four hundred fifty-six", scale is "" → "four hundred fifty-six". 123 is "one hundred twenty-three thousand". So, the final string is "one hundred twenty-three thousand four hundred fifty-six".
+
+Wait, but the code would process 456 as the first chunk (index 0), which is units. So, chunk_str is "four hundred fifty-six", scale is "", so part is "four hundred fifty-six". Then, 123 is index 1, scale is "thousand", so part is "one hundred twenty-three thousand". So, the parts list is ["one hundred twenty-three thousand", "four hundred fifty-six"], which when joined is "one hundred twenty-three thousand four hundred fifty-six".
+
+Yes, that's correct.
+
+Now, let's think about the helper functions.
+
+First, the split_into_chunks function.
+
+defp split_into_chunks(number) do
+  chunks = []
+  n = number
+  while n > 0 do
+    chunk = rem(n, 1000)
+    chunks = [chunk | chunks]
+    n = div(n, 1000)
+  end
+  chunks
+end
+
+Wait, but for number = 0, this function returns an empty list. But in the main function, we have a condition to handle number == 0, returning "zero".
+
+So, that's okay.
+
+Now, the helper function convert_three_digits.
+
+defp convert_three_digits(n) do
+  if n == 0 do
+    ""
+  else
+    hundreds = div(n, 100)
+    remainder = rem(n, 100)
+    parts = []
+    if hundreds > 0 do
+      parts = [get_word(hundreds, :hundreds) | parts]
+    end
+    if remainder > 0 do
+      parts = [convert_two_digits(remainder) | parts]
+    end
+    Enum.join(parts, " ")
+  end
+end
+
+Wait, but for n=100, hundreds is 1, remainder is 0. So, parts is ["one hundred"], joined as "one hundred".
+
+For n=123, hundreds is 1, remainder is 23. So, parts is ["one hundred", "twenty-three"], joined as "one hundred twenty-three".
+
+Yes.
+
+Now, the convert_two_digits function.
+
+defp convert_two_digits(n) do
+  if n == 0 do
+    ""
+  else
+    if n < 20 do
+      get_word(n, :ones)
+    else
+      tens_digit = div(n, 10)
+      ones_digit = rem(n, 10)
+      tens_word = get_word(tens_digit, :tens)
+      ones_word = if ones_digit != 0, do: get_word(ones_digit, :ones), else: ""
+      if ones_word != "" do
+        "#{tens_word}-#{ones_word}"
+      else
+        tens_word
+      end
+    end
+  end
+end
+
+Wait, but for n=30, it's "thirty". For n=35, it's "thirty-five".
+
+Yes.
+
+Now, the get_word function.
+
+defp get_word(number, type) do
+  case type do
+    :hundreds ->
+      if number == 0, do: "", else: "#{get_word(number, :ones)} hundred"
+    :tens ->
+      tens = ["", "ten", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+      tens[number]
+    :ones ->
+      ones = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+      ones[number]
+  end
+end
+
+Wait, but for :hundreds, if number is 0, return empty string. Else, get the ones word and add "hundred".
+
+Yes.
+
+Now, let's test some cases.
+
+Test case 1: 0 → "zero".
+
+Test case 2: 1 → "one".
+
+Test case 3: 12 → "twelve".
+
+Test case 4: 123 → "one hundred twenty-three".
+
+Test case 5: 1234 → "one thousand two hundred thirty-four".
+
+Test case 6: 1000000 → "one million".
+
+Test case 7: 123456789 → "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+Wait, no. Let's see: 123,456,789 → split into [789, 456, 123]. So, 789 is "seven hundred eighty-nine", 456 is "four hundred fifty-six thousand", 123 is "one hundred twenty-three million". So, the final string is "one hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine".
+
+Yes.
+
+Another test case: 1001 → "one thousand one".
+
+Another test case: 105 → "one hundred five".
+
+Another test case: 115 → "one hundred fifteen".
+
+Another test case: 200 → "two hundred".
+
+Another test case: 2000 → "two thousand".
+
+Another test case: 2000000 → "two million".
+
+Another test case: 1000000000 → "one billion".
+
+Another test case: 1234567890 → "one billion two hundred thirty-four million five hundred sixty-seven thousand eight hundred ninety".
+
+Wait, no. Let's see: 1,234,567,890 → split into [890, 567, 234, 1]. So, 890 → "eight hundred ninety", 567 → "five hundred sixty-seven thousand", 234 → "two hundred thirty-four million", 1 → "one billion". So, the final string is "one billion two hundred thirty-four million five hundred sixty-seven thousand eight hundred ninety".
+
+Yes.
+
+Now, what about numbers that have zero in certain chunks. For example, 100000 → 100,000 → split into [0, 100]. So, the first chunk is 0 → "", the second chunk is 100 → "one hundred thousand". So, the final string is "one hundred thousand".
+
+Another example: 1000000 → [0, 0, 1] → "one million".
+
+Another example: 1000001 → [1, 0, 1] → "one million one".
+
+Wait, no. Let's see: 1,000,001 → split into [1, 0, 1]. So, chunks are [1, 0, 1]. So, for index 0: 1 → "one", scale is "" → "one". Index 1: 0 → "", so nothing. Index 2: 1 → "one", scale is "million" → "one million". So, the parts are ["one million", "one"], joined as "one million one".
+
+Yes.
+
+Now, what about 100000 → 100,000 → chunks [0, 100]. So, index 0: 0 → "", index 1: 100 → "one hundred thousand". So, the final string is "one hundred thousand".
+
+Yes.
+
+Now, what about 1000 → [0, 1] → "one thousand".
+
+Yes.
+
+Now, let's think about the code structure.
+
+In Elixir, the functions are defined inside the module. So, the helper functions need to be private.
+
+So, the code will have:
+
+defmodule Say do
+  @doc """
+  Translate a positive integer into English.
+  """
+  @spec in_english(integer) :: {atom, String.t()}
+  def in_english(number) do
+    if number == 0 do
+      {:ok, "zero"}
+    else
+      chunks = split_into_chunks(number)
+      scales = ["", "thousand", "million", "billion"]
+      parts = []
+      Enum.each(chunks, fn chunk, index ->
+        chunk_str = convert_three_digits(chunk)
+        if chunk_str != "" do
+          scale = scales[index]
+          part = if scale != "", do: "#{chunk_str} #{scale}", else: chunk_str
+          parts = [part | parts]
+        end
+      end)
+      final_str = Enum.join(parts, " ")
+      {:ok, final_str}
+    end
+  end
+
+  defp split_into_chunks(number) do
+    chunks = []
+    n = number
+    while n > 0 do
+      chunk = rem(n, 1000)
+      chunks = [chunk | chunks]
+      n = div(n, 1000)
+    end
+    chunks
+  end
+
+  defp convert_three_digits(n) do
+    if n == 0 do
+      ""
+    else
+      hundreds = div(n, 100)
+      remainder = rem(n, 100)
+      parts = []
+      if hundreds > 0 do
+        parts = [get_word(hundreds, :hundreds) | parts]
+      end
+      if remainder > 0 do
+        parts = [convert_two_digits(remainder) | parts]
+      end
+      Enum.join(parts, " ")
+    end
+  end
+
+  defp convert_two_digits(n) do
+    if n == 0 do
+      ""
+    else
+      if n < 20 do
+        get_word(n, :ones)
+      else
+        tens_digit = div(n, 10)
+        ones_digit = rem(n, 10)
+        tens_word = get_word(tens_digit, :tens)
+        ones_word = if ones_digit != 0, do: get_word(ones_digit, :ones), else: ""
+        if ones_word != "" do
+          "#{tens_word}-#{ones_word}"
+        else
+          tens_word
+        end
+      end
+    end
+  end
+
+  defp get_word(number, type) do
+    case type do
+      :hundreds ->
+        if number == 0, do: "", else: "#{get_word(number, :ones)} hundred"
+      :tens ->
+        tens = ["", "ten", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+        tens[number]
+      :ones ->
+        ones = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+        ones[number]
+    end
+  end
+end
+
+Wait, but in the main function, the chunks are processed in the order [890, 567, 234, 1], and for each, the index is 0,1,2,3. So, scales[index] is correct.
+
+But what if the number is 1,000,000,000,000? That's 1 followed by 12 zeros. So, the chunks would be [0, 0, 0, 1], and scales would be ["", "thousand", "million", "billion"]. So, the part for 1 is "one billion".
+
+Yes.
+
+Another test case: 1234567890 → 1,234,567,890 → chunks [890, 567, 234, 1] → "one billion two hundred thirty-four million five hundred sixty-seven thousand eight hundred ninety".
+
+Yes.
+
+Now, what about numbers like 1000000000000? That's 1 followed by 12 zeros. So, 1,000,000,000,000 → chunks [0, 0, 0, 1, 0]. Wait, no. Let's see:
+
+n = 1000000000000
+chunk = rem(n, 1000) → 0
+n = div(n, 1000) → 1000000000
+chunk = rem(1000000000, 1000) → 0
+n = 1000000
+chunk = rem(1000000, 1000) → 0
+n = 1000
+chunk = rem(1000, 1000) → 0
+n = 1
+chunk = rem(1, 1000) → 1
+n = 0.
+
+So, chunks = [0, 0, 0, 0, 1]. So, scales are ["", "thousand", "million", "billion", "trillion"]? Wait, no. Because in the main function, scales is ["", "thousand", "million", "billion"], but for a number with 5 chunks, the scales list is only 4 elements. So, the code would crash.
+
+Wait, that's a problem. Because the scales list is fixed as ["", "thousand", "million", "billion"], but for numbers beyond 999,999,999,999, which is 999 billion, the code would have more chunks.
+
+Wait, but according to the problem statement, the number can be up to 999,999,999,999, which is 999 billion. So, the maximum number of chunks is 4 (since 999,999,999,999 is 999,999,999,999 → 999,999,999,999 / 1000^3 is 999, so the chunks are [999, 999, 999, 999], and scales are up to billion.
+
+Wait, no. Let's calculate:
+
+999,999,999,999 → split into chunks of 3 digits:
+
+999,999,999,999 → 999,999,999,999 → 999,999,999,999 → 999,999,999,999.
+
+Wait, no. Let's see:
+
+n = 999,999,999,999
+
+chunk1 = rem(n, 1000) → 999
+n = div(n, 1000) → 999,999,999
+chunk2 = rem(999,999,999, 1000) → 999
+n = div(999,999,999, 1000) → 999,999
+chunk3 = rem(999,999, 1000) → 999
+n = div(999,999, 1000) → 999
+chunk4 = rem(999, 1000) → 999
+n = div(999, 1000) → 0.
+
+So, chunks = [999, 999, 999, 999].
+
+So, scales are ["", "thousand", "million", "billion"].
+
+So, for each chunk:
+
+chunk 999, index 0 → scale ""
+chunk 999, index 1 → scale "thousand"
+chunk 999, index 2 → scale "million"
+chunk 999, index 3 → scale "billion"
+
+So, the parts are:
+
+"nine hundred ninety-nine" (units)
+"nine hundred ninety-nine thousand"
+"nine hundred ninety-nine million"
+"nine hundred ninety-nine billion"
+
+So, the final string is "nine hundred ninety-nine billion nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-nine".
+
+Which is correct.
+
+But what about a number like 1,000,000,000,000 → 1 followed by 12 zeros. That's 1 trillion. But according to the problem statement, the maximum is 999,999,999,999, which is 999 billion. So, the code doesn't need to handle trillions.
+
+Wait, the problem says Yaʻqūb expects to use numbers up to 999,999,999,999. So, the code is correct as is.
+
+But what if someone passes a number larger than that? The code will still process it, but according to the problem statement, it's not required.
+
+So, the code should handle up to 999,999,999,999.
+
+Now, what about the case where a chunk is zero? For example, 1,000,000 → chunks [0, 0, 1]. So, the first two chunks are zero, so their parts are empty. The third chunk is 1, scale is "million". So, the final string is "one million".
+
+Yes.
+
+Another test case: 1000000 → "one million".
+
+Another test case: 100000 → "one hundred thousand".
+
+Another test case: 10000 → "ten thousand".
+
+Wait, 10000 is 10,000 → chunks [0, 10]. So, index 0: 0 → "", index 1: 10 → "ten thousand". So, the final string is "ten thousand".
+
+Yes.
+
+Now, what about 1000000000 → 1,000,000,000 → chunks [0, 0, 1]. So, index 0: 0 → "", index 1: 0 → "", index 2: 1 → "one billion". So, the final string is "one billion".
+
+Yes.
+
+Another test case: 1000000001 → 1,000,000,001 → chunks [1, 0, 1]. So, index 0: 1 → "one", index 1: 0 → "", index 2: 1 → "one billion". So, the parts are ["one billion", "one"], joined as "one billion one".
+
+Yes.
+
+Now, what about 1000000000000 → 1,000,000,000,000 → chunks [0, 0, 0, 1]. So, index 0: 0 → "", index 1: 0 → "", index 2: 0 → "", index 3: 1 → "one billion". So, the final string is "one billion".
+
+Wait, but 1,000,00
+</think>

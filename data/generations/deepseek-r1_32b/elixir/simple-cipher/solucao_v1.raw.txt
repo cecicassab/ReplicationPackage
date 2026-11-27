@@ -1,0 +1,460 @@
+<think>
+Okay, I need to implement the Vigenère cipher in Elixir. Let's see. The problem says that the Vigenère cipher is a substitution cipher where each letter is shifted based on a corresponding key letter. So, for encoding, each plaintext character is shifted by the key's corresponding character's value. And for decoding, it's the reverse.
+
+First, I'll think about the encode function. The key might be shorter than the plaintext, so I need to repeat the key to match the length of the plaintext. For example, if the key is "abc" and the plaintext is "testing", the key becomes "abcabca".
+
+So, how do I handle the key repetition? I can create a function that takes the key and the length of the plaintext, then repeats the key as needed. Maybe something like taking the key and then using it in a cyclic manner.
+
+Next, each character in the plaintext is shifted by the corresponding key character. The shift is determined by the position of the key character in the alphabet. 'a' is 0, 'b' is 1, up to 'z' which is 25.
+
+Wait, but in Elixir, strings are handled as lists of characters. So, for each character in the plaintext, I need to find its ASCII value, subtract 'a' to get 0-25, then add the shift, then mod 26 to wrap around. Then, add 'a' again to get the new character.
+
+But wait, the shift is based on the key. So for each plaintext character, I get the shift value from the key, then shift the plaintext character by that amount.
+
+So, for example, plaintext 'h' (which is 7) and key 'a' (0) gives 'h' again. If the key is 'b' (1), 'h' becomes 'i'.
+
+But wait, in the Vigenère cipher, the shift is done by the key's value. So for each character, the cipher is (plaintext_char + key_char) mod 26.
+
+Wait, no, wait. The Vigenère cipher works by shifting each plaintext character by the key's value. So for each plaintext character P and key K, the ciphertext C is (P + K) mod 26. But wait, in the example given, when the key is "abcd", the shifts are 0,1,2,3. So for "hello", the shifts are 0,1,2,3,0. So 'h' shifted by 0 is 'h', 'e' by 1 is 'f', 'l' by 2 is 'n', 'l' by 3 is 'o', 'o' by 0 is 'o'. So the result is "hfnoo".
+
+So that's correct. So for encode, each character is shifted forward by the key's value.
+
+For decode, it's the opposite. Each ciphertext character is shifted backward by the key's value. So (C - K) mod 26.
+
+But wait, what if C - K is negative? Mod 26 will handle it, but in Elixir, the mod operator returns a non-negative result when the divisor is positive. So for example, (3 - 5) mod 26 is 24, which is correct because 3 -5 is -2, which is 24 mod 26.
+
+So, the plan is:
+
+For encode:
+1. Generate the key stream by repeating the key to match the plaintext length.
+2. For each character in plaintext and corresponding key character:
+   a. Convert plaintext character to its position (0-25).
+   b. Convert key character to its shift value (0-25).
+   c. Add the two, mod 26.
+   d. Convert back to a character.
+3. Combine all these to form the ciphertext.
+
+For decode:
+Same as encode, but subtract the key's shift value instead of adding.
+
+Now, how to handle the key repetition. Let's say the plaintext is longer than the key. So for each position i in plaintext, the key character is key[i mod key_length].
+
+So, in Elixir, for a given plaintext, I can generate the key stream as follows:
+
+key = "abc"
+plaintext_length = 7
+key_stream = String.duplicate(key, plaintext_length) |> String.slice(0, plaintext_length)
+
+Wait, but that's not efficient for very long plaintexts. Alternatively, for each index, take key_char = key[i mod key_length].
+
+So, in code, for each i in 0..(length-1), key_char = key[i % key_length].
+
+So, in the encode function, I can loop through each character in the plaintext, and for each, get the corresponding key character.
+
+But in Elixir, strings are handled as lists, so perhaps it's better to convert the plaintext and key into lists of their characters, then process each pair.
+
+Wait, but in Elixir, strings are not lists anymore. Wait, no, in Elixir, strings are represented as binaries, but for processing, it's easier to convert them into lists of characters.
+
+So, for the encode function:
+
+def encode(plaintext, key) do
+  # Generate the key stream
+  key_len = String.length(key)
+  plaintext_len = String.length(plaintext)
+  key_stream = for i <- 0..(plaintext_len - 1), do: String.at(key, rem(i, key_len))
+  # Now, for each plaintext_char and key_char in key_stream, compute the shift
+  Enum.zip(String.to_charlist(plaintext), key_stream)
+  |> Enum.map(fn {p, k} ->
+    # Convert p and k to their numerical values
+    p_val = p - ?a
+    k_val = k - ?a
+    # Compute shifted value
+    shifted = (p_val + k_val) % 26
+    # Convert back to character
+    shifted + ?a
+  end)
+  |> List.to_string()
+end
+
+Wait, but wait, in Elixir, String.to_charlist returns a list of integers representing the Unicode code points. So 'a' is 97, 'b' is 98, etc. So subtracting ?a (which is 97) gives 0 for 'a', 1 for 'b', etc.
+
+So, for each pair, p is the plaintext character, k is the key character. Then, p_val is p - 97, k_val is k - 97. Shifted is (p_val + k_val) mod 26. Then, shifted + 97 is the new character.
+
+Yes, that should work.
+
+Similarly, for decode:
+
+def decode(ciphertext, key) do
+  key_len = String.length(key)
+  ciphertext_len = String.length(ciphertext)
+  key_stream = for i <- 0..(ciphertext_len - 1), do: String.at(key, rem(i, key_len))
+  Enum.zip(String.to_charlist(ciphertext), key_stream)
+  |> Enum.map(fn {c, k} ->
+    c_val = c - ?a
+    k_val = k - ?a
+    shifted = (c_val - k_val) % 26
+    shifted + ?a
+  end)
+  |> List.to_string()
+end
+
+Wait, but what if the key is empty? Oh, but according to the problem statement, the key is a series of lowercase letters, so it's non-empty. Or wait, in the function, what if the key is empty? Probably, the function should handle it, but according to the problem, the key is provided, so perhaps it's not a concern.
+
+Wait, but the generate_key function is supposed to generate a key of at least 100 letters. So, the key is always non-empty.
+
+So, that's the encode and decode functions.
+
+Now, the generate_key function. It needs to generate a random key of a given length, consisting of lowercase letters.
+
+In Elixir, to generate a random string, perhaps using :crypto's random functions.
+
+So, for generate_key(length), we can do:
+
+def generate_key(length) do
+  # Generate a binary of random bytes, then map each to a lowercase letter.
+  # For each byte, take the value mod 26, then add 'a'.
+  # But wait, :crypto.random_bytes returns a binary of random bytes.
+  # So, for length bytes, then process each byte.
+  bytes = :crypto.random_bytes(length)
+  # Convert each byte to an integer, mod 26, add 'a', then to a string.
+  bytes
+  |> Enum.map(fn byte ->
+    (byte % 26) + ?a
+  end)
+  |> List.to_string()
+end
+
+Wait, but :crypto.random_bytes returns a binary. So, to get each byte as an integer, perhaps using Enum.each or something else.
+
+Wait, in Elixir, you can convert a binary to a list of integers using :binary.bin_to_list/1.
+
+So, for example:
+
+bytes = :crypto.random_bytes(5)
+list = :binary.bin_to_list(bytes)
+# list is a list of integers, each between 0 and 255.
+
+So, in generate_key:
+
+def generate_key(length) do
+  bytes = :crypto.random_bytes(length)
+  list = :binary.bin_to_list(bytes)
+  Enum.map(list, fn b ->
+    (b % 26) + ?a
+  end)
+  |> List.to_string()
+end
+
+Yes, that should work.
+
+Wait, but what if length is zero? According to the problem statement, the function is called with a given length, which is at least 100 when no key is provided. But the function's signature allows any length, including zero. So perhaps we should handle that, but the problem says the function should generate a key of a given length, which is at least 100 if no key is provided. So perhaps the function can handle any length, including zero, but in that case, it returns an empty string.
+
+But in the problem statement, the generate_key function is called when no key is provided, and it should generate a key of at least 100 letters. So perhaps the function should generate a key of exactly the given length, which can be any positive integer.
+
+So, the code above should handle that.
+
+Putting it all together.
+
+Wait, but in the encode and decode functions, the key is passed as a string. So, for example, if the key is "abcd", then each character is processed as per their position.
+
+Testing the encode function with the example given:
+
+plaintext = "hello", key = "abcd"
+
+The key is "abcd", which is length 4. The plaintext is 5 letters, so the key stream is "abcd a" (i=0: a, i=1: b, i=2: c, i=3: d, i=4: a).
+
+So, the shifts are 0,1,2,3,0.
+
+So, 'h' (7) + 0 = 7 → 'h'
+
+'e' (4) +1 =5 → 'f'
+
+'l' (11) +2=13 → 'n'
+
+'l' (11)+3=14 → 'o'
+
+'o' (14)+0=14 → 'o'
+
+So the result is "hfnoo", which matches the example.
+
+Another example: plaintext "iamapandabear", key "dddddd" (shift 3 each). So each letter is shifted by 3.
+
+So 'i' becomes 'l', 'a' becomes 'd', etc. So the result is "ldpdsdqgdehdu".
+
+Testing the encode function with this case should give the correct result.
+
+Now, what about the case where the key is longer than the plaintext? For example, plaintext is "hi", key is "abcde". Then, only the first two characters of the key are used.
+
+So, the key stream is "ab".
+
+So, 'h' shifted by 0 → 'h', 'i' shifted by 1 → 'j'.
+
+So the ciphertext is "hj".
+
+Yes.
+
+Now, for the decode function, it's the reverse. So, for the ciphertext "hfnoo" and key "abcd", the result should be "hello".
+
+Testing that:
+
+h (7) -0 →7 →h
+
+f (5) -1 →4 →e
+
+n (13) -2 →11 →l
+
+o (14) -3 →11 →l
+
+o (14) -0 →14 →o
+
+So, "hello".
+
+Yes.
+
+Now, what about the generate_key function? It should generate a string of lowercase letters of the given length. So, for example, generate_key(5) returns a 5-letter string.
+
+Now, what about edge cases?
+
+- Empty plaintext: encode returns empty string.
+
+- Key is empty? According to the problem statement, the key is a series of lowercase letters, so it's non-empty. So perhaps the functions can assume that the key is non-empty.
+
+But in the starter code, the functions encode and decode take a key as a parameter. So, what if the key is empty? Well, perhaps the functions should handle it, but according to the problem statement, the key is provided, so perhaps it's not a concern.
+
+But in the problem statement, the generate_key function is called when no key is provided, and it generates a key of at least 100 letters. So the functions can assume that the key is non-empty.
+
+So, the code should handle all cases where the key is non-empty.
+
+Another edge case: plaintext with uppercase letters? According to the problem statement, the functions are given plaintext and ciphertext as strings, but the key is a series of lowercase letters. So, perhaps the functions should only process lowercase letters, and any uppercase letters in the plaintext or ciphertext are treated as lowercase? Or perhaps the functions are case-sensitive.
+
+Wait, the problem statement says that the key is a series of lowercase letters. So, the functions encode and decode are given plaintext and ciphertext as strings, but the problem says that the key is a series of lowercase letters. So, perhaps the functions should process only lowercase letters, and any uppercase letters in the plaintext or ciphertext are treated as lowercase? Or perhaps the functions are case-sensitive, but the problem expects that the plaintext is all lowercase.
+
+Wait, the problem says that the key is a series of lowercase letters. So, the functions encode and decode are given plaintext and ciphertext as strings, but the problem expects that the plaintext is in lowercase letters, and the key is in lowercase letters.
+
+So, perhaps the functions should process only lowercase letters, and any uppercase letters in the plaintext or ciphertext are treated as lowercase? Or perhaps the functions are case-sensitive, but the problem expects that the plaintext is all lowercase.
+
+Wait, the problem statement says that the key is a series of lowercase letters, but it doesn't specify about the plaintext or ciphertext. So, perhaps the functions should handle only lowercase letters, and any uppercase letters in the plaintext or ciphertext are treated as lowercase.
+
+But the problem's examples use lowercase letters, so perhaps the functions can assume that the plaintext and ciphertext are lowercase.
+
+But in the starter code, the functions are written to take any string, so perhaps the functions should process only lowercase letters, and ignore uppercase letters, or perhaps they should handle them as per their Unicode values.
+
+Wait, but in the problem statement, the examples show that the plaintext is in lowercase, and the key is in lowercase. So, perhaps the functions can assume that the plaintext and ciphertext are in lowercase, and the key is in lowercase.
+
+So, the functions as written will process any characters, but the problem expects that the plaintext and ciphertext are lowercase letters.
+
+So, perhaps the functions should be modified to only process lowercase letters, and ignore others, but the problem statement doesn't specify that. So, perhaps the functions as written are correct.
+
+But wait, in the problem statement, the examples show that the plaintext is in lowercase, and the key is in lowercase. So, perhaps the functions can assume that the plaintext and ciphertext are lowercase letters.
+
+So, the code as written is correct.
+
+Now, testing the code.
+
+Another test case: key is "a", so shift is 0. So, encode returns the same as plaintext.
+
+Another test case: key is "z", which is 25. So, each character is shifted by 25. So, 'a' becomes 'z', 'b' becomes 'a', etc.
+
+So, for plaintext "abc", key "z", the ciphertext is "zya".
+
+Yes.
+
+Now, for the decode function, using the same key, the ciphertext "zya" should decode back to "abc".
+
+Yes.
+
+So, the code should handle these cases.
+
+Now, what about non-letter characters? For example, spaces, numbers, or punctuation. The problem statement says that the functions are given plaintext and ciphertext as strings, but the examples only use letters. So, perhaps the functions should leave non-letters as is, or perhaps they should process only letters.
+
+But the problem statement says that the Vigenère cipher is a substitution cipher, which typically applies only to letters. So, perhaps the functions should leave non-letters unchanged.
+
+But in the starter code, the functions are written to process all characters, including non-letters. So, for example, if the plaintext is "hello!", the exclamation mark would be shifted as per the key, which is incorrect.
+
+So, perhaps the functions should process only lowercase letters, and leave other characters as is.
+
+But the problem statement doesn't specify this. So, perhaps the functions as written are correct, but the problem expects that the plaintext and ciphertext consist solely of lowercase letters.
+
+So, perhaps the functions can proceed as written.
+
+But to make the functions more robust, perhaps they should only process lowercase letters, and leave other characters unchanged.
+
+So, in the encode function, for each character in the plaintext:
+
+if it's a lowercase letter, shift it.
+
+else, leave it as is.
+
+Similarly for the decode function.
+
+So, how to modify the code.
+
+In the encode function:
+
+for each {p, k} in the zipped list:
+
+if p is between 'a' and 'z', then shift.
+
+else, leave p as is.
+
+Similarly for decode.
+
+So, in code:
+
+def encode(plaintext, key) do
+  key_len = String.length(key)
+  plaintext_len = String.length(plaintext)
+  key_stream = for i <- 0..(plaintext_len - 1), do: String.at(key, rem(i, key_len))
+  Enum.zip(String.to_charlist(plaintext), key_stream)
+  |> Enum.map(fn {p, k} ->
+    if p >= ?a and p <= ?z do
+      p_val = p - ?a
+      k_val = k - ?a
+      shifted = (p_val + k_val) % 26
+      shifted + ?a
+    else
+      p
+    end
+  end)
+  |> List.to_string()
+end
+
+Similarly for decode:
+
+def decode(ciphertext, key) do
+  key_len = String.length(key)
+  ciphertext_len = String.length(ciphertext)
+  key_stream = for i <- 0..(ciphertext_len - 1), do: String.at(key, rem(i, key_len))
+  Enum.zip(String.to_charlist(ciphertext), key_stream)
+  |> Enum.map(fn {c, k} ->
+    if c >= ?a and c <= ?z do
+      c_val = c - ?a
+      k_val = k - ?a
+      shifted = (c_val - k_val) % 26
+      shifted + ?a
+    else
+      c
+    end
+  end)
+  |> List.to_string()
+end
+
+This way, non-letter characters are left as is.
+
+But the problem statement doesn't specify this, but it's a good idea to handle such cases.
+
+So, the code now includes this condition.
+
+Now, what about uppercase letters in the plaintext or key? The problem statement says the key is a series of lowercase letters, so perhaps the functions can assume that the key is lowercase. But the plaintext may have uppercase letters.
+
+So, perhaps the functions should downcase the plaintext and key before processing.
+
+But the problem statement says that the key is a series of lowercase letters, so perhaps the functions can assume that the key is lowercase. But the plaintext may have uppercase letters, which should be treated as lowercase.
+
+So, perhaps in the encode function, the plaintext is downcased before processing.
+
+But the problem statement's examples use lowercase plaintext, so perhaps the functions can assume that the plaintext is lowercase.
+
+But to make the functions more robust, perhaps they should downcase the plaintext and key.
+
+Wait, but the key is supposed to be lowercase. So, perhaps in the functions, the key is downcased, but the problem says that the key is a series of lowercase letters, so perhaps it's unnecessary.
+
+But to be safe, perhaps the functions should downcase the key.
+
+Wait, but the problem says that the key is a series of lowercase letters, so perhaps the functions can assume that the key is already lowercase.
+
+So, perhaps the functions as written are correct.
+
+But to make the functions more robust, perhaps the functions should downcase the key and plaintext.
+
+But the problem statement doesn't specify, so perhaps the functions can proceed as written.
+
+So, the code now includes handling of non-letter characters, leaving them as is.
+
+So, putting it all together, the code should be as follows.
+
+</think>
+To solve this problem, we need to implement the Vigenère cipher, which is a method of encrypting and decrypting alphabetic text. The cipher uses a simple form of polyalphabetic substitution, where each letter in the plaintext is shifted by a number of positions determined by the corresponding letter in a keyword or key phrase.
+
+### Approach
+1. **Encoding**: Each letter in the plaintext is shifted by a number of positions determined by the corresponding letter in the key. If the key is shorter than the plaintext, it is repeated cyclically to match the length of the plaintext.
+2. **Decoding**: This is the reverse of encoding. Each letter in the ciphertext is shifted back by the number of positions determined by the corresponding letter in the key.
+3. **Key Generation**: If no key is provided, a random key of at least 100 lowercase letters is generated.
+
+### Solution Code
+```elixir
+defmodule SimpleCipher do
+  @doc """
+  Given a `plaintext` and `key`, encode each character of the `plaintext` by
+  shifting it by the corresponding letter in the alphabet shifted by the number
+  of letters represented by the `key` character, repeating the `key` if it is
+  shorter than the `plaintext`.
+  """
+  def encode(plaintext, key) do
+    key_len = String.length(key)
+    plaintext_len = String.length(plaintext)
+    key_stream = for i <- 0..(plaintext_len - 1), do: String.at(key, rem(i, key_len))
+    Enum.zip(String.to_charlist(plaintext), key_stream)
+    |> Enum.map(fn {p, k} ->
+      if p >= ?a and p <= ?z do
+        p_val = p - ?a
+        k_val = k - ?a
+        shifted = (p_val + k_val) % 26
+        shifted + ?a
+      else
+        p
+      end
+    end)
+    |> List.to_string()
+  end
+
+  @doc """
+  Given a `ciphertext` and `key`, decode each character of the `ciphertext` by
+  finding the corresponding letter in the alphabet shifted by the number of
+  letters represented by the `key` character, repeating the `key` if it is
+  shorter than the `ciphertext`.
+  """
+  def decode(ciphertext, key) do
+    key_len = String.length(key)
+    ciphertext_len = String.length(ciphertext)
+    key_stream = for i <- 0..(ciphertext_len - 1), do: String.at(key, rem(i, key_len))
+    Enum.zip(String.to_charlist(ciphertext), key_stream)
+    |> Enum.map(fn {c, k} ->
+      if c >= ?a and c <= ?z do
+        c_val = c - ?a
+        k_val = k - ?a
+        shifted = (c_val - k_val) % 26
+        shifted + ?a
+      else
+        c
+      end
+    end)
+    |> List.to_string()
+  end
+
+  @doc """
+  Generate a random key of a given length. It should contain lowercase letters only.
+  """
+  def generate_key(length) do
+    bytes = :crypto.random_bytes(length)
+    list = :binary.bin_to_list(bytes)
+    Enum.map(list, fn b ->
+      (b % 26) + ?a
+    end)
+    |> List.to_string()
+  end
+end
+```
+
+### Explanation
+1. **Encoding**:
+   - The key is repeated cyclically to match the length of the plaintext.
+   - Each character in the plaintext is shifted forward in the alphabet by the corresponding character in the key. Non-alphabetic characters are left unchanged.
+
+2. **Decoding**:
+   - Similar to encoding, but each character in the ciphertext is shifted backward by the corresponding character in the key. Non-alphabetic characters are left unchanged.
+
+3. **Key Generation**:
+   - A random key of the specified length is generated using random bytes converted to lowercase letters.
+
+This approach ensures that the Vigenère cipher is implemented efficiently and correctly, handling both encoding and decoding while preserving non-alphabetic characters.

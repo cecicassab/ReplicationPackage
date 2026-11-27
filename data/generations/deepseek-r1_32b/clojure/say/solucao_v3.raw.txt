@@ -1,0 +1,690 @@
+<think>
+Okay, I need to solve this problem where I have to convert a number into its English word representation. The number can be as big as 999,999,999,999, which is up to the trillions. Hmm, let's think about how to approach this.
+
+First, I remember that numbers can be broken down into chunks. Like, every three digits form a group, such as hundreds, thousands, millions, etc. So maybe I can split the number into these groups and handle each part separately.
+
+Let me outline the steps:
+
+1. Break the number into groups of three digits, starting from the right. For example, 123456789 would be split into 123, 456, 789.
+2. Each group will be converted into words, and then we'll append the appropriate scale word like thousand, million, etc.
+3. Handle each three-digit group. For that, I need a helper function that converts a number from 0 to 999 into words.
+
+So, I'll start by writing a helper function for numbers less than 1000. Let's call it number-under-1000.
+
+For numbers under 1000:
+- If the number is 0, return an empty string (since higher groups will handle that).
+- Break it into hundreds, tens, and units.
+- For hundreds place, if it's non-zero, add the corresponding word and "hundred".
+- Then handle the last two digits. For that, another helper function for numbers under 100.
+
+Wait, but for numbers under 20, they have unique names. So, I'll have a list for 0-19. Then, for 20-99, it's tens (like twenty, thirty) plus the ones if needed.
+
+So, the helper function for under 100:
+- If the number is less than 20, return the corresponding word.
+- Else, get the tens part and the ones part. If ones is zero, just return the tens word. Otherwise, combine them with a hyphen.
+
+Putting it all together, the number-under-1000 function will handle hundreds, then the last two digits.
+
+Now, back to the main function. After splitting the number into groups, each group is processed with number-under-1000, and then the appropriate scale word is added. The scales are like thousand, million, billion, etc. Wait, but 999,999,999,999 is up to 999 billion, right? So the scales are: "", thousand, million, billion.
+
+Wait, let's list the scales correctly. The groups are as follows:
+- Units: 0-999 (no scale)
+- Thousands: 1000-999,999 (scale thousand)
+- Millions: 1,000,000-999,999,999 (scale million)
+- Billions: 1,000,000,000-999,999,999,999 (scale billion)
+
+So, the scales array would be ["", "thousand", "million", "billion"].
+
+So, the plan is:
+- Split the number into groups of three digits, starting from the right.
+- For each group, convert to words using number-under-1000, then append the scale word if the group is non-zero.
+- Combine all these parts, handling any necessary spaces.
+
+Wait, but how to split the number into groups? Let's think about it. For example, 123456789 would be split into 123, 456, 789. So, in code, I can do this by repeatedly taking mod 1000 and then dividing by 1000.
+
+So, in Clojure, I can do something like:
+
+(defn split-groups [n]
+  (loop [groups [] n n]
+    (if (zero? n)
+      groups
+      (recur (conj groups (mod n 1000)) (quot n 1000)))))
+
+Wait, but this will give the groups in reverse order. For example, 123456789 would become [789, 456, 123]. So when processing, I need to reverse them to get the correct order.
+
+Alternatively, I can collect the groups in reverse order and then reverse them before processing.
+
+So, the groups would be [123, 456, 789], and each group is processed with the corresponding scale.
+
+Now, for each group, if the converted words are not empty, we add the scale word.
+
+So, for each group, the process is:
+- Convert the group to words.
+- If the result is not empty, append the scale word (like thousand, million, etc.) and add to the result.
+
+But wait, what about when a group is zero? For example, 1,000,000 would be split into [0, 0, 1]. Then, the first two groups are zero, so their words are empty, and only the third group (1) is processed with scale million.
+
+So, the code for the main function would be something like:
+
+(defn number [num]
+  (if (zero? num)
+    "zero"
+    (let [groups (split-groups num)
+          scales ["", "thousand", "million", "billion"]
+          parts (map (fn [group scale]
+                       (let [words (number-under-1000 group)]
+                         (if (empty? words)
+                           ""
+                           (str words " " scale))))
+                     groups (reverse scales))]
+      (apply str (interpose " " (filter #(not (empty? %)) parts))))))
+
+Wait, but the scales are in the order of units, thousand, million, billion. So when the groups are [789, 456, 123], the scales should be ["", "thousand", "million"], but wait, no. Wait, the first group is the least significant, so the first group is units, the next is thousand, then million, then billion.
+
+Wait, let's think: for 123,456,789, the groups are [123, 456, 789], but when split, the code I wrote earlier would give [789, 456, 123]. So when processing, the first group is 789 (units), then 456 (thousand), then 123 (million). So the scales for each group are "", "thousand", "million", etc.
+
+So, the scales array is ["", "thousand", "million", "billion"], and for each group in the split groups (which are in reverse order), we take the scale in the same index.
+
+Wait, no. Let's see: the split groups are [789, 456, 123]. The scales for each group are:
+
+- 789: scale is ""
+- 456: scale is "thousand"
+- 123: scale is "million"
+
+So, the scales array is ["", "thousand", "million", "billion"], and the index corresponds to the group's position. So for the first group (789), index 0, scale is ""; second group (456), index 1, scale is "thousand"; third group (123), index 2, scale is "million".
+
+So, in code, for each group in the split groups, we take the scale from scales at the same index.
+
+Wait, but in the split groups, the first element is the least significant group. So, for 1,234, the split groups would be [234, 1]. So, the first group is 234 (units), scale ""; the second group is 1 (thousand), scale "thousand".
+
+So, the scales array is ["", "thousand", "million", "billion"], and the index is the position in the split groups.
+
+So, in code:
+
+groups = split-groups(num) => [234, 1]
+scales = ["", "thousand", ...]
+for each group in groups, index i:
+   if group is non-zero, then words + scales[i]
+
+So, in the example, group 234 is index 0: scale ""
+group 1 is index 1: scale "thousand"
+
+So, the code would process each group with the correct scale.
+
+Now, putting it all together.
+
+But wait, what about when the group is zero? For example, 1,000,000 would split into [0, 0, 1]. So, the first two groups are zero, their words are empty, and the third group is 1, which is "one" + "million".
+
+So, in the code, for each group, if the converted words are not empty, then we add the scale.
+
+So, the helper function number-under-1000 should return an empty string when the input is zero.
+
+Wait, but in the main function, if the entire number is zero, we return "zero". Otherwise, for each group, if the group is zero, it's skipped.
+
+So, the helper function number-under-1000 should return the correct words for numbers 0-999, but for zero, it returns an empty string? Or perhaps, in the main function, when the group is zero, it's not processed.
+
+Wait, no. Because in the main function, the split groups include all the groups, including those that are zero. So, for example, 1000 is split into [0, 1]. The first group is 0, which would return an empty string, so the scale is not added. The second group is 1, which is "one" + "thousand".
+
+So, the helper function number-under-1000 should return the correct words for numbers 0-999, but for zero, it returns an empty string. Because in the main function, if the group is zero, the words are empty, so the scale is not added.
+
+Wait, but what about the case where the group is zero but it's part of a larger number? Like 1000000 is 1,000,000. The split groups are [0, 0, 1]. So, the first two groups are zero, their words are empty, and the third group is 1, which is "one" + "million".
+
+So, the helper function should return the correct words for numbers 0-999, but for zero, it returns an empty string.
+
+Wait, but in the helper function, if the number is zero, it returns an empty string. So, in the main function, when processing a group, if the group is zero, the words are empty, and thus the scale is not added.
+
+So, the helper function number-under-1000 should return the words for numbers 1-999, and return an empty string for zero.
+
+Wait, but what about when the entire number is zero? The main function should return "zero". So, in the main function, if num is zero, return "zero". Else, process the groups.
+
+So, the helper function for under 1000:
+
+- If the number is zero, return empty string.
+- Else, process hundreds, tens, and units.
+
+Now, let's think about the helper function.
+
+First, create a list for numbers 0-19. So, zero is "zero", but in the helper function, for numbers under 1000, if the number is zero, return empty string. Wait, no. Because in the helper function, when the group is zero, we don't want to add anything. So, for example, in the group 0, the helper returns empty string.
+
+Wait, but in the helper function, for the number 0, it should return empty string. For numbers 1-19, return the corresponding word.
+
+So, the helper function:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)
+          tens (quot remainder 10)
+          units (mod remainder 10)
+          words []]
+      (when (> hundreds 0)
+        (conj words (get units-words hundreds) "hundred"))
+      (when (> remainder 0)
+        (if (< remainder 20)
+          (conj words (get units-words remainder))
+          (do
+            (conj words (get tens-words tens))
+            (when (> units 0)
+              (conj words (get units-words units)))))))
+      (join " " words)))
+
+Wait, but I need to define the units-words and tens-words.
+
+So, units-words is a map from 0-19 to their corresponding words.
+
+tens-words is a map for 2-9, representing the tens place (20, 30, etc.).
+
+Wait, let's define:
+
+units-words = {0 "zero", 1 "one", ..., 19 "nineteen"}
+tens-words = {2 "twenty", 3 "thirty", ..., 9 "ninety"}
+
+But in the helper function, for numbers under 1000, if the number is zero, return empty string.
+
+Wait, but in the helper function, when n is zero, return empty string. Otherwise, process.
+
+So, in code:
+
+(def units-words
+  {0 "zero", 1 "one", 2 "two", 3 "three", 4 "four", 5 "five", 6 "six", 7 "seven", 8 "eight", 9 "nine", 10 "ten", 11 "eleven", 12 "twelve", 13 "thirteen", 14 "fourteen", 15 "fifteen", 16 "sixteen", 17 "seventeen", 18 "eighteen", 19 "nineteen"})
+
+(def tens-words
+  {2 "twenty", 3 "thirty", 4 "forty", 5 "fifty", 6 "sixty", 7 "seventy", 8 "eighty", 9 "ninety"})
+
+Then, the helper function:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)
+          words []]
+      (when (> hundreds 0)
+        (conj words (units-words hundreds) "hundred"))
+      (when (> remainder 0)
+        (if (< remainder 20)
+          (conj words (units-words remainder))
+          (do
+            (let [tens (quot remainder 10)
+                  units (mod remainder 10)]
+              (conj words (tens-words tens))
+              (when (> units 0)
+                (conj words (units-words units)))))))
+      (join " " words)))
+
+Wait, but in Clojure, the conj function adds to the front of the list. So, when building the words, the order might be reversed. Hmm, perhaps I should use a vector and build it correctly.
+
+Alternatively, perhaps I should build the words in the correct order.
+
+Wait, let's think about the hundreds part. If hundreds is non-zero, we add the word for hundreds, then "hundred". Then, for the remainder, if it's non-zero, we add the words for the remainder.
+
+So, for 123, it's "one hundred twenty-three".
+
+So, in code, the hundreds part is added first, then the remainder.
+
+So, in the helper function, the words are built as:
+
+- hundreds part (if any)
+- remainder part (if any)
+
+So, in code:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)
+          words []]
+      (when (> hundreds 0)
+        (conj words (units-words hundreds) "hundred"))
+      (when (> remainder 0)
+        (if (< remainder 20)
+          (conj words (units-words remainder))
+          (do
+            (let [tens (quot remainder 10)
+                  units (mod remainder 10)]
+              (conj words (tens-words tens))
+              (when (> units 0)
+                (conj words (units-words units)))))))
+      (join " " words)))
+
+Wait, but in Clojure, the conj function adds to the front of the list. So, when I do (conj words "hundred"), it's added to the front. So, the order would be reversed.
+
+Wait, no. Let's see: initially, words is an empty list. Then, when hundreds is 1, we do (conj words "one" "hundred"). So, the list becomes ["hundred", "one"]? No, wait, no. Because (conj [] "one" "hundred") would be ["hundred", "one"], but that's not correct.
+
+Wait, no. Because in Clojure, the first argument to conj is the collection, and the rest are elements to add. So, (conj [] "a" "b") returns ["a", "b"].
+
+Wait, no. Wait, the function is (conj [collection] element). So, (conj [] "a" "b") is not valid because it's expecting one element. Oh right, I made a mistake here.
+
+So, in the code above, (conj words (units-words hundreds) "hundred") is incorrect because it's trying to add two elements in one conj call. That's not how conj works. Instead, I should add each element one by one.
+
+So, perhaps I should build the words as a list, appending each part correctly.
+
+Alternatively, perhaps I should use a vector and build it step by step.
+
+Let me restructure the helper function:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)
+          words []]
+      (when (> hundreds 0)
+        (conj! words (units-words hundreds))
+        (conj! words "hundred"))
+      (when (> remainder 0)
+        (if (< remainder 20)
+          (conj! words (units-words remainder))
+          (do
+            (let [tens (quot remainder 10)
+                  units (mod remainder 10)]
+              (conj! words (tens-words tens))
+              (when (> units 0)
+                (conj! words (units-words units))))))
+      (join " " words))))
+
+Wait, but in Clojure, you can't modify the words list like that because it's immutable. So, perhaps I should build the words as a list, appending each part.
+
+Alternatively, perhaps I should use a vector and build it step by step.
+
+Wait, perhaps a better approach is to build the words as a list, appending each part in the correct order.
+
+So, for hundreds:
+
+If hundreds is non-zero, add the word for hundreds and "hundred".
+
+Then, for the remainder:
+
+If remainder is less than 20, add the word.
+
+Else, add the tens word and the units word (if units is non-zero).
+
+So, in code:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)
+          words []]
+      (when (> hundreds 0)
+        (set! words (conj words (units-words hundreds)))
+        (set! words (conj words "hundred")))
+      (when (> remainder 0)
+        (if (< remainder 20)
+          (set! words (conj words (units-words remainder)))
+          (do
+            (let [tens (quot remainder 10)
+                  units (mod remainder 10)]
+              (set! words (conj words (tens-words tens)))
+              (when (> units 0)
+                (set! words (conj words (units-words units)))))))
+      (join " " words))))
+
+Wait, but in Clojure, you can't use set! on a local variable. So, perhaps I should use a mutable data structure, like a vector, and build it step by step.
+
+Alternatively, perhaps I should build the words as a list, appending each part correctly.
+
+Wait, perhaps a better approach is to build the words as a list, appending each part in the correct order.
+
+So, let's try this:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)
+          words []]
+      (when (> hundreds 0)
+        (conj words (units-words hundreds))
+        (conj words "hundred"))
+      (when (> remainder 0)
+        (if (< remainder 20)
+          (conj words (units-words remainder))
+          (do
+            (let [tens (quot remainder 10)
+                  units (mod remainder 10)]
+              (conj words (tens-words tens))
+              (when (> units 0)
+                (conj words (units-words units))))))
+      (join " " words))))
+
+Wait, but this won't work because in Clojure, the conj function returns a new list, and we're not assigning it back to words. So, the changes are not being saved.
+
+So, perhaps I should use a different approach. Maybe build the words as a list, appending each part step by step.
+
+Alternatively, perhaps I can build the words as a string, appending each part as needed.
+
+Wait, perhaps it's easier to build the words as a list, and then join them with spaces.
+
+So, let's try this:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)
+          words []]
+      (when (> hundreds 0)
+        (set! words (conj words (units-words hundreds)))
+        (set! words (conj words "hundred")))
+      (when (> remainder 0)
+        (if (< remainder 20)
+          (set! words (conj words (units-words remainder)))
+          (do
+            (let [tens (quot remainder 10)
+                  units (mod remainder 10)]
+              (set! words (conj words (tens-words tens)))
+              (when (> units 0)
+                (set! words (conj words (units-words units)))))))
+      (join " " words))))
+
+But again, in Clojure, you can't use set! on a local variable. So, this approach won't work.
+
+Hmm, perhaps I should use a different approach. Maybe build the words as a list, and use a function to accumulate the parts.
+
+Alternatively, perhaps I can use a vector and build it step by step.
+
+Wait, perhaps I can use a vector and use into to accumulate the parts.
+
+So, in code:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)
+          words []]
+      (when (> hundreds 0)
+        (into words [(units-words hundreds) "hundred"]))
+      (when (> remainder 0)
+        (if (< remainder 20)
+          (into words [(units-words remainder)])
+          (do
+            (let [tens (quot remainder 10)
+                  units (mod remainder 10)]
+              (into words [(tens-words tens)])
+              (when (> units 0)
+                (into words [(units-words units)])))))
+      (join " " words))))
+
+Wait, but this approach doesn't work because into returns a new vector, but we're not assigning it back to words. So, the changes are not being saved.
+
+Hmm, perhaps I should use a different approach. Maybe build the words as a list, appending each part in the correct order.
+
+Alternatively, perhaps I can use a function to build the words step by step.
+
+Wait, perhaps I can use a helper function to build the words for the hundreds, tens, and units.
+
+Alternatively, perhaps I can use a list and build it step by step.
+
+Wait, perhaps I can use a list and use concat to build it.
+
+So, for hundreds:
+
+If hundreds is non-zero, add the word for hundreds and "hundred".
+
+Then, for the remainder:
+
+If less than 20, add the word.
+
+Else, add the tens word and the units word (if any).
+
+So, in code:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)]
+      (concat
+        (when (> hundreds 0) [(units-words hundreds) "hundred"])
+        (when (> remainder 0)
+          (if (< remainder 20)
+            [(units-words remainder)]
+            (let [tens (quot remainder 10)
+                  units (mod remainder 10)]
+              (concat [(tens-words tens)] (when (> units 0) [(units-words units)])))))))))
+
+Wait, but this returns a sequence of words, which can be joined with spaces.
+
+So, in code:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)]
+      (->> (concat
+             (when (> hundreds 0) [(units-words hundreds) "hundred"])
+             (when (> remainder 0)
+               (if (< remainder 20)
+                 [(units-words remainder)]
+                 (let [tens (quot remainder 10)
+                       units (mod remainder 10)]
+                   (concat [(tens-words tens)] (when (> units 0) [(units-words units)]))))))
+           (join " ")))))
+
+Wait, but this might have issues with empty sequences. For example, if hundreds is zero, the first part is nil, which concat can handle.
+
+Testing this:
+
+For n=123:
+
+hundreds=1, remainder=23.
+
+So, the first part is ["one", "hundred"].
+
+The remainder is 23, which is >=20.
+
+tens=2, units=3.
+
+So, the second part is ["twenty", "three"].
+
+So, concat gives ["one", "hundred", "twenty", "three"], which when joined is "one hundred twenty three".
+
+Wait, but the correct is "one hundred twenty-three". Oh right, I forgot the hyphen between twenty and three.
+
+Hmm, that's a problem. So, the helper function for numbers under 100 should handle hyphens when the tens and units are both non-zero.
+
+So, perhaps in the helper function, when the tens and units are both non-zero, the units part is hyphenated.
+
+So, in the helper function for under 100:
+
+If the number is less than 20, return the word.
+
+Else, if the units are zero, return the tens word.
+
+Else, return the tens word plus "-" plus the units word.
+
+So, in code, for the under-100 part:
+
+(defn number-under-100 [n]
+  (if (< n 20)
+    (units-words n)
+    (let [tens (quot n 10)
+          units (mod n 10)]
+      (if (zero? units)
+        (tens-words tens)
+        (str (tens-words tens) "-" (units-words units))))))
+
+So, in the helper function for under 1000, when processing the remainder, if it's >=20, we call number-under-100.
+
+Wait, but in the helper function for under 1000, the remainder is processed as follows:
+
+If remainder is less than 20, add the word.
+
+Else, split into tens and units, and add the appropriate words.
+
+But to handle the hyphen, perhaps it's better to have a helper function for under 100 that returns the correct string, including hyphens.
+
+So, in the helper function for under 1000, when the remainder is >=20, we call number-under-100, which returns the correct string.
+
+So, modifying the helper function:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)]
+      (->> (concat
+             (when (> hundreds 0) [(units-words hundreds) "hundred"])
+             (when (> remainder 0)
+               (if (< remainder 20)
+                 [(number-under-100 remainder)]
+                 [(number-under-100 remainder)])))
+           (join " ")))))
+
+Wait, but this would call number-under-100 for both cases, which is redundant. So, perhaps it's better to call it only when needed.
+
+Alternatively, perhaps the helper function for under 1000 can be restructured to handle the remainder correctly.
+
+Alternatively, perhaps the helper function for under 1000 can be written as:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)]
+      (str
+        (when (> hundreds 0)
+          (str (units-words hundreds) " hundred "))
+        (when (> remainder 0)
+          (if (< remainder 20)
+            (units-words remainder)
+            (let [tens (quot remainder 10)
+                  units (mod remainder 10)]
+              (str (tens-words tens) (when (> units 0) (str "-" (units-words units)))))))
+        )))))
+
+Wait, but this approach may have leading or trailing spaces. So, perhaps it's better to build a list of words and then join them.
+
+Alternatively, perhaps the helper function can be written as follows:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)]
+      (apply str
+        (interpose " "
+          (concat
+            (when (> hundreds 0) [(units-words hundreds) "hundred"])
+            (when (> remainder 0)
+              (if (< remainder 20)
+                [(units-words remainder)]
+                (let [tens (quot remainder 10)
+                      units (mod remainder 10)]
+                  (if (zero? units)
+                    [(tens-words tens)]
+                    [(str (tens-words tens) "-" (units-words units))]))))))))))
+
+Wait, but this may not handle the hyphen correctly. For example, 23 would be "twenty-three".
+
+So, in code, when the remainder is >=20 and units is non-zero, the word is "twenty-three".
+
+So, the helper function for under 1000 should correctly handle this.
+
+But perhaps it's better to have a helper function for under 100 that returns the correct string, including hyphens.
+
+So, let's define:
+
+(defn number-under-100 [n]
+  (if (< n 20)
+    (units-words n)
+    (let [tens (quot n 10)
+          units (mod n 10)]
+      (if (zero? units)
+        (tens-words tens)
+        (str (tens-words tens) "-" (units-words units))))))
+
+Then, in the helper function for under 1000:
+
+(defn number-under-1000 [n]
+  (if (zero? n)
+    ""
+    (let [hundreds (quot n 100)
+          remainder (mod n 100)]
+      (->> (concat
+             (when (> hundreds 0) [(units-words hundreds) "hundred"])
+             (when (> remainder 0) [(number-under-100 remainder)]))
+           (join " ")))))
+
+Wait, but this would produce "one hundred twenty three" for 123, but the correct is "one hundred twenty-three".
+
+Ah, right. So, the helper function for under 100 returns "twenty-three" as a single string. So, when we process the remainder, it's added as a single element in the list.
+
+So, in the helper function for under 1000, the remainder is processed as a single string, which is correct.
+
+So, for 123, the list is ["one", "hundred", "twenty-three"], which when joined with spaces becomes "one hundred twenty-three".
+
+Yes, that's correct.
+
+Now, putting it all together.
+
+So, the main function:
+
+- If num is zero, return "zero".
+- Else, split the number into groups of three digits, starting from the right.
+- For each group, convert to words using number-under-1000, then append the scale word if the group is non-zero.
+- Combine all parts, handling any necessary spaces.
+
+So, the split-groups function:
+
+(defn split-groups [n]
+  (loop [groups [] n n]
+    (if (zero? n)
+      groups
+      (recur (conj groups (mod n 1000)) (quot n 1000)))))
+
+Wait, but this returns the groups in reverse order. For example, 123456789 becomes [789, 456, 123]. So, when processing, the first group is units, the second is thousand, the third is million.
+
+So, in the main function, for each group in the split groups, we process them with the corresponding scale.
+
+The scales array is ["", "thousand", "million", "billion"], and the index corresponds to the group's position.
+
+So, in code:
+
+(defn number [num]
+  (if (zero? num)
+    "zero"
+    (let [groups (split-groups num)
+          scales ["", "thousand", "million", "billion"]
+          parts (map (fn [group scale]
+                       (let [words (number-under-1000 group)]
+                         (if (empty? words)
+                           ""
+                           (str words " " scale))))
+                     groups scales)]
+      (apply str (interpose " " (filter #(not (empty? %)) parts))))))
+
+Wait, but in the split groups, the groups are [789, 456, 123], and scales are ["", "thousand", "million", "billion"]. So, for each group, the scale is taken from scales at the same index.
+
+Wait, but in the example of 123456789, the groups are [789, 456, 123], and scales are ["", "thousand", "million", ...]. So, group 789 is index 0, scale ""; group 456 is index 1, scale "thousand"; group 123 is index 2, scale "million".
+
+So, the code would process each group with the correct scale.
+
+But wait, in the code above, the scales are taken in the same order as the groups. So, for groups [789, 456, 123], scales are ["", "thousand", "million"], and the map function applies group 789 with scale "", group 456 with scale "thousand", group 123 with scale "million".
+
+Yes, that's correct.
+
+But in the code, the scales array is ["", "thousand", "million", "billion"], and the groups are [789, 456, 123], which is three groups. So, the scales used are the first three elements.
+
+So, the code should work.
+
+Testing this:
+
+For num=0 → "zero".
+
+num=123 → groups [123], scales ["", ...]. So, words is "one hundred twenty-three", scale is "", so part is "one hundred twenty-three". So, the result is "one hundred twenty-three".
+
+num=1234 → groups [234, 1], scales ["", "thousand", ...]. So, group 234: words "two hundred thirty-four", scale ""; group 1: words "one", scale "thousand". So, parts are ["two hundred thirty-four", "one thousand"]. So, joined with spaces: "two hundred thirty-four one thousand". Wait, that's incorrect. It should be "one thousand two hundred thirty-four".
+
+Ah, right. So, the order is reversed. Because the groups are [234, 1], which are units and thousands. So, the parts are ["two hundred thirty-four", "one thousand"], which when joined becomes "two hundred thirty-four one thousand", which is incorrect.
+
+So, the problem is that the groups are processed in the reverse order. The higher groups (like thousands, millions) should come first.
+
+So, the split-groups function returns the groups in reverse order. So, to process them correctly, we need to reverse the groups
+</think>

@@ -1,0 +1,953 @@
+<think>
+Okay, I need to solve this problem where I have to pick the best hand(s) from a list of poker hands. The function is called BestHands and it's a static method in the Poker class. The input is an IEnumerable of strings, each representing a poker hand, and the output is an IEnumerable of strings containing the best hand(s).
+
+First, I should understand what each poker hand is. Each hand is a string like "2H 3H 4H 5H 6H" which represents five cards. Each card has a rank and a suit. The ranks are numbers 2-10, J, Q, K, A. The suits are H, D, C, S.
+
+The goal is to determine which hand(s) are the strongest according to poker hand rankings. So I need to evaluate each hand, determine its type (like straight flush, four of a kind, etc.), and then compare them to find the best.
+
+So the steps I need to take are:
+
+1. Parse each hand into individual cards.
+2. For each hand, determine its rank (e.g., straight flush is higher than four of a kind).
+3. Compare all the hands to find the highest-ranked ones. If multiple hands have the same highest rank, return all of them.
+
+Let me think about how to represent each hand. Maybe create a class or structure to hold the cards and their evaluations. But since this is C#, and the method is static, perhaps I can process each hand as a string, parse it into a list of Card objects, evaluate the hand, and then compare.
+
+Wait, but for the purposes of comparison, each hand needs to have a way to determine its strength. So perhaps each hand can be converted into a tuple that represents its rank and the relevant tiebreakers. Then, when comparing two hands, their tuples can be compared to determine which is stronger.
+
+So, for each hand string, I'll parse it into a list of Card objects. Each Card has a rank and a suit. Then, I'll evaluate the hand to determine its type and the necessary information for tie-breaking.
+
+Let me outline the evaluation process:
+
+Each hand can be evaluated into a tuple where the first element is the rank (e.g., 9 for straight flush, 8 for four of a kind, etc.), and the subsequent elements are the tiebreakers. For example, a four of a kind would have the rank of the four cards, then the kicker.
+
+So, the evaluation function for a hand will return a tuple that can be used for comparison.
+
+Let me list the poker hand rankings from highest to lowest:
+
+1. Straight flush (including royal)
+2. Four of a kind
+3. Full house
+4. Flush
+5. Straight
+6. Three of a kind
+7. Two pair
+8. One pair
+9. High card
+
+So, each hand will be assigned a rank from 1 to 9, with 1 being the highest (straight flush) and 9 being the lowest (high card). Wait, no, wait: actually, in the list above, 1 is straight flush, which is the highest. So the tuple's first element will be the rank, with lower numbers being better.
+
+Wait, no. Wait, in the list above, 1 is the highest, so the tuple's first element should be a lower number for higher-ranked hands. So, for example, a straight flush would have a rank of 0, four of a kind 1, etc. Or perhaps assign them as 9 for high card, 8 for one pair, etc. Wait, no, that's the opposite. Let me think: the higher the rank number, the better the hand. Or maybe the other way around. Hmm.
+
+Wait, perhaps it's better to assign each hand a numerical value where higher is better. So straight flush is 9, four of a kind 8, etc., down to high card as 0. Or maybe the other way around. Wait, no, that's not right. Let me think again.
+
+Wait, the standard order is:
+
+- Royal flush is a type of straight flush, but for ranking purposes, it's the same as a straight flush. So the highest is straight flush, then four of a kind, etc.
+
+So, perhaps assign each hand a numerical value where higher is better. So:
+
+- Straight flush: 8
+- Four of a kind: 7
+- Full house: 6
+- Flush: 5
+- Straight: 4
+- Three of a kind: 3
+- Two pair: 2
+- One pair: 1
+- High card: 0
+
+Wait, but that's arbitrary. The exact numbers don't matter as long as they are in the correct order. So perhaps I can assign each hand a numerical value, where higher is better.
+
+So, for each hand, the evaluation function will return a tuple where the first element is the hand's rank (like 8 for straight flush), and the subsequent elements are the tiebreakers.
+
+For example, a straight flush would have the highest card as the tiebreaker. So if two hands are straight flushes, the one with the higher top card wins.
+
+Similarly, for four of a kind, the tiebreaker is the rank of the four cards, then the kicker.
+
+So, the plan is:
+
+For each hand string:
+
+1. Split into individual cards.
+2. Parse each card into a rank and suit.
+3. Evaluate the hand to determine its rank and tiebreakers.
+4. Create a tuple that represents the hand's strength.
+
+Once all hands are evaluated, compare their tuples. The hands with the highest tuple are the best. If multiple hands have the same highest tuple, return all of them.
+
+So, the first thing is to parse the hand string into individual cards. Each card is two characters: the first is the rank, the second is the suit. Except for 10, which is two characters for the rank. Wait, no: in the input, each card is represented as two characters, like "2H" or "10H". Wait, no, looking at the starter code, the input is a list of strings, each string is a hand. For example, "2H 3H 4H 5H 6H" is a straight flush.
+
+Wait, but in the input, each card is represented as two characters, except for 10, which is three characters. Wait, no, because in the example, "10H" is three characters. So, when splitting the hand string, I need to correctly parse each card.
+
+Wait, the hand string is a space-separated list of cards. So, for example, "2H 3H 4H 5H 6H" is five cards. But "10H" is a single card, so when splitting, each card is either two or three characters.
+
+So, the first step is to split the hand string into individual card strings. For example, "2H 3H 4H 5H 6H" becomes ["2H", "3H", "4H", "5H", "6H"], and "10H 10D 10S 10C 2H" becomes ["10H", "10D", "10S", "10C", "2H"].
+
+So, the splitting can be done by splitting on spaces. Each element in the resulting array is a card string.
+
+Once I have the card strings, I need to parse each into a rank and a suit.
+
+For the rank, for "2H", the rank is '2', for "10H", the rank is '10', for "AS", the rank is 'A', etc.
+
+So, for each card string, the suit is the last character. The rank is the preceding characters.
+
+So, for "2H", rank is "2", suit is "H".
+
+For "10H", rank is "10", suit is "H".
+
+So, I can extract the rank and suit as follows:
+
+string suit = cardString.Substring(cardString.Length - 1);
+string rankStr = cardString.Substring(0, cardString.Length - 1);
+
+Then, I need to convert the rank string into a numerical value for easy comparison. For example, '2' is 2, '3' is 3, ..., '10' is 10, 'J' is 11, 'Q' is 12, 'K' is 13, 'A' is 14.
+
+So, I can create a dictionary to map the rank strings to their numerical values.
+
+Once I have all the cards parsed into their numerical ranks and suits, I can proceed to evaluate the hand.
+
+Now, the evaluation function needs to determine the hand's type and the tiebreakers.
+
+Let me outline the evaluation steps:
+
+1. Count the occurrences of each rank. For example, in a four of a kind, one rank appears four times.
+
+2. Check for flush: all cards have the same suit.
+
+3. Check for straight: five consecutive ranks. Note that Ace can be low (e.g., A-2-3-4-5 is a straight).
+
+4. Based on these, determine the hand's type.
+
+So, the evaluation steps could be:
+
+- Check if it's a straight flush (including royal). This is a straight and a flush.
+
+- Else, check for four of a kind.
+
+- Else, check for full house (three of a kind plus a pair).
+
+- Else, check for flush.
+
+- Else, check for straight.
+
+- Else, check for three of a kind.
+
+- Else, check for two pair.
+
+- Else, check for one pair.
+
+- Else, high card.
+
+So, the order of checking is important because some conditions are subsets of others. For example, a straight flush is both a straight and a flush, so it must be checked before either.
+
+So, the evaluation function will proceed in this order.
+
+Let me think about how to implement each check.
+
+First, for a straight flush:
+
+- All cards must be the same suit.
+
+- The ranks must form a straight.
+
+So, first, check if all suits are the same. Then, check if the ranks form a straight.
+
+If both are true, it's a straight flush.
+
+Next, four of a kind:
+
+- Check if any rank occurs four times.
+
+Full house:
+
+- Check if there is a three of a kind and a pair.
+
+Flush:
+
+- All suits are the same.
+
+Straight:
+
+- The ranks form a straight.
+
+Three of a kind:
+
+- Any rank occurs three times.
+
+Two pair:
+
+- Two different ranks each occur twice.
+
+One pair:
+
+- One rank occurs twice.
+
+High card: none of the above.
+
+So, the evaluation function will determine the hand's type and then generate the tiebreakers.
+
+Now, for each hand type, what are the tiebreakers?
+
+For example:
+
+- Straight flush: the highest card. Except for the case where it's a low straight (A-2-3-4-5), which has a high card of 5.
+
+- Four of a kind: the rank of the four cards, then the kicker.
+
+- Full house: the rank of the three, then the rank of the pair.
+
+- Flush: compare the ranks in descending order.
+
+- Straight: the highest card.
+
+- Three of a kind: the rank of the three, then the kickers.
+
+- Two pair: the higher pair, then the lower pair, then the kicker.
+
+- One pair: the rank of the pair, then the kickers.
+
+- High card: compare the ranks in descending order.
+
+So, for each hand, the evaluation function will return a tuple that can be compared.
+
+For example, a straight flush would have a tuple like (8, high_rank), where 8 represents the straight flush.
+
+A four of a kind would be (7, four_rank, kicker_rank).
+
+Wait, but for four of a kind, the kicker is the remaining card. So, for example, four 8s and a 3 would have a tuple of (7, 8, 3).
+
+Similarly, a full house would have (6, three_rank, pair_rank).
+
+So, the tuple for each hand will have the rank as the first element, followed by the tiebreakers in order of importance.
+
+Now, the next step is to implement this evaluation.
+
+So, let's think about the data structures.
+
+Each card can be represented as a struct or a class with Rank and Suit properties. But for performance, perhaps a struct is better.
+
+But in C#, for a static method, perhaps it's easier to process each hand as a list of Card objects, each with a numerical rank and a suit.
+
+So, first, I'll create a helper function to parse a card string into a Card object.
+
+Then, for each hand, I'll create a list of Card objects.
+
+Once I have the list, I can evaluate the hand.
+
+Now, let's outline the evaluation steps in code.
+
+First, for each hand:
+
+List<Card> cards = ParseHand(handString);
+
+Then, evaluate the hand.
+
+So, the evaluation function will return a tuple that represents the hand's strength.
+
+Let me think about how to represent the tuple. Since in C#, tuples can have varying lengths, but for comparison, they need to be in a way that the first element is the highest priority, then the second, etc.
+
+So, for each hand, the evaluation function will return a tuple where the first element is the hand's rank (e.g., 8 for straight flush), followed by the tiebreakers in order.
+
+So, for example:
+
+- Straight flush: (8, high_rank)
+- Four of a kind: (7, four_rank, kicker_rank)
+- Full house: (6, three_rank, pair_rank)
+- Flush: (5, [ranks in descending order])
+- Straight: (4, high_rank)
+- Three of a kind: (3, three_rank, [kickers])
+- Two pair: (2, higher_pair_rank, lower_pair_rank, kicker_rank)
+- One pair: (1, pair_rank, [kickers])
+- High card: (0, [ranks in descending order])
+
+Wait, but for flush and high card, the tiebreakers are all the ranks in order. So, for a flush, the tuple would be (5, r1, r2, r3, r4, r5), where r1 > r2 > r3 > r4 > r5.
+
+Similarly, high card would have (0, r1, r2, r3, r4, r5).
+
+So, the evaluation function needs to generate these tuples correctly.
+
+Now, the next step is to implement each of these checks.
+
+Let's think about each check:
+
+1. Straight flush:
+
+Check if all suits are the same. Then, check if the ranks form a straight.
+
+How to check for a straight:
+
+Sort the ranks. Then, check if the max - min ==4. Or, handle the special case where the ranks are A-2-3-4-5.
+
+Wait, for example:
+
+Ranks: 2,3,4,5,6 → sorted → 2,3,4,5,6 → max - min =4 → straight.
+
+Ranks: 10, J, Q, K, A → sorted as 10,11,12,13,14 → max - min =4 → straight.
+
+Ranks: A,2,3,4,5 → sorted as 14,2,3,4,5 → max - min is 12, which is not 4. So, this is a special case.
+
+So, to handle this, after sorting, if the sequence is A,2,3,4,5, then it's a straight with high card 5.
+
+So, the steps for checking a straight:
+
+- Sort the ranks in ascending order.
+
+- Check if the max - min ==4 → straight.
+
+- Else, check if the sorted ranks are A,2,3,4,5 → which is a straight with high card 5.
+
+So, in code:
+
+List<int> sortedRanks = cards.Select(c => c.Rank).OrderBy(r => r).ToList();
+
+if (sortedRanks.Max() - sortedRanks.Min() ==4)
+{
+    // straight
+}
+else if (sortedRanks.SequenceEqual(new List<int> {2,3,4,5,14}))
+{
+    // straight (A-2-3-4-5)
+}
+
+So, for a straight, the high card is either sortedRanks.Last() or 5 in the special case.
+
+So, for a straight flush, the high card is determined as above.
+
+2. Four of a kind:
+
+Check if any rank occurs four times.
+
+We can count the occurrences of each rank.
+
+var rankCounts = cards.GroupBy(c => c.Rank).Select(g => new { Rank = g.Key, Count = g.Count() }).ToList();
+
+Then, check if any count is 4.
+
+If yes, then it's four of a kind.
+
+The four_rank is the rank that occurs four times, and the kicker is the remaining card.
+
+3. Full house:
+
+Check if there is a three of a kind and a pair.
+
+So, the rank counts should be {3,2}.
+
+So, in code:
+
+var counts = rankCounts.Select(g => g.Count).OrderByDescending(c => c).ToList();
+
+if (counts.SequenceEqual(new List<int> {3,2}))
+{
+    // full house
+}
+
+The three_rank is the one with count 3, pair_rank is the one with count 2.
+
+4. Flush:
+
+All suits are the same.
+
+So, check if all cards have the same suit.
+
+cards.Select(c => c.Suit).Distinct().Count() ==1.
+
+5. Straight:
+
+As discussed earlier.
+
+6. Three of a kind:
+
+Any rank occurs three times, and the other two are different.
+
+So, counts should have a 3 and two 1s.
+
+7. Two pair:
+
+Two different ranks each occur twice, and one card is different.
+
+So, counts should be {2,2,1}.
+
+8. One pair:
+
+One rank occurs twice, others are single.
+
+Counts are {2,1,1,1}.
+
+9. High card:
+
+None of the above.
+
+So, the evaluation function will proceed in this order, checking each condition in turn.
+
+Once the hand's type is determined, the tiebreakers are generated.
+
+Now, the next step is to implement this in code.
+
+But first, I need to parse the hand string into a list of Card objects.
+
+So, the first helper function is to parse a card string into a Card.
+
+Each card string is like "2H", "10D", "AS", etc.
+
+So, for each card string:
+
+- The suit is the last character.
+
+- The rank is the preceding characters.
+
+Then, convert the rank string to a numerical value.
+
+So, for "2H", rank is 2.
+
+For "10H", rank is 10.
+
+For "AS", rank is 14.
+
+So, I can create a dictionary to map the rank strings to their numerical values.
+
+Dictionary<string, int> rankValues = new Dictionary<string, int>
+{
+    {"2", 2},
+    {"3", 3},
+    {"4", 4},
+    {"5", 5},
+    {"6", 6},
+    {"7", 7},
+    {"8", 8},
+    {"9", 9},
+    {"10", 10},
+    {"J", 11},
+    {"Q", 12},
+    {"K", 13},
+    {"A", 14}
+};
+
+So, for a card string, extract the rank part, look it up in this dictionary, and get the numerical value.
+
+Now, the Card struct can have two properties: Rank (int) and Suit (char).
+
+So, in code:
+
+public struct Card
+{
+    public int Rank { get; }
+    public char Suit { get; }
+
+    public Card(int rank, char suit)
+    {
+        Rank = rank;
+        Suit = suit;
+    }
+}
+
+But since this is a static method, perhaps it's better to have a helper function inside the Poker class.
+
+Wait, but in C#, structs are value types and can be used inside the method.
+
+So, the helper function to parse a hand string into a list of Card objects:
+
+private static List<Card> ParseHand(string handString)
+{
+    var cards = new List<Card>();
+    var cardStrings = handString.Split(' ');
+    foreach (var cardStr in cardStrings)
+    {
+        string suit = cardStr.Substring(cardStr.Length - 1);
+        string rankStr = cardStr.Substring(0, cardStr.Length - 1);
+        int rank = rankValues[rankStr];
+        cards.Add(new Card(rank, suit[0]));
+    }
+    return cards;
+}
+
+Wait, but the rankValues is a dictionary that needs to be initialized. So, perhaps in the Poker class, I can have a static dictionary.
+
+But since the method is static, the helper functions and variables should also be static.
+
+So, in the Poker class:
+
+private static readonly Dictionary<string, int> RankValues = new Dictionary<string, int>
+{
+    {"2", 2},
+    {"3", 3},
+    {"4", 4},
+    {"5", 5},
+    {"6", 6},
+    {"7", 7},
+    {"8", 8},
+    {"9", 9},
+    {"10", 10},
+    {"J", 11},
+    {"Q", 12},
+    {"K", 13},
+    {"A", 14}
+};
+
+Then, the ParseHand function can use this dictionary.
+
+Now, the evaluation function.
+
+So, for each hand, after parsing into a list of Card objects, evaluate the hand.
+
+The evaluation function will return a tuple that represents the hand's strength.
+
+So, the function could be:
+
+private static Tuple<int, int, int, int, int, int> EvaluateHand(List<Card> cards)
+{
+    // code to evaluate and return the tuple
+}
+
+Wait, but the tuple can have varying lengths. So, perhaps it's better to return an object that can be compared, like a list of integers.
+
+Alternatively, since in C#, tuples can have up to 7 elements, but for our purposes, perhaps the maximum needed is 5 or 6.
+
+Wait, for example, a flush has five tiebreakers, so the tuple would be (5, r1, r2, r3, r4, r5).
+
+So, the tuple would have 6 elements.
+
+So, perhaps the evaluation function returns a tuple of integers, where the first element is the hand's rank, followed by the tiebreakers.
+
+So, the function would return a tuple like:
+
+For straight flush: Tuple.Create(8, high_rank)
+
+For four of a kind: Tuple.Create(7, four_rank, kicker_rank)
+
+For full house: Tuple.Create(6, three_rank, pair_rank)
+
+For flush: Tuple.Create(5, r1, r2, r3, r4, r5)
+
+And so on.
+
+But in C#, tuples can't have variable lengths, so perhaps the best approach is to create a list of integers that represents the hand's strength, where the first element is the rank, followed by the tiebreakers in order.
+
+So, for example:
+
+List<int> handStrength = new List<int>();
+
+Then, for each hand, we add the rank and tiebreakers to this list.
+
+This way, when comparing two hands, their handStrength lists can be compared element by element.
+
+So, the evaluation function will return a list of integers.
+
+So, the function could be:
+
+private static List<int> EvaluateHand(List<Card> cards)
+{
+    // code to evaluate and return the list
+}
+
+Now, let's implement this function.
+
+First, extract the ranks and suits.
+
+var ranks = cards.Select(c => c.Rank).ToList();
+var suits = cards.Select(c => c.Suit).ToList();
+
+var rankCounts = ranks.GroupBy(r => r)
+                      .Select(g => new { Rank = g.Key, Count = g.Count() })
+                      .OrderByDescending(g => g.Count)
+                      .ThenByDescending(g => g.Rank)
+                      .ToList();
+
+This will give us the ranks ordered by their count (so four of a kind comes first, etc.), and then by rank.
+
+This can help in determining which ranks are which in cases like full house.
+
+Now, check for straight flush:
+
+Check if all suits are the same.
+
+bool isFlush = suits.Distinct().Count() == 1;
+
+Check for straight.
+
+List<int> sortedRanks = ranks.OrderBy(r => r).ToList();
+bool isStraight = false;
+int highCard = 0;
+
+if (sortedRanks.Max() - sortedRanks.Min() == 4)
+{
+    isStraight = true;
+    highCard = sortedRanks.Last();
+}
+else if (sortedRanks.SequenceEqual(new List<int> {2, 3, 4, 5, 14}))
+{
+    isStraight = true;
+    highCard = 5;
+}
+
+if (isStraight && isFlush)
+{
+    // straight flush
+    return new List<int> { 8, highCard };
+}
+
+Next, check for four of a kind.
+
+if (rankCounts[0].Count == 4)
+{
+    int fourRank = rankCounts[0].Rank;
+    int kicker = ranks.Except(new List<int> { fourRank }).Single();
+    return new List<int> { 7, fourRank, kicker };
+}
+
+Check for full house.
+
+if (rankCounts[0].Count == 3 && rankCounts[1].Count == 2)
+{
+    int threeRank = rankCounts[0].Rank;
+    int pairRank = rankCounts[1].Rank;
+    return new List<int> { 6, threeRank, pairRank };
+}
+
+Check for flush.
+
+if (isFlush)
+{
+    // return the ranks in descending order
+    var sorted = ranks.OrderByDescending(r => r).ToList();
+    return new List<int> { 5 }.Concat(sorted).ToList();
+}
+
+Check for straight.
+
+if (isStraight)
+{
+    return new List<int> { 4, highCard };
+}
+
+Check for three of a kind.
+
+if (rankCounts[0].Count == 3)
+{
+    int threeRank = rankCounts[0].Rank;
+    var kickers = ranks.Where(r => r != threeRank).OrderByDescending(r => r).ToList();
+    return new List<int> { 3, threeRank }.Concat(kickers).ToList();
+}
+
+Check for two pair.
+
+if (rankCounts[0].Count == 2 && rankCounts[1].Count == 2)
+{
+    int pair1 = rankCounts[0].Rank;
+    int pair2 = rankCounts[1].Rank;
+    int kicker = ranks.Except(new List<int> { pair1, pair2 }).Single();
+    // ensure pair1 is higher than pair2
+    if (pair2 > pair1)
+    {
+        int temp = pair1;
+        pair1 = pair2;
+        pair2 = temp;
+    }
+    return new List<int> { 2, pair1, pair2, kicker };
+}
+
+Check for one pair.
+
+if (rankCounts[0].Count == 2)
+{
+    int pairRank = rankCounts[0].Rank;
+    var kickers = ranks.Where(r => r != pairRank).OrderByDescending(r => r).ToList();
+    return new List<int> { 1, pairRank }.Concat(kickers).ToList();
+}
+
+Else, high card.
+
+var highCards = ranks.OrderByDescending(r => r).ToList();
+return new List<int> { 0 }.Concat(highCards).ToList();
+
+Wait, but in the case of two pair, the code above may not handle all cases correctly. For example, if there are two pairs, but the remaining card is higher than one of the pairs.
+
+Wait, no, because in two pair, the two pairs are the two highest ranks, and the kicker is the remaining card.
+
+So, the code above should correctly extract the two pairs and the kicker.
+
+Now, once each hand is evaluated into a list of integers, the next step is to compare all the hands.
+
+The BestHands function will process each hand, evaluate it, and then find the maximum strength.
+
+But since the hands can have varying lengths in their strength lists, comparing them can be done by comparing each element in order until a difference is found.
+
+So, the plan is:
+
+1. For each hand in the input, evaluate it into a strength list.
+
+2. Find the maximum strength list.
+
+3. Collect all hands that have this maximum strength.
+
+So, the BestHands function can proceed as follows:
+
+- For each hand string in hands:
+
+   a. Parse into cards.
+
+   b. Evaluate into a strength list.
+
+- Find the maximum strength list.
+
+- Collect all hand strings whose strength list equals the maximum.
+
+But wait, the strength lists can be of varying lengths. So, how to compare them?
+
+In C#, comparing two lists can be done by comparing their elements one by one until a difference is found.
+
+So, for two strength lists a and b:
+
+Compare a[0] and b[0]. If a[0] > b[0], a is stronger. If equal, proceed to a[1] and b[1], and so on.
+
+So, the BestHands function needs to:
+
+- For each hand, compute its strength list.
+
+- Determine which strength list is the highest.
+
+- Collect all hands that have this highest strength.
+
+So, the steps in code:
+
+public static IEnumerable<string> BestHands(IEnumerable<string> hands)
+{
+    // Evaluate each hand
+    var evaluatedHands = hands.Select(hand => new { Hand = hand, Strength = EvaluateHand(ParseHand(hand)) }).ToList();
+
+    // Find the maximum strength
+    var maxStrength = evaluatedHands.Max(eh => eh.Strength, new StrengthComparer());
+
+    // Collect all hands with max strength
+    return evaluatedHands.Where(eh => StrengthComparer.AreEqual(eh.Strength, maxStrength))
+                         .Select(eh => eh.Hand);
+}
+
+Wait, but in C#, comparing lists isn't straightforward. So, perhaps I need a custom comparer for the strength lists.
+
+Alternatively, I can find the maximum strength by comparing each element step by step.
+
+But perhaps a better approach is to create a custom comparer for the strength lists.
+
+So, the StrengthComparer class would implement IComparer<List<int>>.
+
+But in C#, implementing a custom comparer can be done.
+
+Alternatively, perhaps the strength lists can be compared by converting them into a tuple that can be compared.
+
+But since the strength lists can have varying lengths, perhaps it's easier to compare them element-wise.
+
+So, perhaps the StrengthComparer can compare two lists by their elements in order.
+
+So, the StrengthComparer would be:
+
+public class StrengthComparer : IComparer<List<int>>
+{
+    public int Compare(List<int> a, List<int> b)
+    {
+        int minLen = Math.Min(a.Count, b.Count);
+        for (int i = 0; i < minLen; i++)
+        {
+            if (a[i] != b[i])
+            {
+                return a[i].CompareTo(b[i]);
+            }
+        }
+        // If all compared elements are equal, the longer list is considered higher
+        // Wait, no. For example, in high card, the strength list is longer. So, if two hands have the same high card, the next cards are compared.
+
+        // Wait, no. For example, two high card hands: [0,14,10,5,3,2] and [0,14,10,5,3,4]. The second is higher because the fifth element is 4 vs 2.
+
+        // So, the code above correctly compares up to the minimum length, but if one is longer than the other, the remaining elements are considered.
+
+        // Wait, no. Because in the code above, after the loop, it doesn't handle the case where one list is longer than the other.
+
+        // For example, a = [0,14,10,5,3,2], b = [0,14,10,5,3,4, ...]. Wait, no, because the strength lists for high card are of length 6 (0 + 5 ranks). So, perhaps all strength lists are of the same length for a given hand type.
+
+        // Wait, no. For example, a straight flush has a strength list of length 2, while a high card has length 6.
+
+        // So, when comparing a straight flush and a high card, the straight flush has a higher rank (8 vs 0), so it's considered higher regardless of the rest.
+
+        // So, the initial code in the comparer is sufficient because it first compares the first element (hand rank), which determines the higher hand.
+
+        // So, the code in the comparer is correct.
+
+        // So, the code in the comparer is:
+
+        for (int i = 0; i < minLen; i++)
+        {
+            if (a[i] != b[i])
+            {
+                return a[i].CompareTo(b[i]);
+            }
+        }
+
+        // If all elements up to minLen are equal, then the longer list is considered higher only if the remaining elements are higher.
+
+        // Wait, no. For example, if a is [0,14,10,5,3,2] and b is [0,14,10,5,3,4], then a is shorter than b? No, both are length 6.
+
+        // So, perhaps the initial code is sufficient.
+
+        // So, the code in the comparer is correct.
+
+        return 0;
+    }
+
+    public bool AreEqual(List<int> a, List<int> b)
+    {
+        if (a.Count != b.Count)
+        {
+            return false;
+        }
+        for (int i = 0; i < a.Count; i++)
+        {
+            if (a[i] != b[i])
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
+Wait, but in the Max function, the comparer is used to find the maximum. So, the StrengthComparer's Compare method should return a negative, zero, or positive value indicating whether a is less than, equal to, or greater than b.
+
+So, the code in the Compare method is correct.
+
+But in the Max function, the default behavior is to find the maximum based on the comparer's Compare method.
+
+So, the code in BestHands would be:
+
+var evaluatedHands = hands.Select(hand => new { Hand = hand, Strength = EvaluateHand(ParseHand(hand)) }).ToList();
+
+var maxStrength = evaluatedHands.Max(eh => eh.Strength, new StrengthComparer());
+
+Then, collect all hands where their strength equals maxStrength.
+
+But how to compare if two strengths are equal? Because the StrengthComparer's AreEqual method is not used by the Max function.
+
+Wait, no. The Max function uses the Compare method to determine the maximum.
+
+So, the maxStrength is the strength list that is considered the maximum by the comparer.
+
+Then, to collect all hands with strength equal to maxStrength, we need to compare each strength list to maxStrength.
+
+But how? Because the strength lists can be of varying lengths, but the AreEqual method in the StrengthComparer checks if all elements are equal and the lengths are the same.
+
+So, in the BestHands function, after finding maxStrength, we can collect all hands where their strength is equal to maxStrength according to the StrengthComparer.
+
+So, the code would be:
+
+return evaluatedHands.Where(eh => StrengthComparer.AreEqual(eh.Strength, maxStrength))
+                     .Select(eh => eh.Hand);
+
+But wait, the StrengthComparer is a separate class, so the AreEqual method is a static method or an instance method.
+
+In the code above, I have a StrengthComparer instance, but the AreEqual method is an instance method.
+
+So, perhaps the code should be:
+
+return evaluatedHands.Where(eh => new StrengthComparer().Compare(eh.Strength, maxStrength) == 0)
+                     .Select(eh => eh.Hand);
+
+But that's not efficient, as it creates a new comparer each time.
+
+Alternatively, perhaps the StrengthComparer can have a static AreEqual method.
+
+Alternatively, perhaps the code can be adjusted to compare the strength lists correctly.
+
+But perhaps a better approach is to, for each hand, compare its strength list to the maxStrength using the comparer.
+
+So, in code:
+
+var maxStrength = evaluatedHands.Max(eh => eh.Strength, new StrengthComparer());
+
+return evaluatedHands.Where(eh => new StrengthComparer().Compare(eh.Strength, maxStrength) == 0)
+                     .Select(eh => eh.Hand);
+
+But this would create a new comparer each time, which is not efficient. So, perhaps create a single instance.
+
+Alternatively, perhaps the code can be restructured.
+
+But perhaps it's better to proceed with this approach.
+
+Now, putting it all together.
+
+But wait, in the code, the EvaluateHand function returns a list of integers representing the strength.
+
+But in the code, the EvaluateHand function is called for each hand.
+
+Now, let's think about possible edge cases.
+
+For example, two hands with the same strength.
+
+Like two straight flushes with the same high card.
+
+In that case, both should be returned.
+
+Another case: two four of a kinds with the same four rank but different kickers.
+
+The one with the higher kicker is better.
+
+Another case: two full houses with the same three and pair ranks.
+
+They are equal.
+
+So, the code should handle all these cases.
+
+Now, let's think about the code structure.
+
+The Poker class has:
+
+- A static method BestHands.
+
+- A helper function ParseHand.
+
+- A helper function EvaluateHand.
+
+- A static dictionary RankValues.
+
+- A helper class StrengthComparer.
+
+But in C#, the StrengthComparer can't be nested inside the Poker class if it's a static method. So, perhaps the StrengthComparer should be a private nested class.
+
+So, the code structure would be:
+
+public class Poker
+{
+    private static readonly Dictionary<string, int> RankValues = new Dictionary<string, int>
+    {
+        {"2", 2},
+        {"3", 3},
+        {"4", 4},
+        {"5", 5},
+        {"6", 6},
+        {"7", 7},
+        {"8", 8},
+        {"9", 9},
+        {"10", 10},
+        {"J", 11},
+        {"Q", 12},
+        {"K", 13},
+        {"A", 14}
+    };
+
+    public struct Card
+    {
+        public int Rank { get; }
+        public char Suit { get; }
+
+        public Card(int rank, char suit)
+        {
+            Rank = rank;
+            Suit = suit;
+        }
+    }
+
+    private class StrengthComparer : IComparer<List<int>>
+    {
+        public int Compare(List<int> a, List<int> b)
+        {
+           
+</think>

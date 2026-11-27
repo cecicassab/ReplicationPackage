@@ -1,0 +1,384 @@
+<think>
+Okay, I need to implement several list operations in C# without using existing functions. Let's see each method one by one.
+
+Starting with Length. It's supposed to return the number of items in the input list. So, I can loop through each element and count them. Or maybe use a counter variable initialized to 0 and increment it for each element.
+
+Next is Reverse. This method should return a new list with elements in reverse order. So, I can create a new list and add elements from the end of the input list to the beginning.
+
+For Map, I need to apply a function to each element of the input list and return a new list of the results. So, loop through each item, apply the map function, and add to the result list.
+
+Filter takes a predicate and returns a list of items that satisfy it. So, loop through each item, check if predicate(item) is true, and if so, add to the result.
+
+Foldl is a left fold. It starts with an initial accumulator and applies the function to each element in order, updating the accumulator each time. So, for each item in the list, accumulator = func(accumulator, item).
+
+Foldr is a right fold. It starts from the end of the list. So, the order is different. Maybe I can reverse the list and then do a left fold, but that might not be efficient. Alternatively, I can process the list from the end to the beginning. Wait, but in C#, it's easier to loop from the end. So, for each item starting from the last, apply the function with the item and the accumulator, then update the accumulator.
+
+Concat takes a list of lists and flattens them into one list. So, loop through each sublist in the input and add all their elements to the result.
+
+Append takes two lists and adds all elements of the right list to the end of the left. So, create a new list, add all elements from left, then all from right.
+
+Let me think about each method's implementation.
+
+For Length, it's straightforward. Initialize a count to 0, loop through each element in input, increment count each time. Return count.
+
+Reverse: Create a new list. Loop from the end of the input list to the beginning. For i from input.Count - 1 down to 0, add input[i] to the new list.
+
+Map: Create a new list. For each item in input, apply the map function and add to the new list.
+
+Filter: Create a new list. For each item, if predicate(item) is true, add to the new list.
+
+Foldl: Initialize accumulator as start. Loop through each item in input in order. For each, accumulator = func(accumulator, item). Return accumulator.
+
+Foldr: Hmm, this is a bit trickier. The function is applied in reverse order. So, for each item starting from the end, apply func(item, accumulator). So, the order is important. So, loop from the end of the list to the beginning. For each item, accumulator = func(item, accumulator). Wait, but the function signature is Func<TIn, TOut, TOut>. So, the first argument is the item, the second is the accumulator. So, for foldr, the initial accumulator is start, and for each item in reverse order, we apply func(item, accumulator) and update the accumulator.
+
+Wait, no. Let me think again. Foldr is right associative. So, for example, in a list [a, b, c], foldr would compute func(a, func(b, func(c, start))). So, the order is from the end to the beginning. So, in code, I can loop from the end of the list towards the beginning. For each item, accumulator = func(item, accumulator). So, for each item in reverse order.
+
+So, for Foldr, I can loop from the end of the input list. For i from input.Count - 1 down to 0, do accumulator = func(input[i], accumulator). Then return accumulator.
+
+Wait, but in the function signature, the parameters are (TIn, TOut, TOut). So, for each step, the function takes the current item and the accumulator, and returns a new accumulator.
+
+So, for Foldr, the initial accumulator is start. Then, for each item in reverse order, apply func(item, accumulator) and update the accumulator.
+
+Yes, that makes sense.
+
+Now, Concat: Take a list of lists, and create a single list containing all elements. So, loop through each list in input, and for each, add all elements to the result.
+
+Append: Take left and right lists. Create a new list, add all elements from left, then add all from right.
+
+Wait, but in C#, adding all elements can be done with a loop. So, for each element in left, add to the new list. Then for each in right, add.
+
+Alternatively, create a new list, then left.ForEach(x => newlist.Add(x)), same for right.
+
+But since the starter code uses List<T>, which is a mutable collection, I can create a new list, add all elements from left, then add all from right.
+
+So, for Append, create a new list, add all elements from left, then add all from right.
+
+Now, let's think about possible edge cases.
+
+For example, if the input list is empty, Length should return 0. Similarly, Reverse of an empty list is empty.
+
+For Foldl and Foldr, if the list is empty, return the initial accumulator.
+
+Let me think about each method's code.
+
+Implementing Length:
+
+public static int Length<T>(List<T> input)
+{
+    int count = 0;
+    foreach (var item in input)
+    {
+        count++;
+    }
+    return count;
+}
+
+Alternatively, using a for loop with index.
+
+But foreach is simpler.
+
+Reverse:
+
+public static List<T> Reverse<T>(List<T> input)
+{
+    List<T> reversed = new List<T>();
+    for (int i = input.Count - 1; i >= 0; i--)
+    {
+        reversed.Add(input[i]);
+    }
+    return reversed;
+}
+
+Yes.
+
+Map:
+
+public static List<TOut> Map<TIn, TOut>(List<TIn> input, Func<TIn, TOut> map)
+{
+    List<TOut> result = new List<TOut>();
+    foreach (var item in input)
+    {
+        result.Add(map(item));
+    }
+    return result;
+}
+
+Filter:
+
+public static List<T> Filter<T>(List<T> input, Func<T, bool> predicate)
+{
+    List<T> filtered = new List<T>();
+    foreach (var item in input)
+    {
+        if (predicate(item))
+        {
+            filtered.Add(item);
+        }
+    }
+    return filtered;
+}
+
+Foldl:
+
+public static TOut Foldl<TIn, TOut>(List<TIn> input, TOut start, Func<TOut, TIn, TOut> func)
+{
+    TOut accumulator = start;
+    foreach (var item in input)
+    {
+        accumulator = func(accumulator, item);
+    }
+    return accumulator;
+}
+
+Foldr:
+
+public static TOut Foldr<TIn, TOut>(List<TIn> input, TOut start, Func<TIn, TOut, TOut> func)
+{
+    TOut accumulator = start;
+    for (int i = input.Count - 1; i >= 0; i--)
+    {
+        accumulator = func(input[i], accumulator);
+    }
+    return accumulator;
+}
+
+Wait, because in Foldr, the function is applied in reverse order. So, for each item from the end to the beginning, we apply func(item, accumulator).
+
+Yes.
+
+Concat:
+
+public static List<T> Concat<T>(List<List<T>> input)
+{
+    List<T> result = new List<T>();
+    foreach (var list in input)
+    {
+        foreach (var item in list)
+        {
+            result.Add(item);
+        }
+    }
+    return result;
+}
+
+Append:
+
+public static List<T> Append<T>(List<T> left, List<T> right)
+{
+    List<T> combined = new List<T>();
+    foreach (var item in left)
+    {
+        combined.Add(item);
+    }
+    foreach (var item in right)
+    {
+        combined.Add(item);
+    }
+    return combined;
+}
+
+Wait, but what if left or right is null? Oh, but according to the starter code, the parameters are List<T>, which can't be null unless the method is called with null. But in C#, the List<T> can be null. So, perhaps we should handle null cases. But the problem says to implement without using existing functions, but it's unclear if we need to handle nulls. The starter code doesn't have any null checks, so perhaps we can assume that the input lists are not null. Or perhaps, in the case of Append, if left is null, return a new list with right's elements, or vice versa. But the starter code's method parameters are List<T>, which can be null. So, perhaps in the code, we should check for null and handle accordingly.
+
+Wait, but the problem says to implement without using existing functions, but in C#, the List<T> can be null. So, for example, in Append, if left is null, perhaps we should treat it as an empty list. Similarly for right.
+
+So, perhaps in Append:
+
+if left is null, create a new list, then add all elements from right.
+
+Similarly, if right is null, add all elements from left.
+
+Wait, but in the starter code, the parameters are List<T>, which can be null. So, perhaps in the code, we should handle null cases.
+
+So, in Append:
+
+List<T> combined = new List<T>();
+if (left != null)
+{
+    foreach (var item in left)
+    {
+        combined.Add(item);
+    }
+}
+if (right != null)
+{
+    foreach (var item in right)
+    {
+        combined.Add(item);
+    }
+}
+return combined;
+
+But the problem says to implement without using existing functions. So, perhaps the code should handle null inputs.
+
+But the starter code's method signatures don't have any null checks, so perhaps the code should assume that the input lists are not null. Or perhaps, in the problem's context, the lists are always valid.
+
+But to be safe, perhaps in the code, we should handle null cases.
+
+Alternatively, perhaps the problem expects that the input lists are not null, so the code doesn't need to handle that.
+
+Hmm, but in C#, if you pass a null list to these methods, it will throw a NullReferenceException. So, perhaps the code should handle nulls.
+
+But the starter code's methods don't have any null checks, so perhaps the problem expects that the inputs are valid.
+
+Alternatively, perhaps the problem expects that the code doesn't handle nulls, and the methods can throw exceptions if the input is null.
+
+But the problem says to implement the functions without using existing functions, so perhaps the code should not include any null checks beyond what's necessary.
+
+Wait, but for the Append method, if left is null, then the code will throw a NullReferenceException when trying to loop through left. So, perhaps in the code, we should check if left is null, and treat it as an empty list.
+
+So, in Append:
+
+List<T> combined = new List<T>();
+if (left != null)
+{
+    foreach (var item in left)
+    {
+        combined.Add(item);
+    }
+}
+if (right != null)
+{
+    foreach (var item in right)
+    {
+        combined.Add(item);
+    }
+}
+return combined;
+
+Similarly, for other methods, perhaps we should handle null input lists.
+
+But looking at the starter code, the methods are public static, and the parameters are List<T>, which can be null. So, perhaps the code should handle null cases.
+
+But the problem says to implement without using existing functions. So, perhaps the code should proceed under the assumption that the input lists are not null.
+
+Alternatively, perhaps the problem expects that the code doesn't handle nulls, and the user is responsible for passing valid lists.
+
+But to be robust, perhaps the code should handle null cases.
+
+But since the problem doesn't specify, perhaps the code can proceed without handling nulls, as the starter code doesn't include any.
+
+So, in the code, I'll proceed without null checks, assuming that the input lists are valid.
+
+So, the code for Append is as I wrote earlier.
+
+Now, putting it all together.
+
+Wait, but for the Concat method, if any of the sublists are null, then looping through them would cause exceptions. So, perhaps in Concat, we should check if each sublist is null, and skip adding elements from it.
+
+But again, the problem doesn't specify, so perhaps the code can proceed without handling nulls.
+
+So, the code for Concat is as written.
+
+Now, let me think about possible test cases.
+
+For example, for Foldl, if the list is empty, it should return the initial accumulator.
+
+For Foldr, same.
+
+For Reverse, an empty list returns empty.
+
+For Map, if the input is empty, returns empty.
+
+For Filter, same.
+
+So, the code should handle these cases.
+
+I think the code as written handles these.
+
+So, the final code is as follows.
+
+</think>
+```csharp
+public static class ListOps
+{
+    public static int Length<T>(List<T> input)
+    {
+        int count = 0;
+        foreach (var item in input)
+        {
+            count++;
+        }
+        return count;
+    }
+
+    public static List<T> Reverse<T>(List<T> input)
+    {
+        List<T> reversed = new List<T>();
+        for (int i = input.Count - 1; i >= 0; i--)
+        {
+            reversed.Add(input[i]);
+        }
+        return reversed;
+    }
+
+    public static List<TOut> Map<TIn, TOut>(List<TIn> input, Func<TIn, TOut> map)
+    {
+        List<TOut> result = new List<TOut>();
+        foreach (var item in input)
+        {
+            result.Add(map(item));
+        }
+        return result;
+    }
+
+    public static List<T> Filter<T>(List<T> input, Func<T, bool> predicate)
+    {
+        List<T> filtered = new List<T>();
+        foreach (var item in input)
+        {
+            if (predicate(item))
+            {
+                filtered.Add(item);
+            }
+        }
+        return filtered;
+    }
+
+    public static TOut Foldl<TIn, TOut>(List<TIn> input, TOut start, Func<TOut, TIn, TOut> func)
+    {
+        TOut accumulator = start;
+        foreach (var item in input)
+        {
+            accumulator = func(accumulator, item);
+        }
+        return accumulator;
+    }
+
+    public static TOut Foldr<TIn, TOut>(List<TIn> input, TOut start, Func<TIn, TOut, TOut> func)
+    {
+        TOut accumulator = start;
+        for (int i = input.Count - 1; i >= 0; i--)
+        {
+            accumulator = func(input[i], accumulator);
+        }
+        return accumulator;
+    }
+
+    public static List<T> Concat<T>(List<List<T>> input)
+    {
+        List<T> result = new List<T>();
+        foreach (var list in input)
+        {
+            foreach (var item in list)
+            {
+                result.Add(item);
+            }
+        }
+        return result;
+    }
+
+    public static List<T> Append<T>(List<T> left, List<T> right)
+    {
+        List<T> combined = new List<T>();
+        foreach (var item in left)
+        {
+            combined.Add(item);
+        }
+        foreach (var item in right)
+        {
+            combined.Add(item);
+        }
+        return combined;
+    }
+}
+```

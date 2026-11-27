@@ -1,0 +1,785 @@
+<think>
+Okay, I need to solve this problem where I have to determine the state of a tic-tac-toe game based on a given board. The possible states are ongoing, draw, or win. Also, I have to check if the board is invalid, in which case I throw an error.
+
+First, I should understand the problem thoroughly. The board is a 3x3 grid, and players take turns placing X and O, with X starting first. The game can end in a win if someone has three in a row, column, or diagonal. If the board is full and no one has won, it's a draw. If neither of these, it's ongoing.
+
+But before determining the state, I have to check if the board is valid. The board is invalid if the turn order is wrong or if the game continued after it had already ended.
+
+So, the steps I need to take are:
+
+1. Validate the board.
+2. Determine the game state based on the board.
+
+Let me think about how to represent the board. The starter code uses a list of lists, I suppose. Each cell can be 'X', 'O', or empty.
+
+First, validation:
+
+The board must satisfy two conditions to be valid:
+a) The counts of X and O are correct. Since X starts, the number of X's must be equal to O's or one more than O's. So, countX = countO or countX = countO + 1. If countX is less than countO or more than countO +1, it's invalid.
+
+b) The game cannot have continued after a win. So, if either player has a winning condition, the game should have ended. So, if both X and O have winning lines, it's invalid because you can't have two winners. Also, if a player has a winning line, the game should have ended, so no more moves should be possible. So, after a win, the board should not have any more moves.
+
+Wait, but how to check that? For example, if X has a winning line, then the game should have ended, so O can't have made a move after that. So, the counts must be such that after a win, no more moves are possible.
+
+So, during validation, I need to check:
+
+- The counts of X and O are correct.
+- If X has a winning line, then the count of X must be exactly one more than O, and O can't have a winning line.
+- If O has a winning line, then the counts must be equal, and X can't have a winning line.
+- Also, if both have winning lines, it's invalid.
+
+Wait, but can both have winning lines? No, because once someone wins, the game stops. So, if X has a winning line, O can't have a winning line because the game would have ended before O could make a move that completes their own line.
+
+So, during validation, I need to check:
+
+1. Count of X is either equal to O or one more than O. Otherwise, invalid.
+
+2. Check for winning conditions for X and O.
+
+   a. If X wins: then countX must be countO +1. Because X made the last move to win.
+
+   b. If O wins: countX must equal countO. Because O made the last move.
+
+   c. If both X and O have winning lines, it's invalid.
+
+   d. Also, if a player has a winning line, but the counts don't match the above, it's invalid.
+
+So, for example, if X has a winning line but countX is not countO +1, it's invalid.
+
+So, the plan is:
+
+- Calculate countX and countO.
+
+- Check if countX is either countO or countO +1. If not, invalid.
+
+- Check if X has a winning line.
+
+- Check if O has a winning line.
+
+- If both have winning lines, invalid.
+
+- If X has a winning line:
+
+   - Check if countX is countO +1. If not, invalid.
+
+   - Also, after X wins, no more moves can be made. So, the board must be in a state where the game ended. So, the next move (O's turn) shouldn't have happened. So, if X has a winning line, the countX must be 5 (since 3 in a row requires 3 X's, and the next move would be O's, but if X has already won, O can't have made a move. Wait, no. Let's think: X starts, so the sequence is X, O, X, O, X, O, X, O, X. So, if X wins on their third move (countX=3, countO=2), then the game ends. So, the counts can be 3 and 2. Or, if X wins on their fifth move (countX=5, countO=4), etc.
+
+Wait, but the game can end as soon as someone gets three in a row. So, for example, if X makes their third move and completes a line, the game ends. So, O can't make a fourth move. So, in that case, countX would be 3, countO 2.
+
+So, in the case where X has a winning line, countX must be countO +1.
+
+Similarly, if O has a winning line, countX must equal countO.
+
+So, during validation:
+
+- If X wins:
+
+   - countX must be countO +1.
+
+   - O cannot have a winning line.
+
+- If O wins:
+
+   - countX must equal countO.
+
+   - X cannot have a winning line.
+
+- If both X and O have winning lines, invalid.
+
+So, that's the validation part.
+
+Now, the next step is to determine the game state.
+
+If the board is valid, then:
+
+- Check if X has a winning line: if yes, state is win.
+
+- Else, check if O has a winning line: if yes, state is win.
+
+- Else, check if the board is full: if yes, state is draw.
+
+- Else, state is ongoing.
+
+Wait, but in the case where the board is full, it's a draw. Otherwise, it's ongoing.
+
+So, the steps are:
+
+After validation:
+
+1. Check for X win.
+
+2. Check for O win.
+
+3. If neither, check if the board is full: if yes, draw.
+
+4. Else, ongoing.
+
+But wait, the game could have ended in a win, but the board is not full. So, the state is win.
+
+So, the order is important: first check for wins, then draw, else ongoing.
+
+Now, how to implement this in F#.
+
+First, I need to represent the board. The starter code uses a list of lists, I think. So, the board is a list of three rows, each row is a list of three elements, each being 'X', 'O', or ' '.
+
+So, for example, the first example is:
+
+[ [" ", " ", " "], ["X", " ", " "], [" ", " ", " "] ]
+
+Wait, no, looking at the examples, perhaps each row is represented as a list of three elements.
+
+So, the function 'gameState' takes a board as input.
+
+First, I need to write a helper function to check if a player has a winning line.
+
+How to check for a win:
+
+A player wins if any row, column, or diagonal is all their marks.
+
+So, for each row, check if all three are the same and not empty.
+
+For each column, same.
+
+For the two diagonals, same.
+
+So, I can write a function that takes the board and a player ('X' or 'O') and returns true if that player has a winning line.
+
+So, let's think about that function.
+
+Function isWin(board, player):
+
+Check all rows: for each row in board, if all elements are player.
+
+Check all columns: for each column index, check if all three rows have player in that column.
+
+Check diagonals: top-left to bottom-right, and top-right to bottom-left.
+
+If any of these are true, return true.
+
+Else, false.
+
+So, in F#, this can be implemented.
+
+Now, the steps:
+
+1. Validate the board.
+
+   a. Count X and O.
+
+   b. Check countX is countO or countO +1.
+
+   c. Check if X and O have winning lines.
+
+   d. If both have winning lines, invalid.
+
+   e. If X has a win: countX must be countO +1.
+
+   f. If O has a win: countX must equal countO.
+
+   g. Else, if counts are correct, proceed.
+
+2. Determine the game state.
+
+   a. If X has a win: state is win.
+
+   b. Else if O has a win: state is win.
+
+   c. Else, if board is full: draw.
+
+   d. Else: ongoing.
+
+So, now, let's think about the code structure.
+
+First, define the types.
+
+The starter code says to define 'EndGameState' and 'GameError' types.
+
+So, EndGameState can be a discriminated union:
+
+type EndGameState = 
+    | Ongoing
+    | Draw
+    | Win
+
+GameError can be a discriminated union as well, perhaps with a single case for invalid board.
+
+But the problem says to throw an appropriate error if the board is invalid. So, perhaps the function returns a Result type, but the starter code expects to throw an error.
+
+Wait, looking at the starter code:
+
+The function is 'gameState' which returns a value of type EndGameState, but in the case of an invalid board, it should throw an error.
+
+So, perhaps, the function will throw an exception of type GameError.
+
+So, the GameError type can be:
+
+type GameError = 
+    | InvalidBoard of string
+
+But perhaps, for simplicity, just throw a string message, but the starter code expects us to define the GameError type.
+
+So, perhaps, the function will throw a GameError when the board is invalid.
+
+So, in code:
+
+type GameError = 
+    | InvalidBoard of string
+
+But perhaps, the error can be more specific, but for now, let's proceed.
+
+Now, the function 'gameState' will first validate the board, and if invalid, throw a GameError.
+
+Else, determine the state.
+
+So, in code:
+
+let gameState board =
+    // validation steps
+    // if invalid, throw GameError
+    // else, determine state and return
+
+Now, implementing the validation.
+
+First, count the X's and O's.
+
+In F#, we can loop through each cell and count.
+
+So:
+
+let countX = board |> List.collect (fun row -> row) |> List.filter (fun c -> c = 'X') |> List.length
+let countO = board |> List.collect (fun row -> row) |> List.filter (fun c -> c = 'O') |> List.length
+
+Then, check if countX is countO or countO +1.
+
+If not, invalid.
+
+So:
+
+if not (countX = countO || countX = countO + 1) then
+    raise (InvalidBoard "Invalid turn order")
+
+Next, check for winning conditions.
+
+Implement the isWin function.
+
+So, let's write a helper function:
+
+let isWin (board: char list list) (player: char) : bool =
+    // check rows
+    board |> List.exists (fun row -> row |> List.forall (fun c -> c = player)) ||
+    // check columns
+    [0;1;2] |> List.exists (fun col ->
+        board |> List.forall (fun row -> row.[col] = player)
+    ) ||
+    // check diagonals
+    (board.[0].[0] = player && board.[1].[1] = player && board.[2].[2] = player) ||
+    (board.[0].[2] = player && board.[1].[1] = player && board.[2].[0] = player)
+
+Wait, but in F#, the board is a list of lists, so accessing by index is possible.
+
+But need to handle cases where the rows are of length 3.
+
+Assuming that the board is a valid 3x3 grid.
+
+So, the helper function should work.
+
+Now, check if X wins and O wins.
+
+let xWins = isWin board 'X'
+let oWins = isWin board 'O'
+
+If both xWins and oWins are true, then invalid.
+
+So:
+
+if xWins && oWins then
+    raise (InvalidBoard "Both players have winning lines")
+
+Now, check if xWins:
+
+if xWins then
+    if countX != countO + 1 then
+        raise (InvalidBoard "X has a winning line but counts are invalid")
+    else
+        // proceed
+elif oWins then
+    if countX != countO then
+        raise (InvalidBoard "O has a winning line but counts are invalid")
+    else
+        // proceed
+else
+    // proceed
+
+Wait, but what if the game has already ended because someone has a winning line, but the board has more moves? For example, after X wins, O made another move. That's invalid.
+
+So, the above checks should cover that.
+
+So, after these validations, the board is considered valid.
+
+Now, determine the game state.
+
+Check if xWins: return Win.
+
+Else, check if oWins: return Win.
+
+Else, check if the board is full.
+
+How to check if the board is full: all cells are filled, no empty spaces.
+
+So:
+
+let isFull = board |> List.forall (fun row -> row |> List.forall (fun c -> c <> ' '))
+
+If isFull, return Draw.
+
+Else, return Ongoing.
+
+Putting it all together.
+
+Now, let's think about the code structure.
+
+First, define the types.
+
+type EndGameState = 
+    | Ongoing
+    | Draw
+    | Win
+
+type GameError = 
+    | InvalidBoard of string
+
+But in F#, exceptions are typically handled with the 'Exception' type. So, perhaps, the GameError should be a custom exception.
+
+Wait, the starter code says to define the 'GameError' type. So, perhaps, it's a custom exception.
+
+So, perhaps:
+
+exception InvalidBoard of string
+
+But in F#, exceptions are defined with the 'exception' keyword.
+
+So, perhaps, the code will have:
+
+exception InvalidBoard of string
+
+Then, in the function, when the board is invalid, we raise InvalidBoard with a message.
+
+So, the function will:
+
+- Check countX and countO.
+
+- Check for xWins and oWins.
+
+- Perform the validations.
+
+Now, let's write the code step by step.
+
+First, countX and countO.
+
+Then, check counts.
+
+Then, check for xWins and oWins.
+
+Then, check if both have wins.
+
+Then, check if xWins and counts are correct.
+
+Then, check if oWins and counts are correct.
+
+If all validations pass, then determine the state.
+
+Now, let's think about some test cases.
+
+For example, the invalid case where O starts:
+
+O | O | X
+...
+In this case, countO is 2, countX is 1. So, countX is less than countO. So, invalid.
+
+Another invalid case is when X has a winning line, but countX is not countO +1.
+
+Like, X has three in a row, but countX is 4 and countO is 3. That's allowed, because X could have made the third move to win, and then O made a fourth move, which is invalid because the game should have ended.
+
+Wait, no. Once X wins, the game ends. So, O can't make a move after that.
+
+So, in that case, if X has a winning line, countX must be countO +1.
+
+So, in the code, after checking xWins, we check if countX is countO +1. If not, invalid.
+
+So, that's covered.
+
+Another test case is when O has a winning line but countX is not equal to countO. That's invalid.
+
+Now, let's think about the code.
+
+Implementing the helper function isWin.
+
+Wait, in F#, the board is a list of lists. So, for each row, check if all are 'X' or 'O'.
+
+But in F#, the code would be:
+
+let isWin (board: char list list) (player: char) : bool =
+    // Check rows
+    board |> List.exists (fun row -> row |> List.forall (fun c -> c = player)) ||
+    // Check columns
+    [0;1;2] |> List.exists (fun col ->
+        board |> List.forall (fun row -> row.[col] = player)
+    ) ||
+    // Check diagonals
+    (board.[0].[0] = player && board.[1].[1] = player && board.[2].[2] = player) ||
+    (board.[0].[2] = player && board.[1].[1] = player && board.[2].[0] = player)
+
+Wait, but what if the board is not 3x3? For example, a row has less than 3 elements. But the problem says the board is a 3x3 grid, so perhaps we can assume that each row has exactly three elements.
+
+But perhaps, in the code, we should handle that, but the problem says that the function is given a board, and it's our job to validate it. So, perhaps, the board is always 3x3, but perhaps in the code, we can assume that.
+
+Now, putting it all together.
+
+So, the code outline is:
+
+module StateOfTicTacToe
+
+type EndGameState = 
+    | Ongoing
+    | Draw
+    | Win
+
+exception InvalidBoard of string
+
+let isWin (board: char list list) (player: char) : bool =
+    // implementation as above
+
+let gameState (board: char list list) : EndGameState =
+    // count X and O
+    let countX = board |> List.collect (fun row -> row) |> List.filter (fun c -> c = 'X') |> List.length
+    let countO = board |> List.collect (fun row -> row) |> List.filter (fun c -> c = 'O') |> List.length
+
+    // Check count validity
+    if not (countX = countO || countX = countO + 1) then
+        raise (InvalidBoard "Invalid turn order")
+
+    // Check for wins
+    let xWins = isWin board 'X'
+    let oWins = isWin board 'O'
+
+    // Check if both have winning lines
+    if xWins && oWins then
+        raise (InvalidBoard "Both players have winning lines")
+
+    // Check if X has a win but counts are wrong
+    if xWins && countX != countO + 1 then
+        raise (InvalidBoard "X has a winning line but counts are invalid")
+
+    // Check if O has a win but counts are wrong
+    if oWins && countX != countO then
+        raise (InvalidBoard "O has a winning line but counts are invalid")
+
+    // Now determine the game state
+    if xWins then
+        Win
+    elif oWins then
+        Win
+    else
+        // Check if the board is full
+        let isFull = board |> List.forall (fun row -> row |> List.forall (fun c -> c <> ' '))
+        if isFull then
+            Draw
+        else
+            Ongoing
+
+Wait, but in the case where the game has already ended (someone has a win), but the board is not in a state that allows further moves, but the code above would have already validated that.
+
+So, the code should correctly handle that.
+
+Now, let's test this code with the examples.
+
+For example, the invalid case where O starts:
+
+O | O | X
+...
+countX is 1, countO is 2. So, countX is less than countO. So, the code raises InvalidBoard.
+
+Another invalid case is when both X and O have winning lines. The code raises an error.
+
+Another case is when X has a winning line but countX is not countO +1.
+
+So, the code should handle all these.
+
+Now, what about the case where the game is ongoing?
+
+For example, the first example given.
+
+The code would check that neither X nor O has a winning line, and the board is not full, so returns Ongoing.
+
+Another example is the draw case: the board is full, no one has a winning line. So, returns Draw.
+
+The win case: X has a winning line, so returns Win.
+
+Now, what about the case where the game continued after a win?
+
+Like, X has a winning line, but O made another move. So, countX is 3, countO is 3. Then, in the validation, xWins is true, but countX is not countO +1 (3 vs 3). So, the code raises InvalidBoard.
+
+So, that's handled.
+
+Another test case: O has a winning line, but countX is not equal to countO. For example, countX is 3, countO is 3, but O has a winning line. Then, the code would raise an error.
+
+So, the code seems to handle all these cases.
+
+Now, let's think about the helper function isWin.
+
+Wait, in the code, the helper function is written as:
+
+let isWin (board: char list list) (player: char) : bool =
+    // Check rows
+    board |> List.exists (fun row -> row |> List.forall (fun c -> c = player)) ||
+    // Check columns
+    [0;1;2] |> List.exists (fun col ->
+        board |> List.forall (fun row -> row.[col] = player)
+    ) ||
+    // Check diagonals
+    (board.[0].[0] = player && board.[1].[1] = player && board.[2].[2] = player) ||
+    (board.[0].[2] = player && board.[1].[1] = player && board.[2].[0] = player)
+
+Wait, but in F#, the List.forall function returns true if all elements satisfy the condition. So, for a row, if all elements are 'X', then it's a win.
+
+Similarly for columns: for each column index, check if all rows have 'X' in that column.
+
+Diagonals are checked as well.
+
+So, this should correctly identify winning lines.
+
+Now, what about the case where a row has two X's and one O? Then, it's not a win.
+
+So, the helper function should return false.
+
+I think this should be correct.
+
+Now, what about the case where the board is full but no one has a winning line? It's a draw.
+
+So, the code correctly returns Draw.
+
+Another edge case: when the board is empty. Then, countX is 0, countO is 0. So, countX is countO. So, it's valid. The state is Ongoing.
+
+Another case: when X has two in a row, but not three. So, no win.
+
+So, the code should return Ongoing.
+
+Now, what about a board where X has a winning line, and countX is countO +1. That's valid, and the state is Win.
+
+So, the code should return Win.
+
+I think the code should handle all these cases.
+
+Now, let's think about the code structure.
+
+The code is written in F#, and the function 'gameState' is defined as per the starter code.
+
+The helper function 'isWin' is defined inside 'gameState' or outside?
+
+In the code above, it's defined inside the module, but outside the function. But in F#, functions can be nested.
+
+Alternatively, the helper function can be defined inside 'gameState'.
+
+But in F#, functions are not nested in that way. So, perhaps, the helper function is defined inside the module.
+
+So, the code as written should be correct.
+
+Now, let's think about possible errors.
+
+What if the board is not 3x3? For example, a row has only two elements.
+
+In that case, the code may throw an exception when accessing row.[2], for example.
+
+But according to the problem statement, the function is given a board, and it's our job to validate it. So, perhaps, the function should also check that the board is a 3x3 grid.
+
+So, adding that to the validation.
+
+So, in the code, before anything else, check that the board has exactly 3 rows, each row has exactly 3 elements.
+
+So, in code:
+
+if board.Length <> 3 then
+    raise (InvalidBoard "Board must have 3 rows")
+
+for row in board do
+    if row.Length <> 3 then
+        raise (InvalidBoard "Each row must have 3 elements")
+
+This is important because otherwise, the code may crash when accessing row.[2] or board.[2].
+
+So, adding this to the validation steps.
+
+So, the updated code:
+
+let gameState (board: char list list) : EndGameState =
+    // Check board dimensions
+    if board.Length <> 3 then
+        raise (InvalidBoard "Board must have 3 rows")
+    for row in board do
+        if row.Length <> 3 then
+            raise (InvalidBoard "Each row must have exactly 3 elements")
+
+    // count X and O
+    let countX = board |> List.collect (fun row -> row) |> List.filter (fun c -> c = 'X') |> List.length
+    let countO = board |> List.collect (fun row -> row) |> List.filter (fun c -> c = 'O') |> List.length
+
+    // Check count validity
+    if not (countX = countO || countX = countO + 1) then
+        raise (InvalidBoard "Invalid turn order")
+
+    // Check for wins
+    let xWins = isWin board 'X'
+    let oWins = isWin board 'O'
+
+    // Check if both have winning lines
+    if xWins && oWins then
+        raise (InvalidBoard "Both players have winning lines")
+
+    // Check if X has a win but counts are wrong
+    if xWins && countX != countO + 1 then
+        raise (InvalidBoard "X has a winning line but counts are invalid")
+
+    // Check if O has a win but counts are wrong
+    if oWins && countX != countO then
+        raise (InvalidBoard "O has a winning line but counts are invalid")
+
+    // Now determine the game state
+    if xWins then
+        Win
+    elif oWins then
+        Win
+    else
+        // Check if the board is full
+        let isFull = board |> List.forall (fun row -> row |> List.forall (fun c -> c <> ' '))
+        if isFull then
+            Draw
+        else
+            Ongoing
+
+So, this should handle cases where the board is not 3x3.
+
+Another possible error: cells contain characters other than 'X', 'O', or ' '.
+
+But according to the problem statement, the board is given as a 3x3 grid with 'X', 'O', or empty. So, perhaps, the function doesn't need to handle that. But if the board contains other characters, it's invalid.
+
+So, perhaps, adding a check for that.
+
+So, in the code:
+
+let allCells = board |> List.collect (fun row -> row)
+if allCells |> List.exists (fun c -> c <> 'X' && c <> 'O' && c <> ' ') then
+    raise (InvalidBoard "Invalid cell characters")
+
+So, adding this to the validation steps.
+
+So, the updated code includes:
+
+// Check for invalid characters
+let allCells = board |> List.collect (fun row -> row)
+if allCells |> List.exists (fun c -> c <> 'X' && c <> 'O' && c <> ' ') then
+    raise (InvalidBoard "Invalid cell characters")
+
+Now, the code should handle all possible invalid cases.
+
+So, putting it all together, the code should be correct.
+
+</think>
+To solve this problem, we need to determine the state of a tic-tac-toe game based on a given 3x3 board. The possible states are ongoing, draw, or win. Additionally, we must validate the board to ensure it follows the rules of the game.
+
+### Approach
+1. **Validation of the Board**:
+   - Ensure the board is a 3x3 grid.
+   - Check that each cell contains only 'X', 'O', or an empty space.
+   - Verify that the counts of 'X' and 'O' are valid. Since 'X' starts first, the count of 'X' should be equal to or one more than the count of 'O'.
+   - Ensure that the game did not continue after a win. If 'X' wins, the count of 'X' should be exactly one more than 'O'. If 'O' wins, the counts should be equal.
+
+2. **Determine the Game State**:
+   - Check if 'X' or 'O' has a winning line (three in a row, column, or diagonal).
+   - If neither player has won, check if the board is full to determine a draw.
+   - If the game is neither a win nor a draw, it is ongoing.
+
+### Solution Code
+```fsharp
+module StateOfTicTacToe
+
+type EndGameState = 
+    | Ongoing
+    | Draw
+    | Win
+
+exception InvalidBoard of string
+
+let isWin (board: char list list) (player: char) : bool =
+    // Check rows
+    board |> List.exists (fun row -> row |> List.forall (fun c -> c = player)) ||
+    // Check columns
+    [0;1;2] |> List.exists (fun col ->
+        board |> List.forall (fun row -> row.[col] = player)
+    ) ||
+    // Check diagonals
+    (board.[0].[0] = player && board.[1].[1] = player && board.[2].[2] = player) ||
+    (board.[0].[2] = player && board.[1].[1] = player && board.[2].[0] = player)
+
+let gameState (board: char list list) : EndGameState =
+    // Check board dimensions
+    if board.Length <> 3 then
+        raise (InvalidBoard "Board must have 3 rows")
+    for row in board do
+        if row.Length <> 3 then
+            raise (InvalidBoard "Each row must have exactly 3 elements")
+
+    // Check for invalid characters
+    let allCells = board |> List.collect (fun row -> row)
+    if allCells |> List.exists (fun c -> c <> 'X' && c <> 'O' && c <> ' ') then
+        raise (InvalidBoard "Invalid cell characters")
+
+    // Count X and O
+    let countX = allCells |> List.filter (fun c -> c = 'X') |> List.length
+    let countO = allCells |> List.filter (fun c -> c = 'O') |> List.length
+
+    // Check count validity
+    if not (countX = countO || countX = countO + 1) then
+        raise (InvalidBoard "Invalid turn order")
+
+    // Check for wins
+    let xWins = isWin board 'X'
+    let oWins = isWin board 'O'
+
+    // Check if both have winning lines
+    if xWins && oWins then
+        raise (InvalidBoard "Both players have winning lines")
+
+    // Check if X has a win but counts are wrong
+    if xWins && countX != countO + 1 then
+        raise (InvalidBoard "X has a winning line but counts are invalid")
+
+    // Check if O has a win but counts are wrong
+    if oWins && countX != countO then
+        raise (InvalidBoard "O has a winning line but counts are invalid")
+
+    // Determine the game state
+    if xWins then
+        Win
+    elif oWins then
+        Win
+    else
+        // Check if the board is full
+        let isFull = board |> List.forall (fun row -> row |> List.forall (fun c -> c <> ' '))
+        if isFull then
+            Draw
+        else
+            Ongoing
+```
+
+### Explanation
+1. **Validation**:
+   - The board is checked to ensure it is a 3x3 grid with valid characters.
+   - The counts of 'X' and 'O' are validated to ensure the correct turn order.
+   - The board is checked to ensure no invalid moves were made after a win.
+
+2. **Game State Determination**:
+   - The function checks for winning conditions for both players.
+   - If neither player has won, it checks if the board is full to determine a draw.
+   - If the game is neither a win nor a draw, it is considered ongoing.
+
+This approach ensures that the board is valid and accurately determines the current state of the game.

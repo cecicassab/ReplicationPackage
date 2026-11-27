@@ -1,0 +1,536 @@
+<think>
+Okay, I need to implement the Vigenère cipher in Elixir. Let's see. The functions I need to write are encode, decode, and generate_key. 
+
+First, let's think about the encode function. The Vigenère cipher works by shifting each character in the plaintext by a certain amount determined by the key. The key is repeated to match the length of the plaintext. So for each character in the plaintext, I take the corresponding character in the key (looping around if necessary) and shift the plaintext character by the key's value.
+
+Wait, how do I handle the key when it's shorter than the plaintext? Oh right, I repeat the key. So for example, if the key is "abc" and the plaintext is "testing", the key becomes "abcabca".
+
+So for each character in the plaintext, I need to find the corresponding shift value from the key. Then, shift the plaintext character by that value.
+
+But wait, how are the shifts calculated? Each key character is a letter, which corresponds to a shift. 'a' is 0, 'b' is 1, up to 'z' which is 25. So for each key character, I can convert it to its position in the alphabet.
+
+So for the encode function, for each plaintext character, I do the following:
+1. Find the corresponding key character (looping the key as needed).
+2. Convert the key character to a shift value (0-25).
+3. Shift the plaintext character by that shift value, wrapping around if necessary.
+
+But wait, how to handle the shifting. For example, 'a' shifted by 3 becomes 'd'. 'x' shifted by 2 becomes 'z', and 'y' shifted by 3 becomes 'b'.
+
+In Elixir, I can get the ASCII value of a character using the `?` operator. So 'a' is 97, 'b' is 98, etc. So for a given plaintext character, I can calculate its position as (char - ?a). Then add the shift, mod 26, then add ?a to get the new character.
+
+Wait, but what about case? The problem says the plaintext is a string, but the examples are lowercase. So I assume that the plaintext is all lowercase letters. Or do I need to handle uppercase? The starter code's examples use lowercase, so perhaps the functions are intended to work with lowercase letters only. So I can assume that the plaintext and ciphertext are lowercase.
+
+So for each character in the plaintext, I can process it as follows:
+- Convert to its position: c = char - ?a
+- Shift by the key's value: shifted = (c + shift) mod 26
+- Convert back to a character: shifted_char = shifted + ?a
+
+But wait, what if the plaintext has non-alphabet characters? The problem says it's a substitution cipher, but the examples only have letters. So perhaps the functions only handle lowercase a-z letters. So I can assume that the input plaintext and ciphertext consist only of lowercase letters.
+
+So for the encode function, the steps are:
+
+1. Generate the key stream: the key repeated to match the length of the plaintext. For example, if the plaintext is length 7 and the key is length 3, the key stream is key[0], key[1], key[2], key[0], key[1], key[2], key[0].
+
+2. For each character in the plaintext and the corresponding key character:
+   a. Convert the key character to a shift value (0-25).
+   b. Shift the plaintext character by that value, wrapping around as needed.
+
+So how to implement this in Elixir.
+
+Let's think about the encode function.
+
+First, the key may be shorter than the plaintext. So I need to create a key stream that is the same length as the plaintext. How?
+
+In Elixir, I can create a function that takes the key and the plaintext length, and generates the key stream by repeating the key as needed.
+
+For example, for plaintext length n, the key stream is the first n characters of the key repeated infinitely.
+
+So, for the key "abc" and plaintext length 7, the key stream is "abcabca".
+
+So in code, for each index i in 0..n-1, the key character is key[i % key_length].
+
+So in the encode function, I can loop through each character in the plaintext, and for each, get the corresponding key character.
+
+Wait, but in Elixir, strings are handled as lists of characters. So for a string s, s is a list where each element is a character.
+
+So, for the encode function:
+
+def encode(plaintext, key) do
+  # Generate the key stream
+  key_length = String.length(key)
+  plaintext_length = String.length(plaintext)
+  key_stream = for i <- 0..(plaintext_length - 1) do
+    key_char = String.at(key, rem(i, key_length))
+    # Convert key_char to shift value
+    shift = key_char - ?a
+    shift
+  end
+
+  # Now, for each plaintext character and corresponding shift, compute the ciphertext
+  ciphertext = String.chars(plaintext) |>
+    Enum.zip(key_stream) |>
+    Enum.map(fn {p_char, shift} ->
+      # Compute shifted character
+      p = p_char - ?a
+      shifted = (p + shift) % 26
+      shifted_char = shifted + ?a
+      shifted_char
+    end) |>
+    Enum.join
+
+  ciphertext
+end
+
+Wait, but in Elixir, the String module functions may be more efficient. But for now, this approach should work.
+
+Wait, but what about the key being empty? According to the problem statement, if no key is provided, generate a random key of at least 100 letters. But in the encode function, the key is a parameter. So perhaps the encode function expects the key to be non-empty. So in the function, I don't have to handle an empty key.
+
+Wait, looking back at the starter code, the encode function is called as encode(plaintext, key). So the key is provided. So in the encode function, the key is not empty.
+
+But wait, what if the key is empty? According to the problem statement, if no key is provided, generate a random key. But that's the responsibility of the caller, I think. So the encode function can assume that the key is a non-empty string of lowercase letters.
+
+So, moving on.
+
+Now, the decode function is similar, but in reverse. Instead of shifting forward, we shift backward.
+
+So for each ciphertext character, we subtract the shift value, mod 26.
+
+So for example, 'd' shifted back by 3 becomes 'a'.
+
+So the steps for decode are similar:
+
+1. Generate the key stream as before.
+
+2. For each ciphertext character and corresponding shift:
+   a. Convert the ciphertext character to its position.
+   b. Subtract the shift, mod 26.
+   c. Convert back to a character.
+
+So the decode function would look similar to encode, but with subtraction instead of addition.
+
+Now, the generate_key function. It needs to generate a random key of a given length, consisting of lowercase letters.
+
+In Elixir, how to generate a random string of lowercase letters.
+
+We can generate a list of random integers between 0 and 25, then map each to the corresponding character.
+
+So for length n:
+
+def generate_key(length) do
+  # Generate a list of random integers between 0 and 25
+  random_numbers = Enum.map(1..length, fn _ -> :random.uniform(26) end)
+  # Convert each number to a character
+  key_chars = Enum.map(random_numbers, fn n -> n + ?a end)
+  # Join into a string
+  String.from_char_list(key_chars)
+end
+
+Wait, but :random.uniform(26) returns a float between 0 and 26. So we need to take the integer part.
+
+Wait, no. :random.uniform(26) returns a float between 0 (inclusive) and 26 (exclusive). So to get an integer between 0 and 25, we can take the floor of the result.
+
+So perhaps:
+
+random_numbers = Enum.map(1..length, fn _ -> floor(:random.uniform(26)) end)
+
+Alternatively, use :random.seed and :random.uniform.
+
+Wait, but in Elixir, the :random module is a bit tricky. Alternatively, perhaps using the :crypto module's strong random functions.
+
+Alternatively, perhaps using the built-in functions.
+
+Wait, perhaps a better approach is to generate a binary of random bytes, then map each byte modulo 26 to a character.
+
+But for now, perhaps the initial approach is sufficient.
+
+Wait, but in Elixir, the :random module is not the best for cryptographically secure purposes, but for the problem's purposes, it's acceptable.
+
+So, the generate_key function can be implemented as:
+
+def generate_key(length) do
+  key = Enum.map(1..length, fn _ ->
+    shift = :random.uniform(26)
+    shift = floor(shift)
+    shift + ?a
+  end)
+  String.from_char_list(key)
+end
+
+Wait, but :random.uniform(26) returns a float between 0 and 26. So taking floor would give 0 to 25.
+
+Yes.
+
+But wait, in Elixir, the :random module is a stateful module, and if multiple processes are using it, it could lead to non-unique seeds. But for the problem's purposes, it's acceptable.
+
+Alternatively, perhaps using the :crypto module's random functions.
+
+But for now, let's proceed with the initial approach.
+
+Now, putting it all together.
+
+Wait, but in the encode function, the key is a string. So for each character in the key, we need to get its shift value.
+
+Wait, in the encode function, for each key character, we subtract ?a to get the shift. So 'a' is 0, 'b' is 1, etc.
+
+Yes.
+
+Testing the encode function with the example given:
+
+Example 1:
+plaintext = "iamapandabear"
+key = "dddddd" (shift 3 each time)
+So each character is shifted by 3.
+
+So 'i' becomes 'l', 'a' becomes 'd', etc.
+
+The result is "ldpdsdqgdehdu".
+
+Let's see:
+
+In code, for each character in "iamapandabear", the key is 'd' for each, which is shift 3.
+
+So 'i' is 8 (i - a = 8). 8 +3 = 11 mod26 is 11, which is 'l'.
+
+Yes.
+
+Another example: plaintext "hello", key "abcd".
+
+The key is "abcd", so for 5 letters, the key becomes "abcab".
+
+So shifts are 0,1,2,3,0.
+
+So 'h' (7) +0 =7 → 'h'
+
+'e' (4) +1=5 → 'f'
+
+'l' (11) +2=13 → 'n'
+
+'l' (11) +3=14 → 'o'
+
+'o' (14) +0=14 → 'o'
+
+So the result is "hfnoo".
+
+Which matches the example.
+
+So the encode function seems correct.
+
+Now, the decode function.
+
+For each ciphertext character, subtract the shift.
+
+So for 'h' with shift 0: 7 -0 =7 → 'h'
+
+'f' with shift 1: 5 -1=4 → 'e'
+
+'n' with shift 2: 13-2=11 → 'l'
+
+'o' with shift3:14-3=11 → 'l'
+
+'o' with shift0:14-0=14 → 'o'
+
+So the decoded string is "hello".
+
+Which is correct.
+
+So the decode function should correctly reverse the encode.
+
+Now, let's think about the functions.
+
+In the encode function, the key is used as is. So if the key is longer than the plaintext, only the first n characters are used, where n is the plaintext length.
+
+Yes.
+
+Now, in the encode function, the key is a string, and each character is converted to a shift.
+
+So in code, for each i in 0..(plaintext_length-1), the key character is key[i mod key_length].
+
+So the code for the key stream is correct.
+
+Now, implementing this in Elixir.
+
+Wait, in Elixir, strings are handled as lists of characters. So for a string s, s is a list where each element is a character.
+
+So, for the encode function:
+
+First, get the plaintext as a list of characters.
+
+Then, for each character, get the corresponding key shift.
+
+So, in code:
+
+def encode(plaintext, key) do
+  key_length = String.length(key)
+  plaintext_length = String.length(plaintext)
+  key_stream = for i <- 0..(plaintext_length - 1) do
+    key_char = String.at(key, rem(i, key_length))
+    shift = key_char - ?a
+    shift
+  end
+
+  # Now, process each character
+  ciphertext = String.chars(plaintext) |>
+    Enum.zip(key_stream) |>
+    Enum.map(fn {p_char, shift} ->
+      p = p_char - ?a
+      shifted = (p + shift) % 26
+      shifted_char = shifted + ?a
+      shifted_char
+    end) |>
+    Enum.join
+
+  ciphertext
+end
+
+Wait, but in Elixir, String.at is O(n) for each access, which is inefficient for large strings. So for a long plaintext, this could be slow.
+
+An alternative is to convert the key into a list, and then for each i, get the key_char as key_list[i mod key_length].
+
+So perhaps, in the encode function:
+
+key_list = String.to_char_list(key)
+key_length = length(key_list)
+
+Then, for each i in 0..(plaintext_length-1), key_char = key_list[rem(i, key_length)].
+
+This would be more efficient.
+
+Similarly for the decode function.
+
+So, modifying the encode function:
+
+def encode(plaintext, key) do
+  key_list = String.to_char_list(key)
+  key_length = length(key_list)
+  plaintext_list = String.to_char_list(plaintext)
+  plaintext_length = length(plaintext_list)
+
+  key_stream = for i <- 0..(plaintext_length - 1) do
+    key_char = key_list[rem(i, key_length)]
+    shift = key_char - ?a
+    shift
+  end
+
+  ciphertext_list = Enum.zip(plaintext_list, key_stream) |>
+    Enum.map(fn {p_char, shift} ->
+      p = p_char - ?a
+      shifted = (p + shift) % 26
+      shifted_char = shifted + ?a
+      shifted_char
+    end)
+
+  ciphertext = List.to_string(ciphertext_list)
+  ciphertext
+end
+
+This should be more efficient.
+
+Similarly, the decode function would be similar, but subtracting the shift.
+
+So, the decode function:
+
+def decode(ciphertext, key) do
+  key_list = String.to_char_list(key)
+  key_length = length(key_list)
+  ciphertext_list = String.to_char_list(ciphertext)
+  ciphertext_length = length(ciphertext_list)
+
+  key_stream = for i <- 0..(ciphertext_length - 1) do
+    key_char = key_list[rem(i, key_length)]
+    shift = key_char - ?a
+    shift
+  end
+
+  plaintext_list = Enum.zip(ciphertext_list, key_stream) |>
+    Enum.map(fn {c_char, shift} ->
+      c = c_char - ?a
+      shifted = (c - shift) % 26
+      # Ensure it's positive
+      shifted = if shifted < 0, do: shifted + 26, else: shifted
+      shifted_char = shifted + ?a
+      shifted_char
+    end)
+
+  plaintext = List.to_string(plaintext_list)
+  plaintext
+end
+
+Wait, but when subtracting, (c - shift) could be negative. So mod 26 would handle it, but in Elixir, the mod operator returns a non-negative result when the right operand is positive. Wait, no. Let me check.
+
+In Elixir, 5 - 7 is -2. (-2) % 26 is 24. Because 26 * (-1) is -26, which is less than -2. So -2 - (-26) is 24.
+
+So (c - shift) % 26 is sufficient.
+
+But to be safe, perhaps adding 26 before mod.
+
+Alternatively, in the code, perhaps compute shifted as (c - shift + 26) % 26 to ensure it's positive before mod.
+
+But in Elixir, the mod operator handles negative numbers correctly, so perhaps it's unnecessary.
+
+Testing:
+
+c = 0 (a), shift = 1: 0 -1 = -1. -1 %26 is 25. Which is correct, as a shifted back by 1 is z.
+
+Yes.
+
+So the code is correct.
+
+Now, the generate_key function.
+
+We need to generate a string of random lowercase letters of a given length.
+
+In Elixir, perhaps using the :crypto module's random functions.
+
+But for simplicity, perhaps using the :random module.
+
+But the :random module is not thread-safe and uses a shared state, which could be a problem in concurrent environments. However, for the problem's purposes, it's acceptable.
+
+So, the generate_key function can be implemented as:
+
+def generate_key(length) do
+  key_list = Enum.map(1..length, fn _ ->
+    shift = :random.uniform(26)
+    shift = floor(shift)
+    shift + ?a
+  end)
+  List.to_string(key_list)
+end
+
+Wait, but :random.uniform(26) returns a float between 0 and 26. So floor gives 0 to 25.
+
+Yes.
+
+But in Elixir, the :random module is not the best for generating cryptographically secure random numbers. But for the problem's purposes, it's acceptable.
+
+Alternatively, using the :crypto module's strong random functions.
+
+For example:
+
+def generate_key(length) do
+  key_list = Enum.map(1..length, fn _ ->
+    <<byte>> = :crypto.strong_rand_bytes(1)
+    shift = byte % 26
+    shift + ?a
+  end)
+  List.to_string(key_list)
+end
+
+This would generate a more secure random key.
+
+But the problem doesn't specify the need for cryptographic security, so perhaps the initial approach is sufficient.
+
+But to make it robust, perhaps using the :crypto module is better.
+
+So, the generate_key function can be implemented as:
+
+def generate_key(length) do
+  key_list = Enum.map(1..length, fn _ ->
+    <<byte>> = :crypto.strong_rand_bytes(1)
+    shift = byte % 26
+    shift + ?a
+  end)
+  List.to_string(key_list)
+end
+
+This way, each character is a random lowercase letter.
+
+Testing this function: for length 5, it should return a 5-character string with random lowercase letters.
+
+Yes.
+
+So, putting it all together.
+
+Now, let's write the code.
+
+Wait, but in the encode and decode functions, the key is passed as a string. So in the functions, we first convert it to a list of characters.
+
+Yes.
+
+So, the code for the module is as follows:
+
+Implement encode, decode, and generate_key functions as discussed.
+
+Now, let's write the code.
+
+Wait, but in the encode function, what if the key is empty? According to the problem statement, if no key is provided, generate a random key. But in the encode function, the key is a parameter, so it's up to the caller to provide a valid key.
+
+So, the functions can assume that the key is a non-empty string of lowercase letters.
+
+Thus, the code should be correct.
+
+So, the final code is as follows.
+
+</think>
+```elixir
+defmodule SimpleCipher do
+  @doc """
+  Given a `plaintext` and `key`, encode each character of the `plaintext` by
+  shifting it by the corresponding letter in the alphabet shifted by the number
+  of letters represented by the `key` character, repeating the `key` if it is
+  shorter than the `plaintext`.
+  """
+  def encode(plaintext, key) do
+    key_list = String.to_char_list(key)
+    key_length = length(key_list)
+    plaintext_list = String.to_char_list(plaintext)
+    plaintext_length = length(plaintext_list)
+
+    key_stream = for i <- 0..(plaintext_length - 1) do
+      key_char = key_list[rem(i, key_length)]
+      shift = key_char - ?a
+      shift
+    end
+
+    ciphertext_list = Enum.zip(plaintext_list, key_stream) |>
+      Enum.map(fn {p_char, shift} ->
+        p = p_char - ?a
+        shifted = (p + shift) % 26
+        shifted_char = shifted + ?a
+        shifted_char
+      end)
+
+    List.to_string(ciphertext_list)
+  end
+
+  @doc """
+  Given a `ciphertext` and `key`, decode each character of the `ciphertext` by
+  finding the corresponding letter in the alphabet shifted by the number of
+  letters represented by the `key` character, repeating the `key` if it is
+  shorter than the `ciphertext`.
+  """
+  def decode(ciphertext, key) do
+    key_list = String.to_char_list(key)
+    key_length = length(key_list)
+    ciphertext_list = String.to_char_list(ciphertext)
+    ciphertext_length = length(ciphertext_list)
+
+    key_stream = for i <- 0..(ciphertext_length - 1) do
+      key_char = key_list[rem(i, key_length)]
+      shift = key_char - ?a
+      shift
+    end
+
+    plaintext_list = Enum.zip(ciphertext_list, key_stream) |>
+      Enum.map(fn {c_char, shift} ->
+        c = c_char - ?a
+        shifted = (c - shift) % 26
+        shifted_char = shifted + ?a
+        shifted_char
+      end)
+
+    List.to_string(plaintext_list)
+  end
+
+  @doc """
+  Generate a random key of a given length. It should contain lowercase letters only.
+  """
+  def generate_key(length) do
+    key_list = Enum.map(1..length, fn _ ->
+      <<byte>> = :crypto.strong_rand_bytes(1)
+      shift = byte % 26
+      shift + ?a
+    end)
+    List.to_string(key_list)
+  end
+end
+```

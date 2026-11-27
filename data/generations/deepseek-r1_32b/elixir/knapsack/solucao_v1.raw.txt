@@ -1,0 +1,525 @@
+<think>
+Okay, I need to solve this knapsack problem in Elixir. Let's think about how to approach this. The problem is the classic 0/1 knapsack problem where each item can be taken or not, and we want to maximize the value without exceeding the weight limit.
+
+Hmm, the starter code is a function called maximum_value that takes items and maximum_weight. So I need to implement this function.
+
+First, I remember that the knapsack problem can be solved using dynamic programming. The standard approach uses a DP table where dp[i][w] represents the maximum value achievable with the first i items and weight capacity w.
+
+But wait, in Elixir, handling 2D arrays might be a bit tricky. Also, considering the constraints, what's the maximum possible weight? It's given as maximum_weight, which could be up to, say, 10^3 or 10^4, but I'm not sure. But for the purposes of this problem, I'll proceed with the standard approach.
+
+So, the plan is to create a DP table where each entry dp[w] represents the maximum value achievable with a weight capacity of w. We'll iterate through each item and update the DP table accordingly.
+
+Wait, no, actually, the standard approach uses a 1D array for space optimization. Let me think: for each item, we iterate through the weights from the maximum down to the item's weight, updating the DP array.
+
+So, the steps are:
+
+1. Initialize a DP array of size (max_weight + 1) with all zeros. dp[0] is 0, and the rest are 0 initially.
+
+2. For each item in items:
+   a. For w from max_weight down to item's weight:
+      i. dp[w] = max(dp[w], dp[w - item.weight] + item.value)
+
+3. The maximum value is the maximum value in the DP array, but actually, dp[max_weight] will hold the answer.
+
+Wait, no. Because the DP array is built such that dp[w] is the maximum value for capacity w. So after processing all items, dp[max_weight] is the answer.
+
+But wait, what if the maximum weight is 0? Well, the problem states that all values are strictly positive, but the maximum weight could be zero, but in that case, no items can be taken.
+
+So, let's outline the steps in code.
+
+First, extract the items into a list. Each item has a weight and value.
+
+Initialize the DP array. In Elixir, we can create a list of zeros with length (max_weight + 1). For example, if max_weight is 10, the array has indices 0 to 10.
+
+Then, for each item, loop through the weights from max_weight down to the item's weight. For each weight w, check if taking the item gives a higher value than not taking it.
+
+Wait, but in Elixir, lists are immutable, so each time we update the DP array, we have to create a new list. That could be inefficient for large max_weights. But for the problem's constraints, perhaps it's manageable.
+
+Alternatively, perhaps using a map or another data structure could be more efficient, but for now, let's proceed with the list approach.
+
+So, in code:
+
+def maximum_value(items, maximum_weight) do
+  # Initialize DP array
+  dp = List.duplicate(0, maximum_weight + 1)
+  
+  Enum.each(items, fn item ->
+    weight = item[:weight]
+    value = item[:value]
+    
+    # Iterate from maximum_weight down to weight
+    (maximum_weight..weight).each(fn w ->
+      if w >= weight do
+        new_value = dp[w - weight] + value
+        if new_value > dp[w] do
+          # Update dp[w]
+          dp = List.replace_at(dp, w, new_value)
+        end
+      end
+    end)
+  end)
+  
+  dp[maximum_weight]
+end
+
+Wait, but in Elixir, the way we loop is a bit different. The (maximum_weight..weight) is a range, but if maximum_weight is larger than weight, this will not work. Oh wait, no, because in the loop, we're going from maximum_weight down to the item's weight. So for each item, we loop w from maximum_weight down to item.weight.
+
+Wait, but in Elixir, the range is inclusive. So for example, if maximum_weight is 10 and item.weight is 5, the range would be 10,9,8,7,6,5. So that's correct.
+
+But wait, in Elixir, the syntax for a range from a higher number to a lower is (max..min), but it's only valid if max >= min. Otherwise, it's an empty range. So in our case, for each item, we need to loop from maximum_weight down to item.weight, but only if item.weight <= maximum_weight. Otherwise, the item is too heavy to be considered.
+
+So, perhaps we should first check if the item's weight is greater than maximum_weight. If so, skip it.
+
+So, in the code, before processing the item, check if item[:weight] > maximum_weight. If yes, skip.
+
+So, modifying the code:
+
+Enum.each(items, fn item ->
+  weight = item[:weight]
+  value = item[:value]
+  
+  if weight > maximum_weight do
+    # Skip this item
+  else
+    # Loop from maximum_weight down to weight
+    (weight..maximum_weight).each(fn w ->
+      # Wait, no, because in Elixir, the range is from lower to higher. So to loop from higher to lower, perhaps we can reverse it.
+      # Or, perhaps we can loop from maximum_weight down to weight, but in Elixir, the range is created as (a..b), and if a > b, it's empty.
+      # So, perhaps the correct way is to create a list of w from maximum_weight down to weight, and then loop through each w.
+      # Alternatively, we can loop from maximum_weight down to weight by using a step of -1.
+      # Hmm, but in Elixir, the range is inclusive, but the step is positive. So to create a range from maximum_weight down to weight, perhaps we can use Enum.reverse or something else.
+      # Alternatively, perhaps it's easier to loop from weight to maximum_weight, but that would be the opposite of what we need.
+      # Wait, no. Because in the standard 0/1 knapsack approach, we loop from high to low to prevent reusing the same item multiple times.
+      # So, in Elixir, perhaps the way to loop from maximum_weight down to weight is to use Enum.each with a custom range.
+
+      # So, perhaps we can create a list of w values from maximum_weight down to weight, and then loop through each.
+
+      # For example, for maximum_weight 10 and weight 5, the list would be [10,9,8,7,6,5].
+
+      # How to create this list in Elixir?
+
+      # One way is to use Enum.to_list(maximum_weight..weight) but that would be [5,6,7,8,9,10], which is the opposite. So we can reverse it.
+
+      # So, the code would be:
+
+      Enum.each(Enum.reverse(weight..maximum_weight), fn w ->
+        # Now, for each w in [10,9,8,7,6,5], process it.
+
+        # Check if current dp[w] is less than dp[w - weight] + value
+        if dp[w - weight] + value > dp[w] do
+          dp = List.replace_at(dp, w, dp[w - weight] + value)
+        end
+      end)
+    end)
+  end
+end)
+
+Wait, but in Elixir, the Enum.reverse(weight..maximum_weight) would create a list from weight to maximum_weight, then reversed. So for weight=5 and maximum_weight=10, it becomes [10,9,8,7,6,5], which is correct.
+
+So, putting it all together.
+
+Wait, but in the code, the initial dp is a list of 0s. Then, for each item, we loop through the weights from high to low, and for each w, we check if taking the item (i.e., adding its value to dp[w - weight]) gives a higher value than not taking it.
+
+But in Elixir, the List.replace_at function returns a new list. So, in each iteration, we're creating a new dp list. But since we're in a function that's processing each item, and for each item, we're modifying the dp array, this should work.
+
+Wait, but in the code above, the 'dp' variable is being reassigned inside the loop. But in Elixir, variables are immutable, so each assignment creates a new variable. So, in the code, the 'dp' inside the loop is a new list each time.
+
+But in the code I wrote earlier, the 'dp' is being updated inside the loop for each item. So, for each item, the dp is being modified, and the changes are carried over to the next item.
+
+Wait, but in the code, the 'dp' is a local variable inside the function. So, when we do 'dp = List.replace_at(dp, w, new_value)', it's creating a new list and assigning it to 'dp' in the current scope. So, for each item, the dp is updated correctly.
+
+So, the code should work.
+
+Testing the example given:
+
+Items: [
+  { "weight": 5, "value": 10 },
+  { "weight": 4, "value": 40 },
+  { "weight": 6, "value": 30 },
+  { "weight": 4, "value": 50 }
+]
+
+Maximum weight: 10.
+
+Let's see what the code does.
+
+Initialize dp as [0,0,0,0,0,0,0,0,0,0,0] (indices 0 to 10).
+
+Processing the first item: weight 5, value 10.
+
+Loop w from 10 down to 5.
+
+For each w, check if dp[w -5] +10 > dp[w].
+
+Initially, dp is all zeros.
+
+So for w=5: dp[0] +10 =10 >0 → dp[5] becomes 10.
+
+w=6: dp[1] is 0 → 0+10=10>0 → dp[6] becomes 10.
+
+Similarly, for w=7: dp[2] is 0 → 10>0 → dp[7] is 10.
+
+Wait, but that's not correct. Because for the first item, the maximum value for weight 5 is 10, but for higher weights, you can't take more than one item. So, for w=10, you can take the first item, which is 5 weight, but that leaves 5 weight unused. So, the maximum value is 10.
+
+Wait, but in the code, for each w >=5, it's adding 10. So for w=5, it's 10. For w=6, it's 10 as well, but that's incorrect because you can't take the item twice. Wait, no, because the loop is from high to low, so when processing the first item, for w=5, it's set to 10. Then for w=6, it's checking dp[6-5] = dp[1] which is 0, so 0+10=10, which is higher than current dp[6] (0). So dp[6] becomes 10. But that's incorrect because taking the item once gives 10, but for w=6, you can't take it again. So, the code is correct because it's only considering taking the item once.
+
+Wait, no. Because for the first item, when w is 5, it's set to 10. Then, for w=6, it's considering taking the item again, but since the loop is from high to low, it's not possible because when processing the first item, the dp is updated for higher weights first. Wait, no, because when processing the first item, the loop is from 10 down to 5. So for w=10, it's checking dp[5] which is 0 (before any updates) because the loop is going from high to low. Wait, no, because the loop is in the order 10,9,8,...5.
+
+Wait, let's think about the first item processing:
+
+Initially, dp is [0,0,0,0,0,0,0,0,0,0,0].
+
+For w=10: dp[10-5] is dp[5] which is 0. So 0+10=10>0 → dp[10] becomes 10.
+
+Then w=9: dp[4] is 0 → 10>0 → dp[9] becomes 10.
+
+w=8: dp[3] is 0 → 10>0 → dp[8] becomes 10.
+
+w=7: dp[2] is 0 → 10>0 → dp[7] becomes 10.
+
+w=6: dp[1] is 0 → 10>0 → dp[6] becomes 10.
+
+w=5: dp[0] is 0 → 10>0 → dp[5] becomes 10.
+
+So after processing the first item, dp[5] to dp[10] are all 10, and the rest are 0.
+
+But that's incorrect because for w=6, you can't take the item twice. Wait, but the code is correct because for each item, it's considering adding it to the knapsack, but since the loop is from high to low, each item is considered only once.
+
+Wait, no. Because for the first item, when processing w=10, it's adding the item once. Then, when processing w=9, it's adding the same item again, but that's not allowed because each item can be taken only once.
+
+Wait, that's a problem. Because in this approach, the code is allowing multiple takes of the same item, which is incorrect for the 0/1 knapsack problem.
+
+Wait, no. Because the standard 0/1 knapsack approach uses a 1D array and processes the weights in reverse order to prevent reusing the same item multiple times. So, in this code, for each item, we process the weights from high to low, so that when we update dp[w], we're not using the updated values of dp[w - weight] from the same item. Thus, each item is considered only once.
+
+Wait, but in the first item's processing, for w=10, dp[5] is 0, so we set dp[10] to 10. Then, for w=9, dp[4] is 0, so we set dp[9] to 10. But that's incorrect because the item's weight is 5, and for w=9, you can't take the item once (5) and have 4 left, but the item's weight is 5, so you can't take it again. So, the code is correct because it's only considering taking the item once, but the way the DP is updated is correct.
+
+Wait, perhaps I'm getting confused. Let's think about the standard 0/1 knapsack approach.
+
+In the standard approach, for each item, we loop from max_weight down to item.weight. For each w, we set dp[w] = max(dp[w], dp[w - weight] + value). This ensures that each item is considered only once because when processing higher weights first, the dp[w - weight] hasn't been updated yet for the current item.
+
+So, in the first item's processing, for w=10, dp[5] is 0, so dp[10] becomes 10. Then, for w=9, dp[4] is 0, so dp[9] becomes 10. But that's incorrect because the item's weight is 5, and 9-5=4, which is less than 5, so you can't take the item again. So, the code is correct because it's only adding the item once.
+
+Wait, but in the first item's processing, for w=10, you can take the item once, which uses 5 weight, leaving 5 unused. So, the maximum value is 10.
+
+For w=9, you can take the item once, using 5 weight, leaving 4 unused. So, the value is 10.
+
+But that's correct because you can't take the item again.
+
+So, the code is correct.
+
+Now, moving on to the second item: weight 4, value 40.
+
+Processing this item:
+
+Loop w from 10 down to 4.
+
+For each w:
+
+Check if dp[w -4] +40 > dp[w].
+
+Let's see:
+
+Current dp after first item:
+
+Indices 0-4: 0.
+
+5-10: 10.
+
+Processing w=10:
+
+w-4=6 → dp[6] is 10. So 10+40=50>10 → dp[10] becomes 50.
+
+w=9: w-4=5 → dp[5] is 10 → 10+40=50>10 → dp[9] becomes 50.
+
+w=8: w-4=4 → dp[4] is 0 → 0+40=40>10 → dp[8] becomes 40.
+
+w=7: w-4=3 → dp[3] is 0 → 40>10 → dp[7] becomes 40.
+
+w=6: w-4=2 → dp[2] is 0 → 40>10 → dp[6] becomes 40.
+
+w=5: w-4=1 → dp[1] is 0 → 40>10 → dp[5] becomes 40.
+
+w=4: w-4=0 → dp[0] is 0 → 40>0 → dp[4] becomes 40.
+
+So after processing the second item, dp is:
+
+0:0
+
+1:0
+
+2:0
+
+3:0
+
+4:40
+
+5:40
+
+6:40
+
+7:40
+
+8:40
+
+9:50
+
+10:50.
+
+Wait, no. Let's see:
+
+Wait, for w=10, dp[6] was 10 before processing this item. So 10+40=50>10 → dp[10] becomes 50.
+
+w=9: dp[5] was 10 → 10+40=50>10 → dp[9] becomes 50.
+
+w=8: dp[4] was 0 → 0+40=40>10 → dp[8] becomes 40.
+
+w=7: dp[3] was 0 → 40>10 → dp[7] becomes 40.
+
+w=6: dp[2] was 0 → 40>10 → dp[6] becomes 40.
+
+w=5: dp[1] was 0 → 40>10 → dp[5] becomes 40.
+
+w=4: dp[0] was 0 → 40>0 → dp[4] becomes 40.
+
+So now, dp is:
+
+[0,0,0,0,40,40,40,40,40,50,50].
+
+Next, process the third item: weight 6, value 30.
+
+Loop w from 10 down to 6.
+
+For each w:
+
+Check if dp[w-6] +30 > dp[w].
+
+Current dp before processing this item:
+
+At w=6:40.
+
+w=6: w-6=0 → dp[0] is 0 → 0+30=30 <40 → no change.
+
+w=7: w-6=1 → dp[1] is 0 → 30 <40 → no change.
+
+w=8: w-6=2 → dp[2] is 0 → 30 <40 → no change.
+
+w=9: w-6=3 → dp[3] is 0 → 30 <50 → no change.
+
+w=10: w-6=4 → dp[4] is40 → 40+30=70>50 → dp[10] becomes70.
+
+So after processing this item, dp[10] is70.
+
+Now, process the fourth item: weight4, value50.
+
+Loop w from 10 down to4.
+
+For each w:
+
+Check if dp[w-4] +50> dp[w].
+
+Current dp before processing this item:
+
+At w=4:40.
+
+w=4: w-4=0 → 0+50=50>40 → dp[4] becomes50.
+
+w=5: w-4=1 → dp[1] is0 →50>40 → dp[5] becomes50.
+
+w=6: w-4=2 → dp[2] is0 →50>40 → dp[6] becomes50.
+
+w=7: w-4=3 → dp[3] is0 →50>40 → dp[7] becomes50.
+
+w=8: w-4=4 → dp[4] is40 →40+50=90>40 → dp[8] becomes90.
+
+w=9: w-4=5 → dp[5] is40 →40+50=90>50 → dp[9] becomes90.
+
+w=10: w-4=6 → dp[6] is40 →40+50=90>70 → dp[10] becomes90.
+
+So after processing all items, dp[10] is90, which is the correct answer.
+
+So the code seems to handle this correctly.
+
+Now, let's think about possible edge cases.
+
+Case where maximum_weight is 0: return 0.
+
+Case where all items have weight larger than maximum_weight: return 0.
+
+Case where one item's weight is exactly maximum_weight: return its value.
+
+Another test case: items with same weight but higher value.
+
+I think the code should handle these.
+
+Now, let's think about the code in Elixir.
+
+Wait, in the code, when we process each item, we loop from maximum_weight down to item's weight. But in Elixir, the range is created as (weight..maximum_weight), then reversed. So for each item, the loop is from maximum_weight down to weight.
+
+Yes.
+
+Another thing: in Elixir, the List.replace_at function is O(n) because lists are linked lists. So for large maximum_weight, this could be slow. But for the problem's constraints, perhaps it's acceptable.
+
+Alternatively, perhaps using a different data structure like a map or an array could be more efficient. But for now, let's proceed with the list approach.
+
+Wait, but in Elixir, the list is a linked list, so accessing and updating elements by index is O(n). So for large maximum_weight, say 1e4, this would be O(n^2), which is not efficient. But for the problem, perhaps it's acceptable.
+
+Alternatively, perhaps using a binary array or a map could be better, but for now, let's proceed.
+
+So, the code should be correct.
+
+Now, let's write the code.
+
+Wait, but in the code, the initial dp is a list of 0s with length maximum_weight +1.
+
+Then, for each item, if the item's weight is greater than maximum_weight, skip.
+
+Else, loop from maximum_weight down to item's weight.
+
+In Elixir, the code would be:
+
+defmodule Knapsack do
+  @doc """
+  Return the maximum value that a knapsack can carry.
+  """
+  @spec maximum_value(items :: [%{value: integer, weight: integer}], maximum_weight :: integer) ::
+          integer
+  def maximum_value(items, maximum_weight) do
+    dp = List.duplicate(0, maximum_weight + 1)
+    
+    Enum.each(items, fn item ->
+      weight = item[:weight]
+      value = item[:value]
+      
+      if weight > maximum_weight do
+        # Skip this item
+      else
+        # Loop from maximum_weight down to weight
+        Enum.each(Enum.reverse(weight..maximum_weight), fn w ->
+          if w - weight >= 0 do
+            new_value = dp[w - weight] + value
+            if new_value > dp[w] do
+              dp = List.replace_at(dp, w, new_value)
+            end
+          end
+        end)
+      end
+    end)
+    
+    dp[maximum_weight]
+  end
+end
+
+Wait, but in the code, the 'dp' is being reassigned inside the loop. But in Elixir, variables are immutable, so each assignment creates a new variable. So, the 'dp' inside the loop is a new list each time. But since we're in a function that's processing each item, and for each item, we're modifying the dp array, this should work.
+
+Wait, but in the code, the 'dp' is a local variable inside the function. So, when we do 'dp = List.replace_at(dp, w, new_value)', it's creating a new list and assigning it to 'dp' in the current scope. So, for each item, the dp is updated correctly.
+
+Yes.
+
+Testing the example, the code should return 90.
+
+Another test case: items = [], maximum_weight=10 → returns 0.
+
+Another test case: items = [{weight: 10, value: 100}], maximum_weight=10 → returns 100.
+
+Another test case: items = [{weight: 10, value: 100}, {weight: 10, value: 200}], maximum_weight=10 → returns 200.
+
+Another test case: items = [{weight: 3, value: 40}, {weight: 4, value: 50}], maximum_weight=6 → possible options are 40+50=90 (if weight 3+4=7>6, so no). So maximum is max(40,50)=50. Or wait, can we take both? 3+4=7>6, so no. So the maximum is 50.
+
+Wait, no, because 3+4=7>6. So the maximum is 50.
+
+So the code should return 50.
+
+Let's see:
+
+Initialize dp as [0,0,0,0,0,0,0].
+
+Processing first item: weight3, value40.
+
+Loop w from6 down to3.
+
+w=6: dp[3] is0 →40>0 → dp[6]=40.
+
+w=5: dp[2] is0 →40>0 → dp[5]=40.
+
+w=4: dp[1] is0 →40>0 → dp[4]=40.
+
+w=3: dp[0] is0 →40>0 → dp[3]=40.
+
+So after first item, dp is [0,0,0,40,40,40,40].
+
+Processing second item: weight4, value50.
+
+Loop w from6 down to4.
+
+w=6: w-4=2 → dp[2] is0 →50>40 → dp[6]=50.
+
+w=5: w-4=1 → dp[1] is0 →50>40 → dp[5]=50.
+
+w=4: w-4=0 → dp[0] is0 →50>40 → dp[4]=50.
+
+So after processing, dp is [0,0,0,40,50,50,50].
+
+So dp[6] is50, which is correct.
+
+So the code returns 50, which is correct.
+
+Thus, the code seems to handle this case correctly.
+
+I think the code is correct.
+
+</think>
+To solve this problem, we need to determine the maximum value that can be carried in a knapsack without exceeding its weight limit. This is a classic 0/1 knapsack problem where each item can either be included or excluded from the knapsack.
+
+### Approach
+The approach to solve this problem involves using dynamic programming (DP) to efficiently compute the maximum value. Here's a detailed breakdown of the approach:
+
+1. **Dynamic Programming Array Initialization**: We initialize a DP array where each element at index `i` represents the maximum value achievable with a knapsack capacity of `i`. The array is initialized with zeros.
+
+2. **Iterate Over Each Item**: For each item, we check if its weight exceeds the knapsack's maximum capacity. If it does, we skip the item. Otherwise, we update the DP array.
+
+3. **Update DP Array in Reverse Order**: For each item, we iterate from the maximum weight down to the item's weight. This ensures that each item is considered only once, preventing multiple inclusions of the same item.
+
+4. **Update Rule**: For each weight `w` from the maximum weight down to the item's weight, we update the DP array to reflect the maximum value achievable by either including or excluding the current item.
+
+### Solution Code
+```elixir
+defmodule Knapsack do
+  @doc """
+  Return the maximum value that a knapsack can carry.
+  """
+  @spec maximum_value(items :: [%{value: integer, weight: integer}], maximum_weight :: integer) ::
+          integer
+  def maximum_value(items, maximum_weight) do
+    dp = List.duplicate(0, maximum_weight + 1)
+    
+    Enum.each(items, fn item ->
+      weight = item[:weight]
+      value = item[:value]
+      
+      if weight > maximum_weight do
+        # Skip this item as it's too heavy
+      else
+        # Iterate from maximum_weight down to item's weight
+        Enum.each(Enum.reverse(weight..maximum_weight), fn w ->
+          if w - weight >= 0 do
+            new_value = dp[w - weight] + value
+            if new_value > dp[w] do
+              dp = List.replace_at(dp, w, new_value)
+            end
+          end
+        end)
+      end
+    end)
+    
+    dp[maximum_weight]
+  end
+end
+```
+
+### Explanation
+- **Initialization**: The DP array is initialized with zeros, representing the maximum value for each possible weight from 0 up to the maximum weight capacity of the knapsack.
+- **Item Processing**: Each item is processed to determine if it can be included in the knapsack. If an item's weight exceeds the knapsack's capacity, it is skipped.
+- **Reverse Iteration**: By iterating from the maximum weight down to the item's weight, we ensure that each item is only considered once, maintaining the 0/1 knapsack constraint.
+- **DP Array Update**: For each weight, we check if including the current item yields a higher value than excluding it. If so, we update the DP array to reflect this higher value.
+
+This approach efficiently computes the maximum value that can be carried in the knapsack using dynamic programming, ensuring optimal performance and correctness.

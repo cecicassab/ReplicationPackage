@@ -1,0 +1,222 @@
+<think>
+Okay, I need to implement several basic list operations in F#. The functions I have to write are append, concatenate, filter, length, map, foldl, foldr, and reverse. And I can't use any existing functions for these, so I have to implement them from scratch.
+
+Let me start by thinking about each function one by one.
+
+First, the append function. It takes two lists, xs and ys, and returns a new list that is xs followed by ys. So, for example, append [1;2] [3;4] should give [1;2;3;4]. How to do this recursively? Well, if xs is empty, then the result is ys. Otherwise, take the head of xs, append it to the result of appending the tail of xs to ys. So the base case is when xs is empty, return ys. Otherwise, it's head :: append(tail, ys).
+
+Next, the concatenate function. It takes a list of lists, xs, and flattens them into a single list. For example, concat [[1;2]; [3]; [4;5]] should be [1;2;3;4;5]. So I can use the append function here. The base case is if the list is empty, return empty. Otherwise, append the first list to the concatenation of the rest. So concat xs is append (head of xs) (concat tail of xs). But wait, what if xs is empty? Then return empty.
+
+Then, the filter function. It takes a predicate function f and a list, and returns a new list containing only the elements that satisfy f. So for each element in the list, if f(element) is true, include it in the result. How to do this recursively? If the list is empty, return empty. Otherwise, check the head. If it satisfies f, then include it in the result, followed by the filter of the tail. If not, just take the filter of the tail.
+
+The length function is straightforward. It counts the number of elements in the list. For an empty list, return 0. Otherwise, 1 plus the length of the tail.
+
+The map function applies a function f to each element of the list. So for each element, apply f and collect the results. Base case: empty list returns empty. Otherwise, f(head) :: map f (tail).
+
+Now, foldl and foldr. These are a bit trickier. Foldl is the left fold, which processes the list from left to right, applying the function to the accumulator and each element. The function takes the accumulator and the current element, and returns a new accumulator. So for example, foldl (+) 0 [1;2;3] would be 6.
+
+Implementing foldl recursively: the base case is when the list is empty, return the initial state. Otherwise, apply the folder function to the current state and the head, then proceed with the tail and the new state.
+
+Wait, no. Wait, in foldl, the order is that the function is applied as folder(accumulator, element). So for each step, the accumulator is updated by applying the function to it and the next element.
+
+So for a list [a; b; c], foldl f s would be f(f(f(s, a), b), c).
+
+So the recursive step is: take the head, apply the folder to the current state and head, then proceed with the tail and the new state.
+
+So the function would be: if the list is empty, return state. Else, foldl folder (folder state head) tail.
+
+Wait, no. Because the function is called with the current state and the head, then the result becomes the new state for the next step.
+
+Yes, that's correct.
+
+Now, foldr is the right fold. It processes the list from right to left. So for [a; b; c], it's folder(a, folder(b, folder(c, state))).
+
+So the base case is when the list is empty, return the initial state. Otherwise, take the head, and apply the folder function to head and the result of folding the tail with the initial state.
+
+Wait, no. Because in foldr, the function is applied as folder(element, accumulator). So for each element, it's processed in reverse order.
+
+So the recursive step is: if the list is empty, return state. Else, take the head, and apply folder to head and the result of foldr on the tail.
+
+So foldr folder state list is: if list is empty, state. Else, folder(head, foldr folder state tail).
+
+Wait, no. Because in the right fold, the function is applied as folder(element, accumulator). So for the list [a; b; c], the processing is a, then b, then c, but each step uses the accumulator built from the right.
+
+So the base case is when the list is empty, return the initial state. For a non-empty list, the function is applied to the head and the result of folding the tail.
+
+So yes, the recursive step is folder(head, foldr folder state tail).
+
+Wait, but in F#, the list is processed as head :: tail, so the tail is the rest of the list. So for [a; b; c], the tail is [b; c], and the head is a.
+
+So in foldr, the function is applied as a, then the result of folding [b; c], which is folder(b, folder(c, state)).
+
+So the function becomes: if list is empty, return state. Else, folder(head, foldr folder state tail).
+
+Yes.
+
+Now, the reverse function. It takes a list and returns a new list with elements in reverse order. So reverse [1;2;3] is [3;2;1].
+
+How to implement this recursively. One approach is to take the head, reverse the tail, and then append the head to the end of the reversed tail.
+
+Wait, but appending is O(n) each time, which would make the overall time O(n^2). Alternatively, we can build the reversed list by accumulating elements in reverse order.
+
+But since we're to implement it without using existing functions, perhaps the recursive approach is acceptable.
+
+So, base case: if the list is empty, return empty. Else, reverse the tail, then append the head to the end of that reversed tail.
+
+Wait, but in F#, appending is done with the @ operator, but we can't use that. So we have to implement the append function ourselves, which we have.
+
+So reverse list is: if list is empty, empty. Else, append (reverse tail) [head].
+
+Wait, no. Because that would give [head] appended to the reversed tail. Wait, no, because the reversed tail is the tail in reverse order. So for [a; b; c], the tail is [b; c], reversed is [c; b], then append [a] gives [c; b; a], which is correct.
+
+Yes, that's correct.
+
+So the reverse function can be implemented as: if the list is empty, return empty. Else, append (reverse tail) [head].
+
+Wait, but in F#, the list is head :: tail, so for [a; b; c], the tail is [b; c], and the head is a.
+
+So the reverse function would be:
+
+reverse [] = []
+reverse (x :: xs) = reverse xs @ [x]
+
+But since we can't use @, we have to use our own append function.
+
+So in code, it's:
+
+if list is empty, return empty.
+
+else, append (reverse tail) [head].
+
+So that's the plan.
+
+Now, let's think about each function's implementation.
+
+Starting with append:
+
+let rec append xs ys =
+    match xs with
+    | [] -> ys
+    | x :: xs' -> x :: append xs' ys
+
+Yes, that makes sense.
+
+Concatenate:
+
+let rec concat xs =
+    match xs with
+    | [] -> []
+    | x :: xs' -> append x (concat xs')
+
+Yes, because for each sublist in xs, we append it to the result of concatenating the rest.
+
+Filter:
+
+let rec filter f list =
+    match list with
+    | [] -> []
+    | x :: xs ->
+        if f x then x :: filter f xs
+        else filter f xs
+
+Yes.
+
+Length:
+
+let rec length list =
+    match list with
+    | [] -> 0
+    | _ :: xs -> 1 + length xs
+
+Yes.
+
+Map:
+
+let rec map f list =
+    match list with
+    | [] -> []
+    | x :: xs -> f x :: map f xs
+
+Yes.
+
+Foldl:
+
+let rec foldl folder state list =
+    match list with
+    | [] -> state
+    | x :: xs -> foldl folder (folder state x) xs
+
+Yes, because for each element, we apply the folder to the current state and the element, then proceed with the new state.
+
+Foldr:
+
+let rec foldr folder state list =
+    match list with
+    | [] -> state
+    | x :: xs -> folder x (foldr folder state xs)
+
+Yes.
+
+Reverse:
+
+let rec reverse list =
+    match list with
+    | [] -> []
+    | x :: xs -> append (reverse xs) [x]
+
+Yes.
+
+Wait, but in F#, the list is built as x :: xs, so the tail is xs. So for [a; b; c], the reverse is [c; b; a], which is achieved by appending [a] to the reversed [b; c].
+
+Yes.
+
+So putting it all together, each function is implemented recursively, handling the base case and then the recursive step.
+
+I think that covers all the required functions. Now, I'll write the code accordingly.
+
+</think>
+```fsharp
+module ListOps
+
+let rec foldl folder state list =
+    match list with
+    | [] -> state
+    | x :: xs -> foldl folder (folder state x) xs
+
+let rec foldr folder state list =
+    match list with
+    | [] -> state
+    | x :: xs -> folder x (foldr folder state xs)
+
+let rec length list =
+    match list with
+    | [] -> 0
+    | _ :: xs -> 1 + length xs
+
+let rec reverse list =
+    match list with
+    | [] -> []
+    | x :: xs -> append (reverse xs) [x]
+
+let rec map f list =
+    match list with
+    | [] -> []
+    | x :: xs -> f x :: map f xs
+
+let rec filter f list =
+    match list with
+    | [] -> []
+    | x :: xs ->
+        if f x then x :: filter f xs
+        else filter f xs
+
+let rec append xs ys =
+    match xs with
+    | [] -> ys
+    | x :: xs' -> x :: append xs' ys
+
+let rec concat xs =
+    match xs with
+    | [] -> []
+    | x :: xs' -> append x (concat xs')
+```
